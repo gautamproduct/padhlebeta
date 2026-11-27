@@ -1,0 +1,296 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import FeatureCard from '~/components/FeatureCard.astro';
+import FAQ from '~/components/FAQ.astro';
+import { site, tools, type Tool } from '~/data/site';
+import { getCollection } from 'astro:content';
+import ConverterStudio from '~/components/ConverterStudio.astro';
+import HomeSeo from '~/components/HomeSeo.astro';
+import HomeNcert from '~/components/ncert/HomeNcert.astro';
+import ToolGrid from '~/components/ToolGrid.astro';
+import BeforeAfter from '~/components/BeforeAfter.astro';
+import { getTool } from '~/data/site';
+import { url, absUrl } from '~/lib/url';
+
+const converter = getTool('dark-to-light')!;
+
+const posts = (await getCollection('blog', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime())
+  .slice(0, 3);
+
+const homeFaq = [
+  {
+    q: 'How do I convert black background notes to a white PDF?',
+    a: 'Choose your PDF in the converter at the top of this page and click “Convert to white PDF”. Dark pages are turned into white pages with dark text, fitted to A4, and the new PDF downloads automatically. It takes a few seconds and works on phones too.',
+  },
+  {
+    q: 'How do I print PW notes without wasting ink?',
+    a: 'Convert the class-notes PDF to white here first, then print the converted file. Choose 2 slides per A4 sheet to also halve the paper. See the step-by-step PW guide for recommended settings.',
+  },
+  {
+    q: 'Will the converted notes be A4 size?',
+    a: 'Yes. By default every page is fitted and centred on A4 (portrait or landscape, whichever makes your pages biggest), so it prints at 100% without cropping. You can also keep the original page size.',
+  },
+  {
+    q: 'Can I choose which pages to include, or remove coaching logos?',
+    a: 'Yes. After you choose a PDF, an editor opens with every page as a thumbnail. Untick pages to skip them, drag to reorder, invert page by page, erase header/footer strips with logos, and adjust brightness, contrast and sharpness with a live preview.',
+  },
+  {
+    q: 'Can I print 2 or 4 slides on one page?',
+    a: 'Yes — pick 2, 4 or 6 slides per A4 sheet in the converter options. For white PDFs that do not need converting, use the Pages per Sheet tool.',
+  },
+  {
+    q: 'Where can I download NCERT books PDF for free?',
+    a: 'On Padhle Beta’s NCERT PDF page — every chapter of the Class 9, 10, 11 and 12 NCERT textbooks, free to read online or download, chapter-wise or as a full book. No login.',
+  },
+  {
+    q: 'Is Padhle Beta really free?',
+    a: 'Yes — completely free, no signup, no watermarks, no page limits.',
+  },
+  {
+    q: 'Do my files get uploaded to a server?',
+    a: 'Never. Every tool runs in your browser. Your PDFs are processed on your own device — you can even turn off the internet after the page loads.',
+  },
+  {
+    q: 'Will this work on my phone?',
+    a: 'Yes. It works in Chrome on Android and Safari on iPhone. Very large PDFs (300+ pages) are faster on a laptop.',
+  },
+  {
+    q: 'How is this different from other dark-to-light converters?',
+    a: 'Auto mode only inverts dark pages (so white question pages stay white), a clean-up pass removes grey haze for a truly white background, output is A4 by default, and you get 13 other free PDF tools — with no sign-in and no uploads.',
+  },
+];
+
+const orgJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: site.name,
+  url: absUrl('/'),
+  logo: absUrl('/icons/icon-512.png'),
+  sameAs: [`https://github.com/${site.github.org}/${site.github.repo}`],
+};
+
+const webAppJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: site.name,
+  url: absUrl('/'),
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'Any (browser-based)',
+  description: site.description,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+  featureList: tools.map((t) => t.name),
+};
+
+---
+
+<BaseLayout
+  title="Convert Black Notes to White PDF – Print A4 Free | Padhle Beta"
+  rawTitle
+  description="Convert dark/black-background coaching notes (PW, Unacademy, Allen) to white, A4 printable PDF in seconds. Save up to 60% ink. Free, no signup, no upload."
+  ogImage="/og/home.png"
+  jsonLd={[orgJsonLd, webAppJsonLd]}
+>
+  {/* HERO — one job: drop a PDF, get a printable one */}
+  <section class="hero" id="convert">
+    <div class="container hero__inner">
+      <p class="pill">
+        <span class="pill__dot" aria-hidden="true"></span>
+        100% free · No signup · Works on your phone
+      </p>
+      <h1 class="hero__title">
+        Black notes to white PDF.
+        <span class="hero__accent">A4 &amp; ready to <span class="scribble">print.<svg viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true"><path d="M3 11 C 40 3, 80 3, 110 8 S 170 14, 197 5" /></svg></span></span>
+      </h1>
+      <p class="hero__sub">
+        Drop your PW, Unacademy or ALLEN notes. Every black page turns white and fits A4 — preview it, tweak it, download.
+      </p>
+
+      <div class="hero__tool">
+        <ConverterStudio />
+      </div>
+
+      <ul class="assure" role="list">
+        <li><span aria-hidden="true">🔒</span> Never uploaded — stays on your device</li>
+        <li><span aria-hidden="true">🖨️</span> A4, prints like normal notes</li>
+        <li><span aria-hidden="true">⚡</span> Ready in seconds</li>
+      </ul>
+    </div>
+  </section>
+
+  {/* BEFORE / AFTER */}
+  <section class="section compare-section">
+    <div class="container">
+      <header class="center-head">
+        <span class="eyebrow">See the difference</span>
+        <h2>Same notes. A fraction of the ink.</h2>
+        <p>Drag the slider. This is exactly what the converter does to your pages.</p>
+      </header>
+
+      <BeforeAfter />
+    </div>
+  </section>
+
+  <HomeNcert />
+
+  {/* FEATURES */}
+  <section class="section">
+    <div class="container">
+      <header class="center-head">
+        <span class="eyebrow">You’re in control</span>
+        <h2>Customise every page before you print</h2>
+        <p>Works great on autopilot. When you want more, it’s all one tap away.</p>
+      </header>
+      <ul class="feats" role="list">
+        <li><span aria-hidden="true">🗂️</span><h3>Pick your pages</h3><p>See every page, skip covers and ads, drag to reorder, add more PDFs.</p></li>
+        <li><span aria-hidden="true">◐</span><h3>Smart invert</h3><p>Auto flips only dark pages — or choose all, none, or page by page.</p></li>
+        <li><span aria-hidden="true">🧽</span><h3>Remove logos</h3><p>Erase header and footer strips with coaching logos and watermarks.</p></li>
+        <li><span aria-hidden="true">🎚️</span><h3>Brightness, contrast, sharpen</h3><p>Crisper text and a pure-white background, with a live preview.</p></li>
+        <li><span aria-hidden="true">🔲</span><h3>Up to 64 slides per page</h3><p>Any grid from 1×1 to 8×8, portrait or landscape, your margins.</p></li>
+        <li><span aria-hidden="true">🖨️</span><h3>Black &amp; white</h3><p>No colour ink at all — perfect for the Xerox shop.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  {/* 3 STEPS */}
+  <section class="section section--soft">
+    <div class="container">
+      <header class="center-head">
+        <span class="eyebrow">How it works</span>
+        <h2>Three steps. No learning curve.</h2>
+      </header>
+      <ol class="steps3" role="list">
+        <li>
+          <span class="steps3__n">1</span>
+          <h3>Download your notes</h3>
+          <p>Save the notes PDF from your coaching app or website to your phone or laptop.</p>
+        </li>
+        <li>
+          <span class="steps3__n">2</span>
+          <h3>Preview &amp; customise</h3>
+          <p>Black pages turn white automatically. Skip pages, remove logos or fit up to 64 slides per page if you like.</p>
+        </li>
+        <li>
+          <span class="steps3__n">3</span>
+          <h3>Print</h3>
+          <p>Print at home or send to the Xerox shop. Ask for A4 at 100% scale.</p>
+        </li>
+      </ol>
+      <p class="center-cta"><a href="#convert" class="btn btn--primary btn--lg">Convert my notes — it’s free</a></p>
+    </div>
+  </section>
+
+  <HomeSeo />
+
+  {/* MORE TOOLS */}
+  <section class="section">
+    <div class="container">
+      <header class="center-head">
+        <span class="eyebrow">Also free</span>
+        <h2>12 more tools. One tap each.</h2>
+        <p>Print cheaper, combine chapters, shrink files for WhatsApp — all in your browser, nothing uploaded.</p>
+      </header>
+      <ToolGrid exclude={['dark-to-light']} />
+    </div>
+  </section>
+
+  <FAQ items={homeFaq} id="home-faq" />
+</BaseLayout>
+
+
+<style>
+  /* ---------- Hero ---------- */
+  .hero {
+    padding-block: clamp(2.25rem, 6vw, 4.5rem) clamp(2.5rem, 6vw, 4.5rem);
+    background:
+      radial-gradient(50% 60% at 15% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+      radial-gradient(45% 55% at 90% 10%, color-mix(in srgb, #3b82f6 12%, transparent), transparent 70%),
+      var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .hero__inner { max-width: 780px; text-align: center; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    margin: 0 0 var(--space-5); padding: 0.4rem 0.9rem;
+    border: 1px solid var(--border); border-radius: 999px; background: var(--bg-elev);
+    font-family: var(--font-ui); font-size: 0.8125rem; font-weight: 700; color: var(--fg-muted);
+    box-shadow: var(--shadow-xs);
+  }
+  .pill__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green-600); }
+  @media (prefers-reduced-motion: no-preference) { .pill__dot { animation: pb-ping 2s ease-out infinite; } }
+  .hero__title {
+    font-size: clamp(2.2rem, 5.4vw, 4rem);
+    line-height: 1.04;
+    letter-spacing: -0.04em;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .hero__accent {
+    display: block;
+    color: var(--accent);
+  }
+  .scribble { position: relative; display: inline-block; }
+  .scribble svg { position: absolute; left: -2%; right: -2%; bottom: -0.12em; width: 104%; height: 0.28em; overflow: visible; }
+  .scribble path { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 260; stroke-dashoffset: 260; animation: pb-draw 900ms 600ms var(--ease-out) forwards; opacity: 0.55; }
+  @media (prefers-reduced-motion: reduce) { .scribble path { animation: none; stroke-dashoffset: 0; } }
+  .hero__sub {
+    font-family: var(--font-ui);
+    font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+    line-height: 1.55;
+    color: var(--fg-muted);
+    max-width: 36rem;
+    margin: var(--space-5) auto 0;
+    text-wrap: balance;
+  }
+  .hero__tool {
+    margin-top: var(--space-7);
+    text-align: left;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    box-shadow: var(--shadow-xl);
+    padding: 6px;
+  }
+  .hero__tool { padding: 10px; }
+  .assure {
+    list-style: none; padding: 0; margin: var(--space-5) 0 0;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-5);
+    font-family: var(--font-ui); font-size: 0.875rem; font-weight: 600; color: var(--fg-muted);
+  }
+
+  /* ---------- Shared ---------- */
+  .center-head { text-align: center; max-width: 640px; margin: 0 auto var(--space-7); }
+  .center-head h2 { margin-top: var(--space-2); }
+  .center-head p { font-family: var(--font-ui); color: var(--fg-muted); margin-top: var(--space-3); }
+  .center-cta { text-align: center; margin-top: var(--space-7); }
+
+  /* ---------- Features ---------- */
+  .feats { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
+  @media (max-width: 900px) { .feats { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .feats { grid-template-columns: 1fr; } }
+  .feats li { padding: var(--space-5); border-radius: var(--radius-lg); background: var(--bg-elev); border: 1px solid var(--border); transition: transform 160ms ease, border-color 160ms ease; }
+  .feats li:hover { transform: translateY(-3px); border-color: var(--accent); }
+  .feats span { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--accent-soft); font-size: 1.3rem; margin-bottom: var(--space-3); }
+  .feats h3 { font-size: 1.0625rem; margin-bottom: var(--space-2); }
+  .feats p { font-family: var(--font-ui); font-size: 0.9375rem; line-height: 1.55; color: var(--fg-muted); margin: 0; }
+
+  /* ---------- Steps ---------- */
+  .steps3 {
+    list-style: none; padding: 0; margin: 0;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-5);
+  }
+  @media (max-width: 760px) { .steps3 { grid-template-columns: 1fr; } }
+  .steps3 li {
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    padding: var(--space-6); box-shadow: var(--shadow-sm);
+  }
+  .steps3__n {
+    display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px;
+    background: var(--accent); color: #fff; font-family: var(--font-ui); font-weight: 800; font-size: 1.125rem;
+    margin-bottom: var(--space-4);
+  }
+  .steps3 h3 { font-size: 1.1875rem; margin-bottom: var(--space-2); }
+  .steps3 p { font-family: var(--font-ui); font-size: 0.9375rem; line-height: 1.6; color: var(--fg-muted); margin: 0; }
+
+  /* ---------- Tools ---------- */
+</style>

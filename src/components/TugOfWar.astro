@@ -1,0 +1,204 @@
+---
+// Two-team maths tug-of-war. Sidebar card on the homepage opens a full-screen game overlay.
+---
+
+<section class="cm-panel tw-card">
+  <span class="eyebrow">Brain break 🧠</span>
+  <h3>Maths Tug of War</h3>
+  <p>Two players, one screen. Solve faster to pull the rope to your side.</p>
+  <button class="btn btn--primary cm-btn-sm rd-btn-block" type="button" data-tw-open>▶ Play now</button>
+</section>
+
+<dialog class="tw" data-tw aria-label="Maths Tug of War">
+  <div class="tw__top">
+    <strong>🪢 Maths Tug of War</strong>
+    <label>Level
+      <select data-tw-level>
+        <option value="1">Easy (+ −)</option>
+        <option value="2" selected>Medium (+ − ×)</option>
+        <option value="3">Hard (+ − × ÷)</option>
+      </select>
+    </label>
+    <button type="button" class="btn btn--ghost cm-btn-sm" data-tw-restart>↺ Restart</button>
+    <button type="button" class="tw__x" data-tw-close aria-label="Close">✕</button>
+  </div>
+
+  <div class="tw__board">
+    <div class="tw__team" data-team="0">
+      <div class="tw__name">Blue <span data-score>0</span></div>
+      <div class="tw__q" data-q>?</div>
+      <div class="tw__ans" data-ans></div>
+      <div class="tw__pad">
+        {[1,2,3,4,5,6,7,8,9].map((n) => <button type="button" data-k={n}>{n}</button>)}
+        <button type="button" data-k="del" class="tw__del">⌫</button>
+        <button type="button" data-k="0">0</button>
+        <button type="button" data-k="ok" class="tw__ok">✓</button>
+      </div>
+    </div>
+
+    <div class="tw__field">
+      <div class="tw__timer" data-timer>01:30</div>
+      <svg viewBox="-200 0 400 140" class="tw__svg" aria-hidden="true">
+        <line x1="0" y1="10" x2="0" y2="135" class="tw__mid" />
+        <line x1="-160" y1="-120" x2="-160" y2="140" class="tw__goal tw__goal--b" />
+        <line x1="160" y1="-120" x2="160" y2="140" class="tw__goal tw__goal--r" />
+        <g data-rope>
+          <line x1="-170" y1="80" x2="170" y2="80" class="tw__rope" />
+          <path d="M0 64 L-7 80 L7 80 Z" class="tw__flag" />
+          {[-150, -105].map((x) => (
+            <g class="tw__p tw__p--b" transform={`translate(${x} 0)`}>
+              <circle cx="0" cy="38" r="11" /><line x1="0" y1="49" x2="10" y2="92" /><line x1="10" y1="92" x2="-6" y2="128" /><line x1="10" y1="92" x2="22" y2="128" /><line x1="4" y1="64" x2="30" y2="80" />
+            </g>
+          ))}
+          {[105, 150].map((x) => (
+            <g class="tw__p tw__p--r" transform={`translate(${x} 0)`}>
+              <circle cx="0" cy="38" r="11" /><line x1="0" y1="49" x2="-10" y2="92" /><line x1="-10" y1="92" x2="6" y2="128" /><line x1="-10" y1="92" x2="-22" y2="128" /><line x1="-4" y1="64" x2="-30" y2="80" />
+            </g>
+          ))}
+        </g>
+      </svg>
+      <div class="tw__msg" data-msg>Press any number to start!</div>
+    </div>
+
+    <div class="tw__team tw__team--r" data-team="1">
+      <div class="tw__name">Red <span data-score>0</span></div>
+      <div class="tw__q" data-q>?</div>
+      <div class="tw__ans" data-ans></div>
+      <div class="tw__pad">
+        {[1,2,3,4,5,6,7,8,9].map((n) => <button type="button" data-k={n}>{n}</button>)}
+        <button type="button" data-k="del" class="tw__del">⌫</button>
+        <button type="button" data-k="0">0</button>
+        <button type="button" data-k="ok" class="tw__ok">✓</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  .tw-card { border-color: #3b82f6 !important; background: linear-gradient(160deg, rgba(59,130,246,.12), var(--bg-elev) 70%) !important; }
+  .tw-card h3 { margin: 6px 0 !important; }
+  .tw-card .btn { margin-top: var(--space-3); }
+
+  .tw { width: min(1200px, 100vw); max-width: 100vw; height: min(760px, 100dvh); max-height: 100dvh; padding: 0; border: 0;
+    border-radius: var(--radius-lg); background: var(--bg-elev); color: var(--fg); font-family: var(--font-ui); }
+  .tw::backdrop { background: rgba(10,15,28,.7); }
+  .tw[open] { display: flex; flex-direction: column; }
+  .tw__top { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .tw__top strong { margin-right: auto; font-size: 1.1rem; }
+  .tw__top select { margin-left: 6px; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--fg); }
+  .tw__x { border: 0; background: var(--bg-soft); color: var(--fg); width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 1rem; }
+
+  .tw__board { flex: 1; display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 16px; padding: 16px; min-height: 0; }
+  .tw__team { --c: #2563eb; display: flex; flex-direction: column; gap: 10px; border-radius: 16px; padding: 14px;
+    background: color-mix(in srgb, var(--c) 9%, var(--bg-elev)); border: 2px solid color-mix(in srgb, var(--c) 40%, transparent); }
+  .tw__team--r { --c: #dc2626; }
+  .tw__team.is-right { animation: twok .4s; } .tw__team.is-wrong { animation: twno .35s; }
+  .tw__name { display: flex; justify-content: space-between; font-weight: 800; color: #fff; background: var(--c); border-radius: 10px; padding: 6px 12px; }
+  .tw__name span { background: #fff; color: var(--c); border-radius: 999px; padding: 0 10px; }
+  .tw__q { text-align: center; font-size: clamp(1.6rem, 3.4vw, 2.6rem); font-weight: 800; color: var(--c); }
+  .tw__ans { text-align: center; min-height: 2.6rem; font-size: 1.6rem; font-weight: 700; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); padding: 4px; }
+  .tw__pad { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .tw__pad button { min-height: 46px; font: 700 1.35rem var(--font-ui); border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--fg); cursor: pointer; touch-action: manipulation; }
+  .tw__pad button:active { transform: scale(.94); }
+  .tw__pad .tw__ok { background: var(--c); color: #fff; border: 0; }
+  .tw__pad .tw__del { background: var(--bg-soft); }
+
+  .tw__field { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+  .tw__timer { font-weight: 800; font-size: 1.3rem; padding: 4px 14px; border-radius: 999px; background: var(--bg-soft); }
+  .tw__svg { width: 100%; overflow: visible; }
+  .tw__svg g[data-rope] { transition: transform .45s cubic-bezier(.3,1.6,.5,1); }
+  .tw__mid { stroke: var(--fg-subtle); stroke-dasharray: 5 6; stroke-width: 2; }
+  .tw__goal { stroke-width: 3; stroke-dasharray: 2 6; opacity: .5; } .tw__goal--b { stroke: #2563eb; } .tw__goal--r { stroke: #dc2626; }
+  .tw__rope { stroke: #a16207; stroke-width: 5; stroke-linecap: round; }
+  .tw__flag { fill: #f59e0b; }
+  .tw__p line { stroke-width: 7; stroke-linecap: round; } .tw__p--b line { stroke: #2563eb; } .tw__p--r line { stroke: #dc2626; }
+  .tw__p--b circle { fill: #93c5fd; } .tw__p--r circle { fill: #fca5a5; }
+  .tw__msg { font-weight: 700; text-align: center; min-height: 1.5em; font-size: 1.1rem; }
+
+  @keyframes twok { 50% { box-shadow: 0 0 0 6px #22c55e; } }
+  @keyframes twno { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+  @media (max-width: 760px) {
+    .tw { border-radius: 0; height: 100dvh; }
+    .tw__board { grid-template-columns: 1fr 1fr; overflow: auto; }
+    .tw__field { grid-column: 1 / -1; order: -1; }
+    .tw__pad button { min-height: 40px; }
+  }
+</style>
+
+<script>
+  const dlg = document.querySelector<HTMLDialogElement>('[data-tw]')!;
+  const rope = dlg.querySelector<SVGGElement>('[data-rope]')!;
+  const msg = dlg.querySelector<HTMLElement>('[data-msg]')!;
+  const timerEl = dlg.querySelector<HTMLElement>('[data-timer]')!;
+  const levelSel = dlg.querySelector<HTMLSelectElement>('[data-tw-level]')!;
+  const teams = [...dlg.querySelectorAll<HTMLElement>('[data-team]')].map((el) => ({
+    el, q: el.querySelector<HTMLElement>('[data-q]')!, ans: el.querySelector<HTMLElement>('[data-ans]')!,
+    scoreEl: el.querySelector<HTMLElement>('[data-score]')!, answer: 0, input: '', score: 0,
+  }));
+  const NAMES = ['Blue', 'Red'];
+  const WIN = 5; // pulls needed
+  const TIME = 90;
+  let pos = 0, left = TIME, tick: number | undefined, running = false, over = false;
+
+  const r = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1));
+  function question(level: number) {
+    const ops = ['+', '−', '×', '÷'].slice(0, level + 1);
+    const op = ops[r(0, ops.length - 1)];
+    const big = level === 1 ? 10 : level === 2 ? 20 : 50;
+    if (op === '+') { const a = r(1, big), b = r(1, big); return { text: `${a} + ${b}`, answer: a + b }; }
+    if (op === '−') { const a = r(2, big), b = r(1, a); return { text: `${a} − ${b}`, answer: a - b }; }
+    if (op === '×') { const a = r(2, level === 3 ? 12 : 9), b = r(2, 9); return { text: `${a} × ${b}`, answer: a * b }; }
+    const b = r(2, 9), ans = r(2, 10); return { text: `${b * ans} ÷ ${b}`, answer: ans };
+  }
+  function next(t: typeof teams[number]) {
+    const q = question(+levelSel.value);
+    t.q.textContent = `${q.text} = ?`; t.answer = q.answer; t.input = ''; t.ans.textContent = '';
+  }
+  const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  function draw() { rope.style.transform = `translateX(${(pos / WIN) * 160 * -1}px)`; }
+
+  function reset() {
+    clearInterval(tick); pos = 0; left = TIME; running = false; over = false;
+    teams.forEach((t) => { t.score = 0; t.scoreEl.textContent = '0'; next(t); });
+    timerEl.textContent = fmt(TIME); msg.textContent = 'Press any number to start!'; draw();
+  }
+  function start() {
+    if (running || over) return;
+    running = true; msg.textContent = 'Pull! 💪';
+    tick = window.setInterval(() => {
+      left--; timerEl.textContent = fmt(left);
+      if (left <= 0) finish(pos === 0 ? -1 : pos > 0 ? 0 : 1);
+    }, 1000);
+  }
+  function finish(winner: number) {
+    clearInterval(tick); running = false; over = true;
+    msg.textContent = winner < 0 ? "🤝 It's a draw!" : `🏆 ${NAMES[winner]} team wins!`;
+  }
+  function flash(t: typeof teams[number], cls: string) {
+    t.el.classList.remove('is-right', 'is-wrong'); void t.el.offsetWidth; t.el.classList.add(cls);
+  }
+
+  teams.forEach((t, i) => t.el.querySelector('.tw__pad')!.addEventListener('click', (e) => {
+    const k = (e.target as HTMLElement).closest<HTMLElement>('[data-k]')?.dataset.k;
+    if (!k || over) return;
+    start();
+    if (k === 'del') t.input = t.input.slice(0, -1);
+    else if (k === 'ok') {
+      if (!t.input) return;
+      if (+t.input === t.answer) {
+        t.score++; t.scoreEl.textContent = String(t.score);
+        pos += i === 0 ? 1 : -1; draw(); flash(t, 'is-right');
+        if (Math.abs(pos) >= WIN) return finish(i);
+      } else flash(t, 'is-wrong');
+      next(t); return;
+    } else if (t.input.length < 4) t.input += k;
+    t.ans.textContent = t.input;
+  }));
+
+  document.querySelector('[data-tw-open]')!.addEventListener('click', () => { reset(); dlg.showModal(); });
+  dlg.querySelector('[data-tw-close]')!.addEventListener('click', () => dlg.close());
+  dlg.querySelector('[data-tw-restart]')!.addEventListener('click', reset);
+  levelSel.addEventListener('change', reset);
+  dlg.addEventListener('close', () => clearInterval(tick));
+</script>
