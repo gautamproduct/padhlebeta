@@ -5,6 +5,7 @@ import '@fontsource/caveat/latin-700.css';
 import '~/styles/global.css';
 import manropeLatin from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
 import Header from '~/components/Header.astro';
+import AppSidebar from '~/components/AppSidebar.astro';
 import Footer from '~/components/Footer.astro';
 import CommandPalette from '~/components/CommandPalette.astro';
 import { site, nav } from '~/data/site';
@@ -117,13 +118,18 @@ const bingToken = import.meta.env.PUBLIC_BING_SITE_VERIFICATION;
     <link rel="preload" href={manropeLatin} as="font" type="font/woff2" crossorigin />
   </head>
 
-  <body class={bodyClass}>
+  <body class:list={[bodyClass, 'pb-app-body']}>
     <a href="#main" class="sr-only">Skip to main content</a>
-    <Header nav={nav} />
-    <main id="main">
-      <slot />
-    </main>
-    <Footer />
+    <div class="pb-shell">
+      <AppSidebar />
+      <div class="pb-shell__main">
+        <Header nav={nav} />
+        <main id="main">
+          <slot />
+        </main>
+        <Footer />
+      </div>
+    </div>
     <CommandPalette />
     <script>
       if ('serviceWorker' in navigator) {

@@ -681,6 +681,22 @@ main > section:first-child .container > :nth-child(n + 6) { animation-delay: 350
 /* ---------- Competitive Exam Calculators ---------- */
 .pb-calc { display: grid; gap: var(--space-4); }
 .pb-calc__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--space-3); }
+.pb-calc .opt { display: grid; gap: 0.35rem; align-content: start; }
+.pb-calc .opt span { font-family: var(--font-ui); font-size: 0.8125rem; font-weight: 700; color: var(--fg-muted); }
+.pb-calc .opt input,
+.pb-calc .opt select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.62rem 0.75rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-ui);
+  font-size: 0.9375rem;
+}
+.pb-calc .opt input:focus,
+.pb-calc .opt select:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
 .pb-calc__stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); }
 .stat-card {
   padding: var(--space-4);
@@ -720,3 +736,23 @@ main > section:first-child .container > :nth-child(n + 6) { animation-delay: 350
   white-space: nowrap;
 }
 .local-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--green-600); display: inline-block; }
+
+/* ---------- App Shell (Collapsible Sidebar + Main Workspace) ---------- */
+.pb-shell {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 100vh;
+}
+.pb-shell__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pb-shell__main > main {
+  flex: 1;
+}
+@media (max-width: 1023px) {
+  .pb-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

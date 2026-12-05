@@ -3,44 +3,42 @@ import { site } from '~/data/site';
 import ThemeToggle from './ThemeToggle.astro';
 
 export interface Props {
-  nav: readonly { label: string; href: string }[];
+  nav?: readonly { label: string; href: string }[];
 }
-const { nav } = Astro.props;
-const here = Astro.url.pathname;
 ---
 
 <header class="site-header">
-  <div class="container site-header__inner">
-    <a href={site.basePath + '/'} class="brand">
-      <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true" fill="none">
-        <rect x="0" y="0" width="36" height="36" rx="10" fill="#0F172A" />
-        {/* Stylized "P" + bookmark */}
-        <path d="M11 9 L11 27 L14 27 L14 20 L19 20 Q24 20 24 14.5 Q24 9 19 9 Z M14 12 L19 12 Q21 12 21 14.5 Q21 17 19 17 L14 17 Z" fill="#FAF7F2" />
-        {/* Saffron dot — period / brand accent */}
-        <circle cx="27" cy="11" r="2.5" fill="#FF6B1A" />
-      </svg>
-      <span class="brand__word">padhlebeta</span>
-    </a>
+  <div class="site-header__inner">
+    <div class="site-header__left">
+      <button
+        type="button"
+        class="hamburger-btn"
+        data-sb-toggle
+        aria-label="Toggle navigation sidebar"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
 
-    <nav aria-label="Primary" class="site-nav">
-      <ul role="list" class="site-nav__list">
-        {nav.map((item) => {
-          const isActive = item.href === '/' ? here === site.basePath + '/' || here === site.basePath || here === site.basePath + '/index.html' : here.startsWith(site.basePath + item.href);
-          return (
-            <li>
-              <a href={site.basePath + item.href} aria-current={isActive ? 'page' : undefined}>
-                {item.label}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+      <a href={site.basePath + '/'} class="brand brand--mobile">
+        <svg viewBox="0 0 36 36" width="28" height="28" aria-hidden="true" fill="none">
+          <rect x="0" y="0" width="36" height="36" rx="10" fill="#0F172A" />
+          <path d="M11 9 L11 27 L14 27 L14 20 L19 20 Q24 20 24 14.5 Q24 9 19 9 Z M14 12 L19 12 Q21 12 21 14.5 Q21 17 19 17 L14 17 Z" fill="#FAF7F2" />
+          <circle cx="27" cy="11" r="2.5" fill="#FF6B1A" />
+        </svg>
+        <span class="brand__word">padhlebeta</span>
+      </a>
+
+      <span class="hdr-crumb">India's #1 Competitive Exam Hub</span>
+    </div>
 
     <div class="site-header__actions">
       <button type="button" class="hdr-search" data-cmdk-open aria-label="Search tools and exams">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-        <span class="hdr-search__label">Search</span>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+        </svg>
+        <span class="hdr-search__label">Search tools &amp; exams…</span>
         <kbd class="hdr-search__kbd">⌘K</kbd>
       </button>
       <span class="local-pill hdr-local" title="All files run locally in your browser"><i></i>Local</span>
@@ -57,6 +55,7 @@ const here = Astro.url.pathname;
     position: sticky;
     top: 0;
     z-index: 50;
+    height: 58px;
     background: var(--bg-glass);
     backdrop-filter: saturate(180%) blur(20px);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
@@ -64,68 +63,69 @@ const here = Astro.url.pathname;
   }
 
   .site-header__inner {
+    height: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding-inline: clamp(0.75rem, 2.5vw, 1.5rem);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-5);
-    padding-block: var(--space-4);
+    gap: var(--space-3);
   }
 
-  .brand {
-    display: inline-flex;
+  .site-header__left {
+    display: flex;
     align-items: center;
     gap: 0.7rem;
+    min-width: 0;
+  }
+
+  .hamburger-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    color: var(--fg);
+    cursor: pointer;
+    flex: none;
+    transition: border-color 140ms ease, background 140ms ease;
+  }
+  .hamburger-btn:hover { border-color: var(--accent); background: var(--bg-soft); }
+
+  .brand--mobile {
+    display: none;
+    align-items: center;
+    gap: 0.55rem;
     font-family: var(--font-ui);
     font-weight: 800;
-    font-size: 1.0625rem;
+    font-size: 1rem;
     color: var(--fg);
     letter-spacing: -0.02em;
   }
-  .brand:hover { text-decoration: none; }
-  .brand svg {
-    transition: transform 240ms var(--ease-out);
-  }
-  .brand:hover svg { transform: rotate(-6deg); }
+  .brand--mobile:hover { text-decoration: none; }
+  @media (max-width: 1023px) { .brand--mobile { display: inline-flex; } }
 
-  .site-nav__list {
-    display: flex;
-    gap: var(--space-6);
-    align-items: center;
-  }
-
-  .site-nav a {
+  .hdr-crumb {
     font-family: var(--font-ui);
-    font-size: 0.9375rem;
-    font-weight: 500;
+    font-size: 0.8125rem;
+    font-weight: 600;
     color: var(--fg-muted);
-    padding: 0.5rem 0;
-    transition: color 160ms ease;
-    position: relative;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .site-nav a::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    width: 100%;
-    height: 1.5px;
-    background: var(--accent);
-    transform: scaleX(0);
-    transform-origin: center;
-    transition: transform 280ms var(--ease-out);
-  }
-  .site-nav a:hover { color: var(--fg); text-decoration: none; }
-  .site-nav a:hover::after { transform: scaleX(1); }
-  .site-nav a[aria-current='page'] { color: var(--fg); font-weight: 600; }
-  .site-nav a[aria-current='page']::after { transform: scaleX(1); }
+  @media (max-width: 1023px) { .hdr-crumb { display: none; } }
 
   .site-header__actions { display: flex; align-items: center; gap: var(--space-2); }
-  .site-header__cta { font-size: 0.875rem; padding: 0.55rem 1.05rem; }
+  .site-header__cta { font-size: 0.85rem; padding: 0.48rem 0.95rem; }
   .hdr-search {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    padding: 0.42rem 0.75rem;
+    padding: 0.4rem 0.75rem;
     border-radius: 999px;
     border: 1px solid var(--border);
     background: var(--bg-elev);
@@ -144,19 +144,8 @@ const here = Astro.url.pathname;
     background: var(--bg-soft);
     border: 1px solid var(--border);
   }
-  @media (max-width: 960px) { .hdr-local, .hdr-search__kbd { display: none; } }
-  @media (max-width: 520px) { .hdr-search__label { display: none; } }
-
   @media (max-width: 760px) {
-    .site-header__cta { display: none; }
+    .site-header__cta, .hdr-local, .hdr-search__kbd { display: none; }
   }
-  .site-nav a { white-space: nowrap; }
-  @media (max-width: 640px) {
-    /* Phones: brand + actions on row one, nav as a scrollable row two. */
-    .site-header__inner { flex-wrap: wrap; row-gap: 0; padding-block: var(--space-3) 0; }
-    .site-nav { order: 3; width: 100%; overflow-x: auto; scrollbar-width: none; }
-    .site-nav::-webkit-scrollbar { display: none; }
-    .site-nav__list { gap: var(--space-5); padding-bottom: 0.25rem; }
-    .site-nav a { font-size: 0.875rem; display: inline-block; }
-  }
+  @media (max-width: 480px) { .hdr-search__label { display: none; } }
 </style>

@@ -85,9 +85,15 @@ const jsonLd = {
   const pills = document.querySelectorAll<HTMLButtonElement>('[data-cat-filter]');
   let activeCat = 'all';
 
-  // Pre-fill from ?q= (for SearchAction schema)
-  const urlQ = new URLSearchParams(window.location.search).get('q');
+  // Pre-fill from ?q= (SearchAction) or ?cat= (sidebar links)
+  const params = new URLSearchParams(window.location.search);
+  const urlQ = params.get('q');
+  const urlCat = params.get('cat');
   if (urlQ && input) input.value = urlQ;
+  if (urlCat) {
+    activeCat = urlCat;
+    pills.forEach((b) => b.classList.toggle('is-active', b.dataset.catFilter === urlCat));
+  }
 
   function applyFilter() {
     if (!dir) return;
