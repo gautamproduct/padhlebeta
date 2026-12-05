@@ -9,9 +9,20 @@ import { totalChapters } from '~/data/ncert';
 import { url } from '~/lib/url';
 
 const here = Astro.url.pathname;
+const shortCatLabel: Record<ToolCategory, string> = {
+  'exam-forms': 'Exam Forms',
+  print: 'Notes & Print',
+  images: 'Image Tools',
+  calculators: 'Rank & Score',
+  organize: 'Organise PDF',
+  convert: 'Convert PDF',
+  optimize: 'Compress',
+};
+
 const cats = (Object.keys(toolCategories) as ToolCategory[]).map((key) => ({
   key,
-  label: toolCategories[key],
+  label: shortCatLabel[key] ?? toolCategories[key],
+  fullLabel: toolCategories[key],
   count: tools.filter((t) => t.category === key).length,
 }));
 
@@ -79,7 +90,7 @@ const catIcon: Record<ToolCategory, string> = {
     <ul class="sb__list" role="list">
       {cats.map((c) => (
         <li>
-          <a href={url(`/tools/?cat=${c.key}`)} class="sb__link" title={c.label}>
+          <a href={url(`/tools/?cat=${c.key}`)} class="sb__link" title={c.fullLabel}>
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d={catIcon[c.key]} />
             </svg>
@@ -282,8 +293,10 @@ const catIcon: Record<ToolCategory, string> = {
     margin: 0;
     padding: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
   }
+  .sb__list > li { min-width: 0; }
   .sb__section-label {
     margin: 1rem 0.5rem 0.35rem;
     font-family: var(--font-ui);
@@ -298,6 +311,7 @@ const catIcon: Record<ToolCategory, string> = {
     display: flex;
     align-items: center;
     gap: 0.65rem;
+    min-width: 0;
     padding: 0.48rem 0.6rem;
     border-radius: 9px;
     font-family: var(--font-ui);
