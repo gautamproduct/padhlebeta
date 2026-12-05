@@ -18,4 +18,11 @@ export const runners: Record<string, () => Promise<{ run: ToolRunner }>> = {
   compress: () => import('./pdf-compress'),
   'pdf-to-jpg': () => import('./pdf-to-jpg'),
   'image-to-pdf': () => import('./pdf-image-to-pdf'),
+  'compress-pdf-kb': () => import('./pdf-compress-kb'),
+  'exam-photo-resizer': () => import('./image-tools').then((m) => ({ run: m.runExamPhotoResizer })),
+  'photo-name-date': () => import('./image-tools').then((m) => ({ run: m.runPhotoNameDate })),
+  'signature-cleaner': () => import('./image-tools').then((m) => ({ run: m.runSignatureCleaner })),
+  'image-compressor': () => import('./image-tools').then((m) => ({ run: m.runImageCompressor })),
+  'image-converter': () => import('./image-tools').then((m) => ({ run: m.runImageConverter })),
+  'passport-photo-sheet': () => import('./image-tools').then((m) => ({ run: m.runPassportPhotoSheet })),
 };

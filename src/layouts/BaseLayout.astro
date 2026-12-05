@@ -6,6 +6,7 @@ import '~/styles/global.css';
 import manropeLatin from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
 import Header from '~/components/Header.astro';
 import Footer from '~/components/Footer.astro';
+import CommandPalette from '~/components/CommandPalette.astro';
 import { site, nav } from '~/data/site';
 import { url, absUrl } from '~/lib/url';
 
@@ -49,10 +50,18 @@ const websiteJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
   name: site.name,
-  alternateName: ['PadhleBeta', 'Padhle Beta PDF Tools'],
+  alternateName: ['PadhleBeta', 'Padhle Beta Exam Tools', 'Padhle Beta PDF Tools'],
   url: absUrl('/'),
   inLanguage: 'en-IN',
   publisher: { '@type': 'Organization', name: site.name, logo: absUrl('/icons/icon-512.png') },
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: {
+      '@type': 'EntryPoint',
+      urlTemplate: absUrl('/tools/?q={search_term_string}'),
+    },
+    'query-input': 'required name=search_term_string',
+  },
 };
 
 const gscToken = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION;
@@ -81,6 +90,7 @@ const bingToken = import.meta.env.PUBLIC_BING_SITE_VERIFICATION;
     <link rel="apple-touch-icon" href={url('/icons/apple-touch-icon.png')} />
     <link rel="manifest" href={url('/manifest.webmanifest')} />
     <link rel="sitemap" href={url('/sitemap-index.xml')} />
+    <link rel="alternate" type="text/plain" title="LLM Index" href={url('/llms.txt')} />
     <link rel="alternate" type="application/rss+xml" title={`${site.name} Blog`} href={url('/rss.xml')} />
 
     <meta property="og:type" content={ogType} />
@@ -114,6 +124,14 @@ const bingToken = import.meta.env.PUBLIC_BING_SITE_VERIFICATION;
       <slot />
     </main>
     <Footer />
+    <CommandPalette />
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+        });
+      }
+    </script>
     <script>
       // Auto scroll-reveal: fades content in as it enters the viewport, on every page.
       // Only elements that start below the fold are hidden, so nothing flashes.

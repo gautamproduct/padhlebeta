@@ -18,9 +18,9 @@ const tool = getTool('dark-to-light')!;
 const label = p.slug.endsWith('-notes') ? `${p.name} Notes` : p.name;
 // Searchers type the brand + "notes pdf", so the title leads with that.
 const pdfLabel = `${label} PDF`;
-const longTitle = `${pdfLabel} – Print in White A4, Save Ink (Free)`;
+const longTitle = `${pdfLabel} – Print White A4 & Save 60% Ink (Free)`;
 const title = longTitle.length <= 62 ? longTitle : `${pdfLabel} – Print in White, Save Ink`;
-const longDesc = `Got ${p.fullName} notes as a black PDF? Turn them white and A4 print-ready in seconds, 2 per sheet. For ${p.exams.slice(0, 2).join(' & ')} students. Free, no signup.`;
+const longDesc = `Convert ${p.fullName} black-background PDF notes into crisp white, A4 print-ready pages (2 or 4 per sheet). Built for ${p.exams.slice(0, 2).join(' & ')}. Free, zero upload.`;
 const description = longDesc.length <= 158 ? longDesc : `Convert ${p.name} dark PDFs to white, A4 print-ready pages in seconds. Free, no signup, nothing uploaded.`;
 
 const steps = [

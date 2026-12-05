@@ -38,9 +38,15 @@ const here = Astro.url.pathname;
     </nav>
 
     <div class="site-header__actions">
+      <button type="button" class="hdr-search" data-cmdk-open aria-label="Search tools and exams">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <span class="hdr-search__label">Search</span>
+        <kbd class="hdr-search__kbd">⌘K</kbd>
+      </button>
+      <span class="local-pill hdr-local" title="All files run locally in your browser"><i></i>Local</span>
       <ThemeToggle />
-      <a href={site.basePath + '/#convert'} class="btn btn--primary site-header__cta">
-        Convert notes
+      <a href={site.basePath + '/tools/'} class="btn btn--primary site-header__cta">
+        All tools
       </a>
     </div>
   </div>
@@ -113,8 +119,33 @@ const here = Astro.url.pathname;
   .site-nav a[aria-current='page'] { color: var(--fg); font-weight: 600; }
   .site-nav a[aria-current='page']::after { transform: scaleX(1); }
 
-  .site-header__actions { display: flex; align-items: center; gap: var(--space-3); }
+  .site-header__actions { display: flex; align-items: center; gap: var(--space-2); }
   .site-header__cta { font-size: 0.875rem; padding: 0.55rem 1.05rem; }
+  .hdr-search {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.42rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    color: var(--fg-muted);
+    font-family: var(--font-ui);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .hdr-search:hover { border-color: var(--accent); color: var(--fg); }
+  .hdr-search__kbd {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    padding: 0.1rem 0.35rem;
+    border-radius: 4px;
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+  }
+  @media (max-width: 960px) { .hdr-local, .hdr-search__kbd { display: none; } }
+  @media (max-width: 520px) { .hdr-search__label { display: none; } }
 
   @media (max-width: 760px) {
     .site-header__cta { display: none; }

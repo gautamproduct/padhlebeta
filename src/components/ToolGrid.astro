@@ -16,6 +16,18 @@ const { grouped = false, exclude = [] } = Astro.props;
 /** What the student gets, in their words — leads the card. */
 const pitch: Record<string, { hook: string; chip: string }> = {
   'dark-to-light': { hook: 'Black notes → white A4', chip: 'Up to 60% less ink' },
+  'exam-photo-resizer': { hook: 'UPSC, SSC, NEET & JEE sizes', chip: 'Exact KB & px' },
+  'photo-name-date': { hook: 'Name + Date strip on photo', chip: 'SSC / NEET / UPSC' },
+  'signature-cleaner': { hook: 'Clean white paper signature', chip: '10–20 KB ready' },
+  'compress-pdf-kb': { hook: 'Shrink certificate under KB', chip: '50 / 100 / 200 / 300 KB' },
+  'image-compressor': { hook: 'Image under exact KB', chip: 'Zero quality guesswork' },
+  'image-converter': { hook: 'PNG / WebP → clean JPG', chip: 'Fixes portal errors' },
+  'passport-photo-sheet': { hook: '8–16 photos on one A4', chip: '₹5 Xerox print' },
+  'answer-key-calculator': { hook: 'Score & negative marking', chip: 'NEET/JEE/UPSC/SSC' },
+  'rank-percentile-predictor': { hook: 'Marks → Rank & %ile', chip: 'No phone spam' },
+  'exam-eligibility-calculator': { hook: 'Age & attempt checker', chip: 'OBC/SC/ST/EWS rules' },
+  'cgpa-to-percentage': { hook: 'CGPA / SGPA → Exact %', chip: 'CBSE/VTU/AKTU/DU' },
+  'word-character-counter': { hook: 'Words & character limits', chip: 'UPSC/IIM SOP' },
   'pages-per-sheet': { hook: '4 slides on one page', chip: 'Up to 89% less paper' },
   'grayscale-pdf': { hook: 'Print with black ink only', chip: 'Colour ink untouched' },
   merge: { hook: 'All chapters, one PDF', chip: 'Drag to reorder' },
@@ -31,7 +43,10 @@ const pitch: Record<string, { hook: string; chip: string }> = {
 };
 
 const hue: Record<ToolCategory, string> = {
+  'exam-forms': '#DC2626',
   print: '#EA580C',
+  images: '#0891B2',
+  calculators: '#7C3AED',
   organize: '#2563EB',
   convert: '#9333EA',
   optimize: '#16A34A',
@@ -44,7 +59,7 @@ const groups: [ToolCategory, Tool[]][] = grouped
 ---
 
 {groups.map(([cat, ts]) => (
-  <div class="tg-group">
+  <div class="tg-group" data-cat={cat}>
     {grouped && (
       <h2 class="tg-group__title" style={`--hue:${hue[cat]}`}>
         <i aria-hidden="true"></i>{toolCategories[cat]}<span>{ts.length} tools</span>

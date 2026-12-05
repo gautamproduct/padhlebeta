@@ -677,3 +677,46 @@ main > section:first-child .container > :nth-child(n + 6) { animation-delay: 350
 
 /* Labels never stretch when their parent becomes a grid (mobile display: contents layouts). */
 .eyebrow { justify-self: start; }
+
+/* ---------- Competitive Exam Calculators ---------- */
+.pb-calc { display: grid; gap: var(--space-4); }
+.pb-calc__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--space-3); }
+.pb-calc__stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); }
+.stat-card {
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  display: grid;
+  gap: 0.25rem;
+}
+.stat-card--accent {
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-elev));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+.stat-card span { font-family: var(--font-ui); font-size: 0.75rem; font-weight: 700; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.stat-card strong { font-family: var(--font-ui); font-size: 1.5rem; font-weight: 800; color: var(--fg); font-variant-numeric: tabular-nums; line-height: 1.15; }
+.stat-card--accent strong { color: var(--accent); }
+.stat-card small { font-family: var(--font-ui); font-size: 0.8125rem; color: var(--fg-subtle); }
+.pb-calc__disclaimer { font-family: var(--font-ui); font-size: 0.8125rem; color: var(--fg-subtle); margin: 0; }
+.pb-calc__table-wrap { overflow-x: auto; }
+.el-badge { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; font-family: var(--font-ui); }
+.el-badge--ok { background: color-mix(in srgb, var(--green-600) 16%, transparent); color: var(--green-600); }
+.el-badge--no { background: rgba(220, 38, 38, 0.14); color: #dc2626; }
+
+/* ---------- Jellykit-style Local Pill & Favorite Button ---------- */
+.local-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--green-600);
+  background: color-mix(in srgb, var(--green-600) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--green-600) 28%, transparent);
+  white-space: nowrap;
+}
+.local-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--green-600); display: inline-block; }

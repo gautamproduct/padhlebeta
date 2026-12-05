@@ -16,29 +16,35 @@ const year = new Date().getFullYear();
         </svg>
         <strong>padhlebeta</strong>
       </div>
-      <p>Convert black coaching notes to white, A4 printable PDFs — plus free PDF tools for Indian students.</p>
+      <p>India's #1 free, browser-local destination for competitive exams — notes PDF tools, UPSC/SSC/NEET photo resizers, rank calculators &amp; NCERTs.</p>
       <p class="site-footer__small">Files never leave your device. 100% browser-based. No accounts.</p>
     </div>
 
     <div class="site-footer__col">
-      <h2 class="site-footer__heading">Tools</h2>
+      <h2 class="site-footer__heading">Popular Tools</h2>
       <ul role="list">
-        {tools.map((t) => (
+        {tools.slice(0, 14).map((t) => (
           <li><a href={`${site.basePath}/tools/${t.slug}/`}>{t.shortName}</a></li>
         ))}
+        <li><a href={`${site.basePath}/tools/`}>All {tools.length} tools →</a></li>
       </ul>
     </div>
 
     <div class="site-footer__col">
-      <h2 class="site-footer__heading">Print guides</h2>
+      <h2 class="site-footer__heading">Exam &amp; Print Guides</h2>
       <ul role="list">
-        {platforms.slice(0, 8).map((p) => (
+        <li><a href={`${site.basePath}/exam-tools/`}>All Exam Form Resizers</a></li>
+        <li><a href={`${site.basePath}/exam-tools/upsc/`}>UPSC Photo &amp; Sign</a></li>
+        <li><a href={`${site.basePath}/exam-tools/ssc/`}>SSC CGL/CHSL Specs</a></li>
+        <li><a href={`${site.basePath}/exam-tools/neet/`}>NEET UG Photo &amp; Sign</a></li>
+        <li><a href={`${site.basePath}/exam-tools/jee-main/`}>JEE Main Photo &amp; Sign</a></li>
+        {platforms.slice(0, 5).map((p) => (
           <li><a href={`${site.basePath}/print/${p.slug}/`}>{p.slug.endsWith('-notes') ? `${p.name} notes` : p.name}</a></li>
         ))}
-        {intents.slice(0, 4).map((i) => (
+        {intents.slice(0, 3).map((i) => (
           <li><a href={`${site.basePath}/${i.slug}/`}>{i.linkText}</a></li>
         ))}
-        <li><a href={`${site.basePath}/print/`}>All guides →</a></li>
+        <li><a href={`${site.basePath}/print/`}>All print guides →</a></li>
       </ul>
     </div>
 

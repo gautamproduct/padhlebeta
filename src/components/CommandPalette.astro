@@ -1,0 +1,263 @@
+---
+/**
+ * Global ⌘K Command Palette (inspired by Jellykit's instant tool launcher).
+ * Indexes all tools, exam form presets, coaching print guides, and NCERT hubs.
+ */
+import { tools, toolCategories } from '~/data/tools';
+import { examProfiles } from '~/data/exams';
+import { platforms } from '~/data/platforms';
+import { ncertClasses } from '~/data/ncert';
+import { url } from '~/lib/url';
+
+type SearchItem = {
+  title: string;
+  subtitle: string;
+  group: string;
+  href: string;
+  keywords: string;
+};
+
+const items: SearchItem[] = [
+  ...tools.map((t) => ({
+    title: t.name,
+    subtitle: t.description,
+    group: toolCategories[t.category],
+    href: url(`/tools/${t.slug}/`),
+    keywords: [t.shortName, t.slug, ...t.keywords].join(' '),
+  })),
+  ...examProfiles.map((e) => ({
+    title: `${e.name} Photo, Signature & PDF Specs`,
+    subtitle: e.tagline,
+    group: 'Exam Portals',
+    href: url(`/exam-tools/${e.slug}/`),
+    keywords: `${e.fullName} ${e.conductingBody} photo signature resizer kb`,
+  })),
+  ...platforms.map((p) => ({
+    title: `Print ${p.name} Notes (Dark → White)`,
+    subtitle: `${p.exams.join(' · ')} — ink-saving settings`,
+    group: 'Coaching Print Guides',
+    href: url(`/print/${p.slug}/`),
+    keywords: p.aliases.join(' '),
+  })),
+  ...ncertClasses.flatMap((c) =>
+    c.subjects.map((s) => ({
+      title: `NCERT Class ${c.cls} ${s.name} PDF`,
+      subtitle: `${s.chapters.length} chapters free to read or download`,
+      group: 'NCERT 2026–27',
+      href: url(`/ncert-pdf/class-${c.cls}/${s.slug}/`),
+      keywords: `ncert class ${c.cls} ${s.name} book pdf`,
+    })),
+  ),
+  {
+    title: 'Focus & Exam Mock Timer',
+    subtitle: 'Pomodoro & timed exam practice sessions',
+    group: 'Study Tools',
+    href: url('/focus-timer/'),
+    keywords: 'pomodoro timer study clock mock test',
+  },
+];
+---
+
+<div class="cmdk" id="pb-cmdk" hidden role="dialog" aria-modal="true" aria-label="Search Padhle Beta tools and exams">
+  <div class="cmdk__backdrop" data-cmdk-close></div>
+  <div class="cmdk__panel">
+    <div class="cmdk__head">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+      </svg>
+      <input
+        type="search"
+        id="pb-cmdk-input"
+        placeholder="Search tools, exams (UPSC, SSC, NEET, JEE), PW notes, NCERT…"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <kbd>ESC</kbd>
+    </div>
+    <ul class="cmdk__list" id="pb-cmdk-list" role="listbox"></ul>
+    <div class="cmdk__foot">
+      <span>↑↓ navigate</span>
+      <span>↵ open</span>
+      <span>100% browser-local · zero uploads</span>
+    </div>
+  </div>
+</div>
+
+<script id="pb-cmdk-data" type="application/json" set:html={JSON.stringify(items)} />
+
+<script>
+  type Item = { title: string; subtitle: string; group: string; href: string; keywords: string };
+  const modal = document.getElementById('pb-cmdk');
+  const input = document.getElementById('pb-cmdk-input') as HTMLInputElement | null;
+  const list = document.getElementById('pb-cmdk-list');
+  const rawData = document.getElementById('pb-cmdk-data')?.textContent || '[]';
+  const items: Item[] = JSON.parse(rawData);
+
+  let activeIdx = 0;
+  let visible: Item[] = [];
+
+  function render(query: string) {
+    if (!list) return;
+    const q = query.trim().toLowerCase();
+    visible = (q
+      ? items.filter((it) => `${it.title} ${it.subtitle} ${it.group} ${it.keywords}`.toLowerCase().includes(q))
+      : items.slice(0, 12)
+    ).slice(0, 14);
+    activeIdx = 0;
+
+    if (!visible.length) {
+      list.innerHTML = `<li class="cmdk__empty">No tools matched "${query.replace(/</g, '&lt;')}". Try "photo", "ssc", "dark", "rank", or "ncert".</li>`;
+      return;
+    }
+
+    list.innerHTML = visible
+      .map(
+        (it, i) => `
+        <li>
+          <a href="${it.href}" class="cmdk__item ${i === 0 ? 'is-active' : ''}" data-cmdk-idx="${i}">
+            <div>
+              <strong>${it.title}</strong>
+              <span>${it.subtitle}</span>
+            </div>
+            <span class="cmdk__group">${it.group}</span>
+          </a>
+        </li>`,
+      )
+      .join('');
+  }
+
+  function openCmdk(prefill = '') {
+    if (!modal || !input) return;
+    modal.hidden = false;
+    input.value = prefill;
+    render(prefill);
+    requestAnimationFrame(() => input.focus());
+  }
+
+  function closeCmdk() {
+    if (modal) modal.hidden = true;
+  }
+
+  document.querySelectorAll('[data-cmdk-open]').forEach((btn) =>
+    btn.addEventListener('click', () => openCmdk('')),
+  );
+  modal?.querySelectorAll('[data-cmdk-close]').forEach((el) =>
+    el.addEventListener('click', closeCmdk),
+  );
+
+  window.addEventListener('pb:open-search', (e: Event) => {
+    const q = (e as CustomEvent)?.detail?.query ?? '';
+    openCmdk(q);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (modal?.hidden) openCmdk();
+      else closeCmdk();
+      return;
+    }
+    if (!modal || modal.hidden) return;
+    if (e.key === 'Escape') {
+      closeCmdk();
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!visible.length || !list) return;
+      activeIdx = (activeIdx + (e.key === 'ArrowDown' ? 1 : -1) + visible.length) % visible.length;
+      list.querySelectorAll('.cmdk__item').forEach((el, i) => el.classList.toggle('is-active', i === activeIdx));
+      list.querySelectorAll('.cmdk__item')[activeIdx]?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter' && visible[activeIdx]) {
+      e.preventDefault();
+      window.location.href = visible[activeIdx].href;
+    }
+  });
+
+  input?.addEventListener('input', () => render(input.value));
+</script>
+
+<style>
+  .cmdk[hidden] { display: none; }
+  .cmdk { position: fixed; inset: 0; z-index: 300; display: grid; place-items: start center; padding: clamp(1rem, 8vh, 5rem) 1rem; }
+  .cmdk__backdrop { position: fixed; inset: 0; background: rgba(10, 15, 28, 0.56); backdrop-filter: blur(4px); }
+  .cmdk__panel {
+    position: relative;
+    width: min(640px, 100%);
+    background: var(--bg-elev);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-xl);
+    overflow: hidden;
+  }
+  .cmdk__head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--fg-muted);
+  }
+  .cmdk__head input {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: var(--fg);
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    outline: none;
+  }
+  .cmdk__head kbd {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    padding: 0.2rem 0.45rem;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    color: var(--fg-subtle);
+  }
+  .cmdk__list {
+    list-style: none;
+    margin: 0;
+    padding: 0.5rem;
+    max-height: min(60vh, 420px);
+    overflow-y: auto;
+    display: grid;
+    gap: 2px;
+  }
+  :global(.cmdk__item) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 0.8rem;
+    border-radius: var(--radius);
+    color: var(--fg);
+    text-decoration: none !important;
+  }
+  :global(.cmdk__item strong) { display: block; font-family: var(--font-ui); font-size: 0.9375rem; }
+  :global(.cmdk__item span) { display: block; font-family: var(--font-ui); font-size: 0.8125rem; color: var(--fg-muted); }
+  :global(.cmdk__group) {
+    flex: none;
+    font-size: 0.7rem !important;
+    font-weight: 700;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  :global(.cmdk__item:hover), :global(.cmdk__item.is-active) {
+    background: color-mix(in srgb, var(--accent) 12%, var(--bg-soft));
+  }
+  :global(.cmdk__empty) { padding: 1.5rem; text-align: center; font-family: var(--font-ui); color: var(--fg-muted); font-size: 0.9375rem; }
+  .cmdk__foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.55rem 1rem;
+    border-top: 1px solid var(--border);
+    background: var(--bg-soft);
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    color: var(--fg-subtle);
+  }
+</style>

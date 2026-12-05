@@ -1,0 +1,100 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Breadcrumbs from '~/components/Breadcrumbs.astro';
+import { examProfiles } from '~/data/exams';
+import { site } from '~/data/site';
+import { url, absUrl } from '~/lib/url';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: `Competitive Exam Photo, Signature & Document Tools · ${site.name}`,
+  description:
+    'Exact photo, signature, thumb impression & PDF size specifications and browser-local resizers for UPSC, SSC, NEET, JEE, GATE, CUET, IBPS & RRB.',
+  url: absUrl('/exam-tools/'),
+  mainEntity: {
+    '@type': 'ItemList',
+    itemListElement: examProfiles.map((e, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: `${e.fullName} Photo & Signature Resizer`,
+      url: absUrl(`/exam-tools/${e.slug}/`),
+    })),
+  },
+};
+---
+
+<BaseLayout
+  title="Exam Photo, Signature & Document Specs – UPSC, SSC, NEET, JEE, GATE"
+  rawTitle
+  description="Official photo, signature, thumb & PDF size rules plus 1-click browser resizers for UPSC, SSC CGL/CHSL, NEET UG, JEE Main, GATE, CUET, IBPS & RRB. Free, zero upload."
+  jsonLd={jsonLd}
+>
+  <section class="section page-hero">
+    <div class="container">
+      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Exam Forms' }]} />
+      <header class="eh-head">
+        <span class="eyebrow">8 Major Indian Exam Portals · Zero Upload</span>
+        <h1>Every competitive exam form spec.<br /><span class="eh-hl">One click away.</span></h1>
+        <p>Pick your exam to open a pre-configured photo, signature, thumb, or certificate PDF resizer with exact KB &amp; pixel rules.</p>
+        <div class="eh-quick">
+          <a href={url('/tools/exam-photo-resizer/')} class="btn btn--primary">Open Universal Exam Resizer →</a>
+          <a href={url('/tools/compress-pdf-kb/')} class="btn btn--ghost">Compress Certificate PDF (KB)</a>
+          <a href={url('/tools/signature-cleaner/')} class="btn btn--ghost">Clean Signature Background</a>
+        </div>
+      </header>
+
+      <ul class="eh-grid" role="list">
+        {examProfiles.map((e) => (
+          <li>
+            <a href={url(`/exam-tools/${e.slug}/`)} class="eh-card">
+              <span class="eh-card__cat">{e.category}</span>
+              <h2>{e.fullName}</h2>
+              <p>{e.tagline}</p>
+              <ul class="eh-specs" role="list">
+                {e.specs.slice(0, 3).map((s) => (
+                  <li><strong>{s.kind.toUpperCase()}:</strong> {s.minKb}–{s.maxKb} KB ({s.format.toUpperCase()})</li>
+                ))}
+              </ul>
+              <span class="eh-card__go">Open {e.name} tools &amp; specs →</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .eh-head { max-width: 780px; margin: 0 auto var(--space-8); text-align: center; }
+  .eh-head h1 { font-size: var(--text-4xl); line-height: 1.06; letter-spacing: -0.03em; margin-top: var(--space-3); }
+  .eh-hl { color: var(--accent); }
+  .eh-head p { font-size: 1.125rem; color: var(--fg-muted); margin-top: var(--space-4); }
+  .eh-quick { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); margin-top: var(--space-6); }
+
+  .eh-grid {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: var(--space-4);
+  }
+  .eh-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: var(--space-5);
+    border-radius: var(--radius-xl);
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    color: inherit;
+    transition: transform 200ms var(--ease-out), border-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+  }
+  .eh-card:hover { text-decoration: none; transform: translateY(-3px); border-color: var(--accent); box-shadow: var(--shadow); }
+  .eh-card__cat { font-family: var(--font-ui); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
+  .eh-card h2 { font-size: 1.25rem; margin: var(--space-2) 0; }
+  .eh-card p { font-size: 0.9rem; color: var(--fg-muted); line-height: 1.5; margin-bottom: var(--space-4); }
+  .eh-specs { list-style: none; padding: 0; margin: 0 0 var(--space-4); display: grid; gap: 0.3rem; font-family: var(--font-ui); font-size: 0.8125rem; color: var(--fg); }
+  .eh-card__go { margin-top: auto; font-family: var(--font-ui); font-weight: 700; font-size: 0.875rem; color: var(--accent); }
+</style>

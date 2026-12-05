@@ -46,7 +46,7 @@ export default defineConfig({
         const path = new URL(item.url).pathname.replace(BASE_PREFIX, '') || '/';
         if (path === '/') item.priority = 1.0;
         else if (/^\/ncert-pdf\/(class-\d+\/([^/]+\/)?)?$/.test(path)) item.priority = 0.9;
-        else if (path.startsWith('/tools/') || path.startsWith('/print/')) item.priority = 0.9;
+        else if (path.startsWith('/tools/') || path.startsWith('/print/') || path.startsWith('/exam-tools/')) item.priority = 0.9;
         else if (path.startsWith('/blog/')) item.priority = 0.6;
         return item;
       },
