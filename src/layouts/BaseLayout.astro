@@ -118,14 +118,18 @@ const bingToken = import.meta.env.PUBLIC_BING_SITE_VERIFICATION;
     <link rel="preload" href={manropeLatin} as="font" type="font/woff2" crossorigin />
   </head>
 
-  <body class={bodyClass}>
+  <body class:list={[bodyClass, 'pb-app-body']}>
     <a href="#main" class="sr-only">Skip to main content</a>
-    <AppSidebar />
-    <Header nav={nav} />
-    <main id="main">
-      <slot />
-    </main>
-    <Footer />
+    <div class="pb-shell">
+      <AppSidebar />
+      <div class="pb-shell__main">
+        <Header nav={nav} />
+        <main id="main">
+          <slot />
+        </main>
+        <Footer />
+      </div>
+    </div>
     <CommandPalette />
     <script>
       if ('serviceWorker' in navigator) {
