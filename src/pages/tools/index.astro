@@ -34,9 +34,9 @@ const jsonLd = {
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Tools' }]} />
 
       <header class="th">
-        <span class="eyebrow">{tools.length} free browser tools · Zero uploads</span>
-        <h1>Everything for competitive exams.<br /><span class="hl">One fast local toolbox.</span></h1>
-        <p>Convert dark notes, resize UPSC/SSC/NEET photos, shrink PDFs to exact KB, predict ranks, and prep smarter — right in your browser.</p>
+        <span class="eyebrow" id="tools-eyebrow">{tools.length} free browser tools · Zero uploads</span>
+        <h1 id="tools-h1">All Exam, Photo &amp; PDF Tools</h1>
+        <p id="tools-sub">Convert dark notes, resize UPSC/SSC/NEET photos, shrink PDFs to exact KB, predict ranks, and prep smarter.</p>
 
         <div class="tools-filter-bar">
           <input
@@ -50,7 +50,7 @@ const jsonLd = {
             {(Object.keys(toolCategories) as ToolCategory[]).map((cat) => {
               const count = tools.filter((t) => t.category === cat).length;
               return count > 0 ? (
-                <button type="button" class="cat-pill" data-cat-filter={cat}>{toolCategories[cat]} ({count})</button>
+                <button type="button" class="cat-pill" data-cat-filter={cat} data-cat-label={toolCategories[cat]}>{toolCategories[cat]} ({count})</button>
               ) : null;
             })}
           </div>
@@ -82,10 +82,11 @@ const jsonLd = {
   const input = document.getElementById('tools-filter-input') as HTMLInputElement | null;
   const dir = document.getElementById('tools-directory');
   const banner = document.getElementById('tools-featured-banner');
+  const h1 = document.getElementById('tools-h1');
   const pills = document.querySelectorAll<HTMLButtonElement>('[data-cat-filter]');
   let activeCat = 'all';
 
-  // Pre-fill from ?q= (SearchAction) or ?cat= (sidebar links)
+  // Pre-fill from ?q= (SearchAction) or ?cat=
   const params = new URLSearchParams(window.location.search);
   const urlQ = params.get('q');
   const urlCat = params.get('cat');
@@ -99,6 +100,8 @@ const jsonLd = {
     if (!dir) return;
     const q = (input?.value ?? '').trim().toLowerCase();
     if (banner) banner.style.display = q || activeCat !== 'all' ? 'none' : '';
+    const activeBtn = Array.from(pills).find((b) => b.dataset.catFilter === activeCat);
+    if (h1) h1.textContent = activeCat !== 'all' && activeBtn?.dataset.catLabel ? activeBtn.dataset.catLabel : 'All Exam, Photo & PDF Tools';
 
     dir.querySelectorAll<HTMLElement>('.tg-group').forEach((group) => {
       const catMatches = activeCat === 'all' || group.dataset.cat === activeCat;
@@ -125,24 +128,25 @@ const jsonLd = {
 </script>
 
 <style>
-  .th { max-width: 820px; margin: 0 auto var(--space-8); text-align: center; }
-  .th h1 { font-size: var(--text-4xl); line-height: 1.05; letter-spacing: -0.03em; margin-top: var(--space-3); }
+  .tools-page { padding-block: var(--space-5) var(--space-9); }
+  .th { max-width: 820px; margin: 0 0 var(--space-5); text-align: left; }
+  .th h1 { font-size: clamp(1.75rem, 3.6vw, 2.75rem); line-height: 1.08; letter-spacing: -0.03em; margin-top: var(--space-2); }
   .hl { color: var(--accent); }
-  .th p { font-size: 1.125rem; color: var(--fg-muted); margin-top: var(--space-4); }
+  .th p { font-size: 1rem; color: var(--fg-muted); margin-top: var(--space-2); }
 
-  .tools-filter-bar { margin-top: var(--space-6); display: grid; gap: var(--space-3); }
+  .tools-filter-bar { margin-top: var(--space-4); display: grid; gap: var(--space-3); }
   #tools-filter-input {
     width: 100%;
-    padding: 0.85rem 1.1rem;
+    padding: 0.72rem 1rem;
     border-radius: var(--radius-lg);
     border: 1px solid var(--border-strong);
     background: var(--bg-elev);
     color: var(--fg);
     font-family: var(--font-ui);
-    font-size: 1rem;
+    font-size: 0.95rem;
   }
   #tools-filter-input:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
-  .tools-cat-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.45rem; }
+  .tools-cat-pills { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0.4rem; }
   .cat-pill {
     padding: 0.4rem 0.85rem;
     border-radius: 999px;

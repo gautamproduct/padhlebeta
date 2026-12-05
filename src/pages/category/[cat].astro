@@ -1,0 +1,110 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Breadcrumbs from '~/components/Breadcrumbs.astro';
+import ToolGrid from '~/components/ToolGrid.astro';
+import { site, tools, toolCategories, type ToolCategory } from '~/data/site';
+import { url, absUrl } from '~/lib/url';
+import type { GetStaticPaths } from 'astro';
+
+const catKeys = Object.keys(toolCategories) as ToolCategory[];
+
+export const getStaticPaths: GetStaticPaths = () => {
+  return (Object.keys(toolCategories) as ToolCategory[]).map((cat, idx) => ({
+    params: { cat },
+    props: { cat, index: idx + 1, total: Object.keys(toolCategories).length },
+  }));
+};
+
+const { cat, index, total } = Astro.props as { cat: ToolCategory; index: number; total: number };
+const label = toolCategories[cat];
+const catTools = tools.filter((t) => t.category === cat);
+const exclude = tools.filter((t) => t.category !== cat).map((t) => t.slug);
+
+const catSummary: Record<ToolCategory, string> = {
+  'exam-forms': 'Resize passport photos, signatures, thumbs & declarations to exact UPSC, SSC, NEET, JEE, GATE, CUET, IBPS & RRB KB limits — zero uploads.',
+  print: 'Turn dark coaching PDFs & PPTs (PW, Unacademy, ALLEN, Next Toppers) into pure white A4 printables — save up to 60% ink and 83% paper.',
+  images: 'Compress images to exact KB, convert PNG/WebP screenshots to genuine JPG, and tile passport photos onto A4 sheets locally.',
+  calculators: 'Instant answer-key negative marking calculators, JEE/NEET/GATE/CUET rank predictors, exam age eligibility checkers & CGPA converters.',
+  organize: 'Merge chapters, split big PDFs, extract formula sheets, reorder, rotate, crop margins & add page numbers in your browser.',
+  convert: 'Convert PDF pages to high-DPI JPG/PNG images or combine phone photos of notes into a single A4 PDF.',
+  optimize: 'Shrink heavy note PDFs for WhatsApp & email without losing diagram readability.',
+};
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: `${label} – Free Browser Tools · ${site.name}`,
+  description: catSummary[cat],
+  url: absUrl(`/category/${cat}/`),
+  mainEntity: {
+    '@type': 'ItemList',
+    itemListElement: catTools.map((t, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: t.name,
+      url: absUrl(`/tools/${t.slug}/`),
+    })),
+  },
+};
+---
+
+<BaseLayout
+  title={`${label} – Free Exam & Student Tools | Padhle Beta`}
+  rawTitle
+  description={catSummary[cat]}
+  jsonLd={jsonLd}
+>
+  <section class="section page-hero cat-page">
+    <div class="container">
+      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Tools', href: '/tools/' }, { label }]} />
+
+      <header class="cat-head">
+        <div class="cat-head__meta">
+          <span class="eyebrow">{String(index).padStart(2, '0')} / {String(total).padStart(2, '0')} · Category</span>
+          <span class="local-pill"><i></i>{catTools.length} tools · Runs locally</span>
+        </div>
+        <h1>{label}</h1>
+        <p>{catSummary[cat]}</p>
+        <div class="cat-pills" aria-label="Switch category">
+          <a href={url('/tools/')} class="cat-pill">All ({tools.length})</a>
+          {catKeys.map((k) => {
+            const count = tools.filter((t) => t.category === k).length;
+            return (
+              <a href={url(`/category/${k}/`)} class:list={['cat-pill', { 'is-active': k === cat }]}>
+                {toolCategories[k]} ({count})
+              </a>
+            );
+          })}
+        </div>
+      </header>
+
+      <ToolGrid exclude={exclude} />
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .cat-page { padding-block: var(--space-5) var(--space-9); }
+  .cat-head { margin-bottom: var(--space-6); max-width: 820px; }
+  .cat-head__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-2); }
+  .cat-head h1 { font-size: clamp(1.75rem, 3.6vw, 2.75rem); line-height: 1.08; letter-spacing: -0.03em; margin: 0; }
+  .cat-head p { font-size: 1.02rem; color: var(--fg-muted); margin-top: var(--space-2); max-width: 660px; }
+
+  .cat-pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: var(--space-4); }
+  .cat-pill {
+    padding: 0.36rem 0.78rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    color: var(--fg-muted);
+    font-family: var(--font-ui);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .cat-pill:hover, .cat-pill.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+    text-decoration: none;
+  }
+</style>

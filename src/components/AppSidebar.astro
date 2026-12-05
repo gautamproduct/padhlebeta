@@ -96,17 +96,21 @@ const catIcon: Record<ToolCategory, string> = {
 
     <div class="sb__section-label sb__text">Tool Categories</div>
     <ul class="sb__list" role="list">
-      {cats.map((c) => (
-        <li>
-          <a href={url(`/tools/?cat=${c.key}`)} class="sb__link" title={c.fullLabel}>
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <path d={catIcon[c.key]} />
-            </svg>
-            <span class="sb__text">{c.label}</span>
-            <span class="sb__count sb__text">{c.count}</span>
-          </a>
-        </li>
-      ))}
+      {cats.map((c) => {
+        const catHref = url(`/category/${c.key}/`);
+        const isCatActive = here.startsWith(`/category/${c.key}`);
+        return (
+          <li>
+            <a href={catHref} class:list={['sb__link', { 'is-active': isCatActive }]} title={c.fullLabel}>
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d={catIcon[c.key]} />
+              </svg>
+              <span class="sb__text">{c.label}</span>
+              <span class="sb__count sb__text">{c.count}</span>
+            </a>
+          </li>
+        );
+      })}
     </ul>
 
     <div class="sb__section-label sb__text">Study &amp; Guides</div>
