@@ -1,0 +1,375 @@
+---
+/**
+ * Jellykit-style permanent left navigation sidebar on desktop (256px, with explicit
+ * "« Collapse" button inside the sidebar header) + slide-over "☰ Menu" drawer on mobile/tablet.
+ */
+import { site, tools, toolCategories, type ToolCategory } from '~/data/site';
+import { examProfiles } from '~/data/exams';
+import { totalChapters } from '~/data/ncert';
+import { url } from '~/lib/url';
+
+const here = Astro.url.pathname;
+
+const shortCatLabel: Record<ToolCategory, string> = {
+  'exam-forms': 'Exam Forms',
+  print: 'Notes & Print',
+  images: 'Image Tools',
+  calculators: 'Rank & Score',
+  organize: 'Organise PDF',
+  convert: 'Convert PDF',
+  optimize: 'Compress',
+};
+
+const cats = (Object.keys(toolCategories) as ToolCategory[]).map((key) => ({
+  key,
+  label: shortCatLabel[key] ?? toolCategories[key],
+  fullLabel: toolCategories[key],
+  count: tools.filter((t) => t.category === key).length,
+}));
+
+const catIcon: Record<ToolCategory, string> = {
+  'exam-forms': 'M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2Z',
+  print: 'M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z',
+  images: 'M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5Zm4.5 4.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM20 15l-5-5-9 9',
+  calculators: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm3 4h8M8 12h2m4 0h2m-8 4h2m4 0h2',
+  organize: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM14 17h6m-3-3v6',
+  convert: 'M7 16V4m0 0L3 8m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4',
+  optimize: 'M4 8h4V4M20 8h-4V4M4 16h4v4M20 16h-4v4',
+};
+---
+
+<div class="sb-backdrop" data-sb-backdrop hidden></div>
+
+<aside class="sb" id="pb-sidebar" aria-label="Main navigation">
+  <div class="sb__top">
+    <a href={site.basePath + '/'} class="sb__brand">
+      <svg viewBox="0 0 36 36" width="28" height="28" aria-hidden="true" fill="none">
+        <rect x="0" y="0" width="36" height="36" rx="10" fill="#0F172A" />
+        <path d="M11 9 L11 27 L14 27 L14 20 L19 20 Q24 20 24 14.5 Q24 9 19 9 Z M14 12 L19 12 Q21 12 21 14.5 Q21 17 19 17 L14 17 Z" fill="#FAF7F2" />
+        <circle cx="27" cy="11" r="2.5" fill="#FF6B1A" />
+      </svg>
+      <span class="sb__text">padhlebeta</span>
+    </a>
+    <button type="button" class="sb__close" data-sb-close aria-label="Close navigation menu">✕</button>
+  </div>
+
+  <div class="sb__search-wrap">
+    <button type="button" class="sb__search" data-cmdk-open aria-label="Search everything (Command K)">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+      </svg>
+      <span class="sb__text">Search tools…</span>
+      <kbd class="sb__text">⌘K</kbd>
+    </button>
+  </div>
+
+  <nav class="sb__nav">
+    <ul class="sb__list" role="list">
+      <li>
+        <a href={url('/')} class:list={['sb__link', { 'is-active': here === '/' || here === '/index.html' }]}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5Z"/></svg>
+          <span class="sb__text">Home</span>
+        </a>
+      </li>
+      <li>
+        <a href={url('/tools/dark-to-light/')} class:list={['sb__link sb__link--star', { 'is-active': here.startsWith('/tools/dark-to-light') }]}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none"/></svg>
+          <span class="sb__text">Dark PDF / PPT → White</span>
+          <span class="sb__count sb__count--hot sb__text">★ #1</span>
+        </a>
+      </li>
+      <li>
+        <a href={url('/tools/')} class:list={['sb__link', { 'is-active': here === '/tools/' || here === '/tools' }]}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span class="sb__text">All Tools</span>
+          <span class="sb__count sb__text">{tools.length}</span>
+        </a>
+      </li>
+      <li>
+        <a href={url('/exam-tools/')} class:list={['sb__link', { 'is-active': here.startsWith('/exam-tools') }]}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 3 7l9 5 9-5-9-5ZM3 12l9 5 9-5M3 17l9 5 9-5"/></svg>
+          <span class="sb__text">Exam Portals</span>
+          <span class="sb__count sb__text">{examProfiles.length}</span>
+        </a>
+      </li>
+    </ul>
+
+    <div class="sb__section-label sb__text">Tool Categories</div>
+    <ul class="sb__list" role="list">
+      {cats.map((c) => {
+        const catHref = url(`/category/${c.key}/`);
+        const isCatActive = here.startsWith(`/category/${c.key}`);
+        return (
+          <li>
+            <a href={catHref} class:list={['sb__link', { 'is-active': isCatActive }]} title={c.fullLabel}>
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d={catIcon[c.key]} />
+              </svg>
+              <span class="sb__text">{c.label}</span>
+              <span class="sb__count sb__text">{c.count}</span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+
+    <div class="sb__section-label sb__text">Study &amp; Guides</div>
+    <ul class="sb__list" role="list">
+      <li>
+        <a href={url('/ncert-pdf/')} class:list={['sb__link', { 'is-active': here.startsWith('/ncert-pdf') }]}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          <span class="sb__text">NCERT PDFs</span>
+          <span class="sb__count sb__text">{totalChapters}</span>
+        </a>
+      </li>
+      <li>
+        <a href={url('/print/')} class:list={['sb__link', { 'is-active': here.startsWith('/print') }]}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg>
+          <span class="sb__text">Print Guides</span>
+        </a>
+      </li>
+      <li>
+        <a href={url('/focus-timer/')} class:list={['sb__link', { 'is-active': here.startsWith('/focus-timer') }]}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>
+          <span class="sb__text">Focus Timer</span>
+        </a>
+      </li>
+      <li>
+        <a href={url('/blog/')} class:list={['sb__link', { 'is-active': here.startsWith('/blog') }]}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"/></svg>
+          <span class="sb__text">Blog</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <div class="sb__foot">
+    <div class="sb__foot-links sb__text">
+      <a href={url('/about/')}>About</a>
+      <a href={url('/privacy/')}>Privacy</a>
+      <a href={url('/contact/')}>Contact</a>
+    </div>
+  </div>
+</aside>
+
+<script>
+  const body = document.body;
+  const sb = document.getElementById('pb-sidebar');
+  const backdrop = document.querySelector<HTMLElement>('[data-sb-backdrop]');
+  const DESKTOP_BP = 1024;
+
+  function setMobileDrawer(open: boolean) {
+    body.classList.toggle('sb-open', open);
+    if (backdrop) backdrop.hidden = !open;
+    document.querySelectorAll<HTMLButtonElement>('[data-sb-mobile-toggle]').forEach((btn) =>
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false'),
+    );
+  }
+
+  document.querySelectorAll('[data-sb-mobile-toggle]').forEach((btn) =>
+    btn.addEventListener('click', () => setMobileDrawer(!body.classList.contains('sb-open'))),
+  );
+  document.querySelectorAll('[data-sb-close]').forEach((btn) =>
+    btn.addEventListener('click', () => setMobileDrawer(false)),
+  );
+  backdrop?.addEventListener('click', () => setMobileDrawer(false));
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && body.classList.contains('sb-open')) setMobileDrawer(false);
+  });
+
+  sb?.querySelectorAll('a, [data-cmdk-open]').forEach((el) =>
+    el.addEventListener('click', () => {
+      if (window.innerWidth < DESKTOP_BP) setMobileDrawer(false);
+    }),
+  );
+  window.addEventListener('resize', () => {
+    if (window.innerWidth >= DESKTOP_BP) setMobileDrawer(false);
+  });
+</script>
+
+<style>
+  .sb-backdrop[hidden] { display: none; }
+  .sb-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 210;
+    background: rgba(10, 15, 28, 0.52);
+    backdrop-filter: blur(3px);
+  }
+
+  .sb {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    width: 256px;
+    background: var(--bg-elev);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 220;
+    overflow: hidden;
+    flex: none;
+  }
+
+  .sb__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 58px;
+    padding: 0 0.9rem;
+    border-bottom: 1px solid var(--border);
+    flex: none;
+  }
+  .sb__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: var(--font-ui);
+    font-weight: 800;
+    font-size: 1.05rem;
+    color: var(--fg);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .sb__brand:hover { text-decoration: none; }
+  .sb__brand svg { flex: none; }
+  .sb__close {
+    display: none;
+    border: 1px solid var(--border);
+    background: var(--bg-soft);
+    color: var(--fg);
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+
+  .sb__search-wrap { padding: 0.75rem 0.75rem 0.35rem; flex: none; }
+  .sb__search {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.5rem 0.7rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-soft);
+    color: var(--fg-muted);
+    font-family: var(--font-ui);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+  }
+  .sb__search:hover { border-color: var(--accent); color: var(--fg); }
+  .sb__search span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sb__search kbd {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    padding: 0.1rem 0.35rem;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+  }
+
+  .sb__nav {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.5rem 0.65rem 1rem;
+    scrollbar-width: thin;
+  }
+  .sb__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .sb__list > li { min-width: 0; }
+  .sb__section-label {
+    margin: 1rem 0.5rem 0.35rem;
+    font-family: var(--font-ui);
+    font-size: 0.6875rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--fg-subtle);
+    white-space: nowrap;
+  }
+  .sb__link {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+    padding: 0.48rem 0.6rem;
+    border-radius: 9px;
+    font-family: var(--font-ui);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--fg-muted);
+    white-space: nowrap;
+    transition: background 120ms ease, color 120ms ease;
+  }
+  .sb__link svg { flex: none; opacity: 0.85; }
+  .sb__link:hover {
+    text-decoration: none;
+    background: var(--bg-soft);
+    color: var(--fg);
+  }
+  .sb__link.is-active {
+    background: color-mix(in srgb, var(--accent) 13%, var(--bg-elev));
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .sb__link > span:first-of-type { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .sb__count {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.08rem 0.45rem;
+    border-radius: 999px;
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    color: var(--fg-subtle);
+    font-variant-numeric: tabular-nums;
+  }
+  .sb__count--hot {
+    background: color-mix(in srgb, var(--accent) 16%, var(--bg-elev));
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+    color: var(--accent);
+  }
+
+  .sb__foot {
+    flex: none;
+    padding: 0.7rem 0.9rem;
+    border-top: 1px solid var(--border);
+    background: var(--bg-soft);
+  }
+  .sb__foot-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    font-family: var(--font-ui);
+    font-size: 0.78rem;
+  }
+  .sb__foot-links a { color: var(--fg-muted); }
+  .sb__foot-links a:hover { color: var(--accent); }
+
+  /* Tablet / Mobile (< 1024px): slide-over hamburger drawer */
+  @media (max-width: 1023px) {
+    .sb {
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: min(290px, 86vw);
+      transform: translateX(-100%);
+      transition: transform 200ms var(--ease-out);
+      box-shadow: var(--shadow-xl);
+    }
+    :global(body.sb-open) .sb { transform: translateX(0); }
+    .sb__close { display: inline-grid; place-items: center; }
+  }
+</style>

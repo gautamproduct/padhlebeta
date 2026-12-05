@@ -1,0 +1,257 @@
+---
+/**
+ * Jellykit-style Universal Drop + Smart Magic-Byte File Router.
+ * Accepts drag-drop, file picker, clipboard paste (⌘V), or bundled dark PDF sample,
+ * sniffs magic bytes locally, and hands off files directly into the chosen tool page.
+ */
+import { url } from '~/lib/url';
+---
+
+<div class="ud" data-ud data-sample={url('/sample-dark-notes.pdf')}>
+  <div class="ud-box" data-ud-box>
+    <input type="file" id="ud-file" class="sr-only" multiple data-ud-input />
+    <div class="ud-box__icon" aria-hidden="true">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 18v-6M9 14l3-3 3 3"/>
+      </svg>
+    </div>
+    <p class="ud-box__title">Drop anything — Dark PDF/PPT notes, exam photo, signature, or certificate</p>
+    <p class="ud-box__sub">Turn black coaching PDFs/PPTs white, resize UPSC/SSC/NEET photos, or shrink certificate PDFs locally.</p>
+    <div class="ud-box__actions">
+      <label for="ud-file" class="btn btn--primary btn--lg">Choose file</label>
+      <button type="button" class="btn btn--ghost" data-ud-paste>Paste ⌘V</button>
+      <button type="button" class="ud-box__sample" data-ud-sample>Try dark notes sample →</button>
+    </div>
+    <p class="ud-box__note">🔒 Read by this browser tab only · Nothing leaves your device</p>
+  </div>
+
+  <div class="ud-route" data-ud-route hidden>
+    <div class="ud-route__left">
+      <div class="ud-route__head">
+        <span class="local-pill"><i></i><span data-ud-badge>File detected</span></span>
+        <button type="button" class="ud-clear" data-ud-clear aria-label="Clear selected files">✕ Clear</button>
+      </div>
+      <strong class="ud-route__name" data-ud-filename>—</strong>
+      <span class="ud-route__meta" data-ud-meta>—</span>
+      <p class="ud-route__privacy">Processed strictly in your browser. Zero server uploads.</p>
+    </div>
+    <div class="ud-route__right">
+      <span class="ud-route__label">Open with</span>
+      <div class="ud-route__choices" data-ud-choices></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { sniffFiles, setHandoff } from '~/lib/workspace';
+  import { formatBytes } from '~/lib/pdf-runtime';
+
+  const root = document.querySelector<HTMLElement>('[data-ud]');
+  if (root) {
+    const box = root.querySelector<HTMLElement>('[data-ud-box]')!;
+    const route = root.querySelector<HTMLElement>('[data-ud-route]')!;
+    const input = root.querySelector<HTMLInputElement>('[data-ud-input]')!;
+    const badge = root.querySelector<HTMLElement>('[data-ud-badge]')!;
+    const fileEl = root.querySelector<HTMLElement>('[data-ud-filename]')!;
+    const metaEl = root.querySelector<HTMLElement>('[data-ud-meta]')!;
+    const choicesEl = root.querySelector<HTMLElement>('[data-ud-choices]')!;
+    const clearBtn = root.querySelector<HTMLButtonElement>('[data-ud-clear]')!;
+    const pasteBtn = root.querySelector<HTMLButtonElement>('[data-ud-paste]')!;
+    const sampleBtn = root.querySelector<HTMLButtonElement>('[data-ud-sample]')!;
+
+    let currentFiles: File[] = [];
+    let primaryHref: { slug: string; preset?: string } | null = null;
+
+    const PDF_ACTIONS = [
+      { slug: 'dark-to-light', title: 'Dark Notes → White PDF (Print-Ready)', hint: 'Invert black coaching slides & fit A4', primary: true },
+      { slug: 'compress-pdf-kb', title: 'Compress PDF to Exact KB', hint: 'Shrink under 50 / 100 / 200 / 300 KB for portals' },
+      { slug: 'pdf-to-jpg', title: 'Convert PDF → JPG / PNG', hint: 'Export pages as crisp images' },
+      { slug: 'pages-per-sheet', title: 'Pages per Sheet (2, 4, 6 on A4)', hint: 'Save paper when printing notes' },
+      { slug: 'merge', title: 'Merge / Combine PDFs', hint: 'Join chapter PDFs in order' },
+      { slug: 'split-pdf', title: 'Split or Extract Pages', hint: 'Separate chapters or formula sheets' },
+    ];
+
+    const IMAGE_ACTIONS = [
+      { slug: 'exam-photo-resizer', title: 'Exam Photo & Signature Resizer', hint: 'UPSC, SSC, NEET, JEE, GATE, IBPS exact KB & px', primary: true },
+      { slug: 'signature-cleaner', title: 'Clean Signature / Thumb Background', hint: 'Turn grey phone paper pure white (10–20 KB)' },
+      { slug: 'photo-name-date', title: 'Add Name & Date on Photo', hint: 'SSC / NEET / UPSC white DOP strip' },
+      { slug: 'image-compressor', title: 'Compress Image to Exact KB', hint: 'Shrink under 20, 50 or 100 KB' },
+      { slug: 'passport-photo-sheet', title: 'Passport Photo A4 Print Sheet', hint: 'Tile 8 or 16 copies for ₹5 Xerox print' },
+      { slug: 'image-to-pdf', title: 'Convert Image(s) → PDF', hint: 'Combine note photos into A4 PDF' },
+      { slug: 'image-converter', title: 'Convert PNG / WebP → Clean JPG', hint: 'Fix portal format errors' },
+    ];
+
+    async function handleFiles(files: File[]) {
+      if (!files.length) return;
+      currentFiles = files;
+      const summary = await sniffFiles(files);
+      badge.textContent = summary.label;
+      fileEl.textContent = files.length === 1 ? files[0].name : `${files[0].name} + ${files.length - 1} more`;
+      metaEl.textContent = `${summary.kind.toUpperCase()} · ${formatBytes(summary.totalBytes)}`;
+
+      const actions = summary.kind === 'image' ? IMAGE_ACTIONS : PDF_ACTIONS;
+      primaryHref = { slug: actions[0].slug };
+
+      choicesEl.replaceChildren(
+        ...actions.map((act) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = act.primary ? 'ud-choice ud-choice--primary' : 'ud-choice';
+          btn.innerHTML = `<span><strong>${act.title}</strong><small>${act.hint}</small></span><span class="ud-choice__arrow">${act.primary ? '↵ Open' : '→'}</span>`;
+          btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            await setHandoff(act.slug, currentFiles);
+            window.location.href = `/tools/${act.slug}/`;
+          });
+          return btn;
+        }),
+      );
+
+      box.hidden = true;
+      route.hidden = false;
+    }
+
+    function reset() {
+      currentFiles = [];
+      primaryHref = null;
+      route.hidden = true;
+      box.hidden = false;
+    }
+
+    input.addEventListener('change', () => {
+      const f = Array.from(input.files ?? []);
+      input.value = '';
+      handleFiles(f);
+    });
+    box.addEventListener('click', (e) => {
+      if (!(e.target as HTMLElement).closest('label, button')) input.click();
+    });
+    box.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      box.classList.add('is-over');
+    });
+    box.addEventListener('dragleave', () => box.classList.remove('is-over'));
+    box.addEventListener('drop', (e) => {
+      e.preventDefault();
+      box.classList.remove('is-over');
+      handleFiles(Array.from(e.dataTransfer?.files ?? []));
+    });
+    clearBtn.addEventListener('click', reset);
+
+    sampleBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      sampleBtn.textContent = 'Loading sample…';
+      try {
+        const res = await fetch(root.dataset.sample!);
+        const file = new File([await res.blob()], 'sample-dark-notes.pdf', { type: 'application/pdf' });
+        await handleFiles([file]);
+      } finally {
+        sampleBtn.textContent = 'Try dark notes sample →';
+      }
+    });
+
+    pasteBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      try {
+        const items = await navigator.clipboard.read();
+        const pasted: File[] = [];
+        for (const item of items) {
+          for (const type of item.types) {
+            if (type.startsWith('image/') || type === 'application/pdf') {
+              const blob = await item.getType(type);
+              const ext = type === 'application/pdf' ? 'pdf' : type.split('/')[1] || 'png';
+              pasted.push(new File([blob], `pasted-file.${ext}`, { type }));
+            }
+          }
+        }
+        if (pasted.length) await handleFiles(pasted);
+        else input.click();
+      } catch {
+        input.click();
+      }
+    });
+
+    document.addEventListener('paste', (e) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const files = Array.from(e.clipboardData?.files ?? []);
+      if (files.length) handleFiles(files);
+    });
+
+    document.addEventListener('keydown', async (e) => {
+      if (e.key === 'Enter' && !route.hidden && primaryHref && document.getElementById('pb-cmdk')?.hidden !== false) {
+        e.preventDefault();
+        await setHandoff(primaryHref.slug, currentFiles);
+        window.location.href = `/tools/${primaryHref.slug}/`;
+      }
+    });
+  }
+</script>
+
+<style>
+  .ud-box[hidden], .ud-route[hidden] { display: none; }
+  .ud-box {
+    border: 2.5px dashed color-mix(in srgb, var(--accent) 45%, var(--border-strong));
+    background: color-mix(in srgb, var(--accent) 5%, var(--bg-elev));
+    border-radius: 20px;
+    padding: clamp(1.75rem, 4vw, 2.75rem) var(--space-5);
+    text-align: center;
+    cursor: pointer;
+    transition: background 150ms ease, transform 150ms ease;
+  }
+  .ud-box:hover, .ud-box.is-over {
+    background: color-mix(in srgb, var(--accent) 10%, var(--bg-elev));
+    transform: translateY(-1px);
+  }
+  .ud-box__icon { color: var(--accent); margin-bottom: var(--space-3); }
+  .ud-box__title { font-family: var(--font-ui); font-size: clamp(1.1rem, 2.2vw, 1.35rem); font-weight: 800; color: var(--fg); margin: 0; }
+  .ud-box__sub { font-family: var(--font-ui); font-size: 0.9375rem; color: var(--fg-muted); margin: 0.4rem 0 var(--space-5); }
+  .ud-box__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.65rem; }
+  .ud-box__sample { border: 0; background: none; color: var(--accent); font-family: var(--font-ui); font-weight: 700; font-size: 0.9rem; cursor: pointer; padding: 0.4rem 0.6rem; }
+  .ud-box__note { font-family: var(--font-ui); font-size: 0.8125rem; color: var(--fg-subtle); margin: var(--space-4) 0 0; }
+
+  .ud-route {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr;
+    gap: var(--space-5);
+    padding: var(--space-5);
+    border-radius: 20px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lg);
+    text-align: left;
+  }
+  @media (max-width: 780px) { .ud-route { grid-template-columns: 1fr; } }
+  .ud-route__left { display: flex; flex-direction: column; gap: 0.5rem; padding-right: var(--space-3); }
+  .ud-route__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  .ud-clear { border: 1px solid var(--border); background: var(--bg-soft); color: var(--fg-muted); border-radius: 999px; padding: 0.25rem 0.65rem; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+  .ud-route__name { font-family: var(--font-ui); font-size: 1.05rem; word-break: break-word; margin-top: 0.4rem; }
+  .ud-route__meta { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--fg-muted); }
+  .ud-route__privacy { font-family: var(--font-ui); font-size: 0.8125rem; color: var(--fg-subtle); margin-top: auto; }
+
+  .ud-route__label { display: block; font-family: var(--font-ui); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg-subtle); margin-bottom: 0.5rem; }
+  .ud-route__choices { display: grid; gap: 0.45rem; }
+  :global(.ud-choice) {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 0.85rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--bg-soft);
+    color: var(--fg);
+    text-align: left;
+    cursor: pointer;
+    font-family: var(--font-ui);
+    transition: border-color 140ms ease, transform 140ms ease;
+  }
+  :global(.ud-choice:hover) { border-color: var(--accent); transform: translateX(2px); }
+  :global(.ud-choice strong) { display: block; font-size: 0.9rem; }
+  :global(.ud-choice small) { display: block; font-size: 0.78rem; color: var(--fg-muted); }
+  :global(.ud-choice--primary) {
+    background: color-mix(in srgb, var(--accent) 12%, var(--bg-elev));
+    border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+  }
+  :global(.ud-choice__arrow) { font-weight: 800; color: var(--accent); font-size: 0.85rem; white-space: nowrap; }
+</style>

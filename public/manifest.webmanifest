@@ -1,7 +1,7 @@
 {
-  "name": "Padhle Beta – Black Notes to White PDF",
+  "name": "Padhle Beta – India's #1 Competitive Exam Toolkit",
   "short_name": "Padhle Beta",
-  "description": "Convert dark coaching notes to white, A4 printable PDFs. Free PDF tools for students.",
+  "description": "Free browser-based tools for Indian competitive exams: dark notes to white PDF, UPSC/SSC/NEET photo & signature resizer, exact-KB PDF compressor, rank predictors & NCERTs.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

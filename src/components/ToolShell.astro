@@ -21,27 +21,32 @@ export interface Props {
   dropTitle?: string;
 }
 const { tool, defaults = {}, runLabel, instant = false, dropTitle } = Astro.props;
+const isNone = tool.accept === 'none';
 const accept = tool.accept === 'image' ? 'image/jpeg,image/png,image/webp,image/gif,image/bmp' : 'application/pdf,.pdf';
 const id = `tool-${tool.slug}`;
-const noun = tool.accept === 'image' ? 'images' : tool.multiple ? 'PDFs' : 'PDF';
+const noun = tool.accept === 'image' ? (tool.multiple ? 'images' : 'image') : tool.multiple ? 'PDFs' : 'PDF';
 const valueOf = (name: string, fallback: unknown) => (name in defaults ? defaults[name] : fallback);
 // Tools that accept a single PDF can be demoed with the bundled dark sample.
 const sampleUrl = ['dark-to-light', 'grayscale-pdf', 'pages-per-sheet'].includes(tool.slug) ? url('/sample-dark-notes.pdf') : '';
 ---
 
-<form class:list={['tool-shell', { 'tool-shell--instant': instant }]} data-tool={tool.slug} data-multiple={tool.multiple ? 'true' : 'false'} data-custom-ui={tool.customUi ? 'true' : 'false'} data-instant={instant ? 'true' : 'false'}>
-  <div class="dropzone" data-drop>
-    <input type="file" id={`${id}-file`} class="sr-only" accept={accept} multiple={tool.multiple} data-file-input />
-    {instant && (
-      <svg class="dropzone__icon" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 18v-6M9 14l3-3 3 3"/></svg>
-    )}
-    {instant && dropTitle && <p class="dropzone__title">{dropTitle}</p>}
-    <label for={`${id}-file`} class="dropzone__button">Choose {noun}</label>
-    <p>or drop {tool.multiple ? 'them' : 'it'} here · stays on your device</p>
-    {sampleUrl && (
-      <button type="button" class="dropzone__sample" data-sample={sampleUrl}>No PDF handy? <u>Try a sample</u> →</button>
-    )}
-  </div>
+<form class:list={['tool-shell', { 'tool-shell--instant': instant, 'tool-shell--calc': isNone }]} data-tool={tool.slug} data-tool-name={tool.name} data-accept={tool.accept} data-multiple={tool.multiple ? 'true' : 'false'} data-custom-ui={tool.customUi ? 'true' : 'false'} data-instant={instant ? 'true' : 'false'}>
+  {!isNone && (
+    <div class="dropzone" data-drop>
+      <input type="file" id={`${id}-file`} class="sr-only" accept={accept} multiple={tool.multiple} data-file-input />
+      {instant && (
+        <svg class="dropzone__icon" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 18v-6M9 14l3-3 3 3"/></svg>
+      )}
+      {instant && dropTitle && <p class="dropzone__title">{dropTitle}</p>}
+      <label for={`${id}-file`} class="dropzone__button">Choose {noun}</label>
+      <p>or drop {tool.multiple ? 'them' : 'it'} here · stays on your device</p>
+      {sampleUrl && (
+        <button type="button" class="dropzone__sample" data-sample={sampleUrl}>No PDF handy? <u>Try a sample</u> →</button>
+      )}
+    </div>
+  )}
+
+  {isNone && <div class="tool-shell__calc-mount" data-calc-mount></div>}
 
   <div class="tool-shell__result is-hidden" data-result role="status">
     <div class="tool-shell__result-text">
@@ -111,7 +116,7 @@ const sampleUrl = ['dark-to-light', 'grayscale-pdf', 'pages-per-sheet'].includes
     ) : fieldset;
   })()}
 
-  <div class:list={['tool-shell__actions', { 'is-hidden': instant }]} data-actions>
+  <div class:list={['tool-shell__actions', { 'is-hidden': instant || isNone }]} data-actions>
     <button type="submit" class="btn btn--primary btn--lg" data-run>{runLabel ?? `Run: ${tool.shortName}`}</button>
     <button type="reset" class="btn btn--ghost" data-reset>Reset</button>
   </div>
@@ -130,9 +135,33 @@ const sampleUrl = ['dark-to-light', 'grayscale-pdf', 'pages-per-sheet'].includes
 <script>
   import { runners } from '~/lib/tool-runners';
   import type { ToolOptions } from '~/lib/pdf-runtime';
+  import { consumeHandoff, recordRecentTool } from '~/lib/workspace';
 
   document.querySelectorAll<HTMLFormElement>('.tool-shell').forEach((form) => {
     const tool = form.dataset.tool!;
+    const toolName = form.dataset.toolName || tool;
+    const acceptMode = form.dataset.accept || 'pdf';
+
+    // Support URL ?preset= parameter (e.g. from /exam-tools/upsc-photo-resizer/)
+    const urlPreset = new URLSearchParams(window.location.search).get('preset');
+    if (urlPreset) {
+      const presetSelect = form.querySelector<HTMLSelectElement>('select[name="preset"], select[name="target"]');
+      if (presetSelect && Array.from(presetSelect.options).some((o) => o.value === urlPreset)) {
+        presetSelect.value = urlPreset;
+      }
+    }
+
+    if (acceptMode === 'none') {
+      const mount = form.querySelector<HTMLElement>('[data-calc-mount]');
+      if (mount) {
+        import('~/lib/calculators').then(({ mountCalculator }) => {
+          mountCalculator(mount, tool);
+          recordRecentTool(tool, toolName);
+        });
+      }
+      return;
+    }
+
     const multiple = form.dataset.multiple === 'true';
     const customUi = form.dataset.customUi === 'true';
     const drop = form.querySelector<HTMLElement>('[data-drop]')!;
@@ -262,6 +291,19 @@ const sampleUrl = ['dark-to-light', 'grayscale-pdf', 'pages-per-sheet'].includes
       input.value = '';
     });
 
+    // Pick up files handed off from homepage Universal Drop
+    consumeHandoff(tool).then((handoff) => {
+      if (handoff?.files.length) {
+        if (handoff.preset) {
+          const presetSelect = form.querySelector<HTMLSelectElement>('select[name="preset"], select[name="target"]');
+          if (presetSelect && Array.from(presetSelect.options).some((o) => o.value === handoff.preset)) {
+            presetSelect.value = handoff.preset;
+          }
+        }
+        setFiles(handoff.files);
+      }
+    });
+
     form.addEventListener('reset', () => {
       files = [];
       last = null;
@@ -296,11 +338,12 @@ const sampleUrl = ['dark-to-light', 'grayscale-pdf', 'pages-per-sheet'].includes
         const message = await run(files, opts, status);
         if (message) statusText.textContent = message;
         if (last) {
-          resultMsg.textContent = `${last.filename} has been downloaded. Open it and print at 100% scale.`;
+          resultMsg.textContent = `${last.filename} has been downloaded.`;
           result.classList.remove('is-hidden');
           status.classList.add('is-hidden');
           if (instant) drop0.classList.add('is-hidden');
         }
+        recordRecentTool(tool, toolName);
         window.dispatchEvent(new CustomEvent('pb:tool-run', { detail: { tool } }));
       } catch (err: any) {
         const msg = String(err?.message ?? '');

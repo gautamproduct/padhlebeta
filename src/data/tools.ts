@@ -14,7 +14,14 @@ export type ToolOption = { advanced?: boolean } & (
   | { type: 'checkbox'; name: string; label: string; default: boolean }
 );
 
-export type ToolCategory = 'print' | 'organize' | 'convert' | 'optimize';
+export type ToolCategory =
+  | 'exam-forms'
+  | 'print'
+  | 'images'
+  | 'calculators'
+  | 'organize'
+  | 'convert'
+  | 'optimize';
 
 export type Tool = {
   slug: string;
@@ -25,10 +32,14 @@ export type Tool = {
   category: ToolCategory;
   description: string;
   longDescription: string;
-  accept: 'pdf' | 'image';
+  accept: 'pdf' | 'image' | 'none';
   multiple: boolean;
   /** Tool renders its own interactive UI (e.g. page thumbnails) after a file is chosen. */
   customUi?: boolean;
+  /** Optional custom OG image path (falls back cleanly to /og/default.png when omitted). */
+  ogImage?: string;
+  /** Highlighted on homepage & category hubs. */
+  featured?: boolean;
   options: readonly ToolOption[];
   benefits: readonly string[];
   faq: readonly { q: string; a: string }[];
@@ -44,10 +55,13 @@ const PAGES_OPTION: ToolOption = {
 };
 
 export const toolCategories: Record<ToolCategory, string> = {
-  print: 'Print & save ink',
-  organize: 'Organise pages',
-  convert: 'Convert',
-  optimize: 'Optimise & share',
+  'exam-forms': 'Exam forms (Photo, Sign & Docs)',
+  print: 'Notes & ink saving',
+  images: 'Image & passport tools',
+  calculators: 'Rank, score & eligibility',
+  organize: 'Organise PDF pages',
+  convert: 'PDF & image convert',
+  optimize: 'Compress & share',
 };
 
 export const tools: readonly Tool[] = [
@@ -705,6 +719,483 @@ export const tools: readonly Tool[] = [
       },
     ],
     keywords: ['image to pdf online free', 'jpg to pdf', 'photo to pdf converter'],
+  },
+  {
+    slug: 'exam-photo-resizer',
+    name: 'Exam Photo & Signature Resizer',
+    shortName: 'Exam Photo Resizer',
+    seoTitle: 'Exam Photo & Signature Resizer – UPSC, SSC, NEET, JEE, GATE',
+    metaDescription:
+      'Resize passport photo, signature & thumb impression to exact KB and pixel limits for UPSC, SSC, NEET, JEE, GATE, CUET, IBPS & RRB. Free, zero upload.',
+    category: 'exam-forms',
+    featured: true,
+    description: '1-click exact KB & pixel presets for UPSC, SSC, NEET, JEE, GATE, CUET, IBPS & RRB forms.',
+    longDescription:
+      'Stop fighting government exam portals that reject photos for being 2 KB too big or 5 KB too small. Pick your exam preset (UPSC, SSC, NEET, JEE, GATE, CUET, IBPS, RRB) or enter custom pixels & KB, optionally add a white Name + Date strip, and download a compliant JPG instantly.',
+    accept: 'image',
+    multiple: false,
+    options: [
+      {
+        type: 'select',
+        name: 'preset',
+        label: 'Exam & document preset',
+        default: 'upsc-photo',
+        choices: [
+          { value: 'upsc-photo', label: 'UPSC Photo (550×550 px · 20–300 KB)' },
+          { value: 'upsc-sign', label: 'UPSC Signature (550×350 px · 20–300 KB)' },
+          { value: 'ssc-photo', label: 'SSC Photo (3.5×4.5 cm · 20–50 KB)' },
+          { value: 'ssc-sign', label: 'SSC Signature (4×2 cm · 10–20 KB)' },
+          { value: 'neet-passport', label: 'NEET / JEE / CUET Passport Photo (10–200 KB)' },
+          { value: 'neet-postcard', label: 'NEET 4×6 Postcard Photo (1200×1800 px · 10–200 KB)' },
+          { value: 'nta-sign', label: 'NEET / JEE / CUET Signature (4–30 KB)' },
+          { value: 'neet-thumb', label: 'NEET Thumb Impression (10–200 KB)' },
+          { value: 'gate-photo', label: 'GATE / JAM Photo (480×640 px · 5–200 KB)' },
+          { value: 'gate-sign', label: 'GATE / JAM Signature (560×160 px · 3–100 KB)' },
+          { value: 'ibps-photo', label: 'IBPS / SBI Photo (200×230 px · 20–50 KB)' },
+          { value: 'ibps-sign', label: 'IBPS / SBI Signature (140×60 px · 10–20 KB)' },
+          { value: 'ibps-thumb', label: 'IBPS Left Thumb (240×240 px · 20–50 KB)' },
+          { value: 'ibps-decl', label: 'IBPS Handwritten Declaration (800×400 px · 50–100 KB)' },
+          { value: 'rrb-photo', label: 'RRB Railways Photo (35×45 mm · 30–70 KB)' },
+          { value: 'rrb-sign', label: 'RRB Railways Signature (30–70 KB)' },
+          { value: 'custom', label: 'Custom width, height & KB' },
+        ],
+      },
+      {
+        type: 'select',
+        name: 'fit',
+        label: 'Cropping mode',
+        default: 'cover',
+        choices: [
+          { value: 'cover', label: 'Fill & center-crop (best for photos)' },
+          { value: 'contain', label: 'Fit entire image with white padding (best for signatures)' },
+        ],
+      },
+      { type: 'text', name: 'candidateName', label: 'Optional Name on photo (leave empty to skip)', placeholder: 'e.g. GAUTAM KUMAR' },
+      { type: 'text', name: 'photoDate', label: 'Optional Date of Photo (DOP)', placeholder: 'e.g. 05-12-2026' },
+      { type: 'checkbox', name: 'cleanWhite', advanced: true, label: 'Whiten paper background (for signatures/declarations)', default: false },
+      { type: 'number', name: 'width', advanced: true, label: 'Custom width (px)', default: 350, min: 60, max: 2400 },
+      { type: 'number', name: 'height', advanced: true, label: 'Custom height (px)', default: 450, min: 40, max: 2400 },
+      { type: 'number', name: 'minKb', advanced: true, label: 'Custom min KB', default: 20, min: 0, max: 2000 },
+      { type: 'number', name: 'maxKb', advanced: true, label: 'Custom max KB', default: 50, min: 5, max: 5000 },
+    ],
+    benefits: [
+      'Pre-loaded with UPSC, SSC, NEET, JEE, GATE, CUET, IBPS & RRB dimensions and KB rules',
+      'Locks file size strictly between minimum and maximum KB limits',
+      'Optional Name & Date of Photo strip in one click',
+      'Outputs standard JPEG even from PNG or WebP phone screenshots',
+      '100% client-side — your passport photo and ID never leave your phone',
+    ],
+    steps: [
+      'Drop or choose your photograph, signature, or thumb scan.',
+      'Select your exam preset (e.g. SSC Signature 10–20 KB or UPSC Photo).',
+      'Optionally add Name & Date or enable white paper cleanup.',
+      'Click Run and download your portal-ready JPG.',
+    ],
+    faq: [
+      {
+        q: 'How does it guarantee the file stays between min KB and max KB?',
+        a: 'The tool uses binary-search JPEG quality compression to hit below the maximum KB limit, and if an image is below an exam portal’s minimum KB floor (like SSC 10 KB or UPSC 20 KB), it safely pads the JPEG header so the portal accepts it cleanly.',
+      },
+      {
+        q: 'Which Indian exams are supported?',
+        a: 'Built-in presets cover UPSC CSE/NDA/CDS, SSC CGL/CHSL/MTS, NEET UG (both passport & 4×6 postcard), JEE Main, GATE/JAM, CUET UG/PG, IBPS/SBI PO & Clerk, and RRB Railways, plus custom pixel/KB dimensions.',
+      },
+      {
+        q: 'Should I use Fill or Fit for signatures?',
+        a: 'Use "Fit entire image with white padding" for signatures and handwritten declarations so no stroke is cropped out, and "Fill & center-crop" for passport photographs.',
+      },
+    ],
+    keywords: ['exam photo resizer', 'ssc signature resizer 10 to 20 kb', 'upsc photo resizer', 'neet postcard photo size'],
+  },
+  {
+    slug: 'photo-name-date',
+    name: 'Photo with Name & Date Maker',
+    shortName: 'Name & Date Photo',
+    seoTitle: 'Add Name & Date on Passport Photo for SSC, NEET, UPSC (Free)',
+    metaDescription:
+      'Add crisp candidate name and Date of Photo (DOP) strip onto your passport photograph for NEET, SSC, UPSC & state exams. Instant, private, under 100 KB.',
+    category: 'exam-forms',
+    description: 'Add a clean white Name & Date of Photo strip to any passport photo for exam forms.',
+    longDescription:
+      'Many Indian exam notifications ask for your name and the date the photograph was taken (DOP) printed neatly on a white strip at the bottom. Upload your photo, type your name and date, and download a crisp 3.5×4.5 cm JPG ready for upload.',
+    accept: 'image',
+    multiple: false,
+    options: [
+      { type: 'text', name: 'candidateName', label: 'Candidate Name', placeholder: 'e.g. ANANYA SHARMA', default: '' },
+      { type: 'text', name: 'photoDate', label: 'Date of Photo (DOP)', placeholder: 'DD-MM-YYYY', default: '05-12-2026' },
+      { type: 'number', name: 'maxKb', label: 'Max file size (KB)', default: 100, min: 20, max: 500 },
+    ],
+    benefits: [
+      'Clean white bottom banner that doesn’t cover your chin or shoulders',
+      'Sized cleanly to 3.5×4.5 cm passport ratio (413×531 px)',
+      'Automatically compressed under your chosen KB limit',
+      'Runs offline in your browser — zero uploads',
+    ],
+    steps: [
+      'Upload your passport photograph.',
+      'Enter your full name and Date of Photo.',
+      'Click Run to download the stamped JPG.',
+    ],
+    faq: [
+      {
+        q: 'Do I need to put Name and Date on my NEET or UPSC photo?',
+        a: 'Check your current year’s official information bulletin. Whenever Name & DOP are required or recommended, a clear white strip at the bottom is the accepted format.',
+      },
+    ],
+    keywords: ['add name and date on photo', 'photo with name and date maker', 'neet photo name date'],
+  },
+  {
+    slug: 'signature-cleaner',
+    name: 'Signature & Thumb Impression Studio',
+    shortName: 'Signature Cleaner',
+    seoTitle: 'Signature & Thumb Resizer + White Background Cleaner (Free)',
+    metaDescription:
+      'Turn phone-camera photos of your signature, thumb impression, or IBPS declaration into pure white-background JPGs sized to SSC, NTA, GATE & Banking specs.',
+    category: 'exam-forms',
+    description: 'Whiten shadowed paper backgrounds and resize signatures, thumbs & declarations.',
+    longDescription:
+      'Photos of signatures taken under room lights almost always look grey or yellow. This studio boosts ink contrast, turns paper pure white, and exports inside strict SSC, IBPS, GATE, UPSC, or NTA KB limits.',
+    accept: 'image',
+    multiple: false,
+    options: [
+      {
+        type: 'select',
+        name: 'target',
+        label: 'Target exam box',
+        default: 'ssc-sign',
+        choices: [
+          { value: 'ssc-sign', label: 'SSC Signature (400×200 px · 10–20 KB)' },
+          { value: 'nta-sign', label: 'NEET / JEE / CUET Signature (350×150 px · 4–30 KB)' },
+          { value: 'upsc-sign', label: 'UPSC Signature (550×350 px · 20–300 KB)' },
+          { value: 'gate-sign', label: 'GATE Signature (560×160 px · 3–100 KB)' },
+          { value: 'ibps-sign', label: 'IBPS / SBI Signature (140×60 px · 10–20 KB)' },
+          { value: 'ibps-thumb', label: 'IBPS Left Thumb (240×240 px · 20–50 KB)' },
+          { value: 'ibps-decl', label: 'IBPS Handwritten Declaration (800×400 px · 50–100 KB)' },
+          { value: 'original', label: 'Keep original aspect (max 100 KB)' },
+        ],
+      },
+      { type: 'checkbox', name: 'whiten', label: 'Clean grey paper shadows → pure white', default: true },
+      { type: 'number', name: 'strength', advanced: true, label: 'Cleanup aggressiveness (0–45)', default: 25, min: 0, max: 45 },
+    ],
+    benefits: [
+      'Removes yellow/grey mobile camera shadows from white paper',
+      'Sharpens blue or black pen ink for clear portal verification',
+      'Supports signatures, thumb impressions, and handwritten declarations',
+    ],
+    steps: [
+      'Snap a photo of your signature on plain white paper and choose it here.',
+      'Select your exam box size (SSC, NTA, GATE, UPSC, IBPS).',
+      'Click Run and download your crisp white-background JPG.',
+    ],
+    faq: [
+      {
+        q: 'Why do portals reject phone photos of signatures?',
+        a: 'Shadows make file sizes spike or look blurry when shrunk to 10–20 KB. Cleaning the background to pure white keeps ink sharp even at 12 KB.',
+      },
+    ],
+    keywords: ['signature resizer', 'ibps handwritten declaration resizer', 'white background signature maker'],
+  },
+  {
+    slug: 'compress-pdf-kb',
+    name: 'Exact-KB PDF Compressor',
+    shortName: 'PDF Under KB',
+    seoTitle: 'Compress PDF Under 100 KB / 200 KB / 300 KB for Exams (Free)',
+    metaDescription:
+      'Shrink marksheets, category/EWS certificates & ID proof PDFs strictly under 50 KB, 100 KB, 200 KB, 300 KB or 500 KB for UPSC, NTA & DigiLocker uploads.',
+    category: 'exam-forms',
+    featured: true,
+    description: 'Shrink marksheets & certificates strictly under 50, 100, 200, 300 or 500 KB.',
+    longDescription:
+      'Standard PDF compressors guess at a percentage and still fail portal limits. Pick the exact KB ceiling required by UPSC (300 KB), NTA NEET/JEE/CUET (50–300 KB), or scholarship portals, and this tool iterates locally until your PDF fits under that cap.',
+    accept: 'pdf',
+    multiple: false,
+    options: [
+      {
+        type: 'select',
+        name: 'targetKb',
+        label: 'Maximum target size',
+        default: '200',
+        choices: [
+          { value: '50', label: 'Under 50 KB' },
+          { value: '100', label: 'Under 100 KB' },
+          { value: '200', label: 'Under 200 KB (NTA / Scholarship)' },
+          { value: '300', label: 'Under 300 KB (UPSC / NTA Max)' },
+          { value: '500', label: 'Under 500 KB (DigiLocker / Admission)' },
+          { value: '1000', label: 'Under 1 MB' },
+        ],
+      },
+    ],
+    benefits: [
+      'Targets exact portal KB ceilings instead of vague Low/Medium presets',
+      'Built for Class 10/12 marksheets, EWS/OBC/SC/ST/PwD certificates, and IDs',
+      'Runs 100% locally — sensitive Aadhaar & certificate PDFs stay private',
+    ],
+    steps: [
+      'Drop your scanned certificate or marksheet PDF.',
+      'Choose the exact KB ceiling (50 KB to 1 MB).',
+      'Click Run — the tool automatically optimizes until under the target.',
+    ],
+    faq: [
+      {
+        q: 'How can I compress a certificate PDF under 200 KB or 300 KB?',
+        a: 'Choose your PDF, pick Under 200 KB or Under 300 KB, and click Run. The browser renders and re-packs pages cleanly until the output PDF is under your limit.',
+      },
+    ],
+    keywords: ['compress pdf to 200kb', 'compress pdf under 300kb upsc', 'reduce pdf size to 100kb online free'],
+  },
+  {
+    slug: 'image-compressor',
+    name: 'Image Compressor (Exact KB)',
+    shortName: 'Compress Image',
+    seoTitle: 'Compress Image to Exact KB Online – 20KB, 50KB, 100KB (Free)',
+    metaDescription:
+      'Shrink JPG, PNG or WebP images strictly under 20 KB, 50 KB, 100 KB or custom KB in seconds. Browser-based, zero uploads.',
+    category: 'images',
+    description: 'Compress any JPG, PNG or WebP photo strictly under your target KB size.',
+    longDescription:
+      'Need an image under 20 KB, 50 KB, or 100 KB without trial and error? Enter your exact KB limit and optionally cap the max width — get a crisp JPG in one click.',
+    accept: 'image',
+    multiple: false,
+    options: [
+      { type: 'number', name: 'targetKb', label: 'Target max size (KB)', default: 50, min: 5, max: 5000 },
+      { type: 'number', name: 'maxWidth', advanced: true, label: 'Optional max width (px, 0 = keep)', default: 0, min: 0, max: 4000 },
+    ],
+    benefits: [
+      'Hits exact KB caps using binary search instead of guesswork',
+      'Optional width downscaling for high-megapixel phone photos',
+      'Private and instant — nothing leaves your device',
+    ],
+    steps: ['Choose an image.', 'Set your target max KB.', 'Click Run and download.'],
+    faq: [
+      {
+        q: 'Will it reduce a 4 MB phone photo down to 50 KB?',
+        a: 'Yes. It optimizes JPEG compression and scales down gently only if needed to guarantee your file fits under 50 KB.',
+      },
+    ],
+    keywords: ['compress image to 50kb', 'reduce jpg size in kb', 'image compressor online free'],
+  },
+  {
+    slug: 'image-converter',
+    name: 'Image Format Converter (JPG / PNG / WebP)',
+    shortName: 'JPG ⇄ PNG ⇄ WebP',
+    seoTitle: 'Convert PNG or WebP to JPG Online – Free for Exam Portals',
+    metaDescription:
+      'Convert screenshots, PNG, WebP or BMP images to clean JPG (or PNG/WebP) locally in your browser. Fixes Indian exam portal format errors.',
+    category: 'images',
+    description: 'Convert PNG, WebP, or phone screenshots into clean JPG (or PNG/WebP) instantly.',
+    longDescription:
+      'Many Indian exam portals reject PNG, WebP, or transparent-background screenshots even if you rename the extension. Convert genuinely to standard JPG, PNG, or WebP on a clean white background.',
+    accept: 'image',
+    multiple: false,
+    options: [
+      {
+        type: 'select',
+        name: 'format',
+        label: 'Output format',
+        default: 'jpeg',
+        choices: [
+          { value: 'jpeg', label: 'JPG / JPEG (required by most exam forms)' },
+          { value: 'png', label: 'PNG (lossless)' },
+          { value: 'webp', label: 'WebP (smallest web format)' },
+        ],
+      },
+    ],
+    benefits: [
+      'Re-encodes real JPEG headers instead of broken extension renames',
+      'Replaces transparent PNG areas with pure white automatically for JPG',
+      'Zero uploads, works offline',
+    ],
+    steps: ['Pick your image.', 'Choose JPG, PNG, or WebP.', 'Click Run to download.'],
+    faq: [
+      {
+        q: 'Why does an exam website reject my renamed .jpg file?',
+        a: 'Renaming a .png or .webp file to .jpg does not change its internal format header. Portals inspect the real file bytes — this tool re-encodes a genuine JPEG.',
+      },
+    ],
+    keywords: ['png to jpg converter', 'webp to jpg', 'convert image to jpg for exam form'],
+  },
+  {
+    slug: 'passport-photo-sheet',
+    name: 'Passport Photo A4 Print Sheet',
+    shortName: 'Passport Sheet',
+    seoTitle: 'Passport Size Photo A4 Printable Sheet Maker – Free Online',
+    metaDescription:
+      'Tile 4, 8, 12 or 16 passport-size (3.5×4.5 cm) photos neatly onto an A4 PDF with cut guides so you can print at any Xerox shop for ₹5.',
+    category: 'images',
+    description: 'Arrange 4, 8, 12 or 16 passport photos on one A4 PDF sheet for cheap printing.',
+    longDescription:
+      'Stop paying ₹100 at a photo studio for 8 passport copies. Drop one clear portrait photo, pick how many copies you want (4 to 16), and get a crisp 3.5×4.5 cm A4 PDF with thin cut borders ready for glossy or standard printing.',
+    accept: 'image',
+    multiple: false,
+    options: [
+      {
+        type: 'select',
+        name: 'count',
+        label: 'Photos on A4 sheet',
+        default: '8',
+        choices: [
+          { value: '4', label: '4 photos' },
+          { value: '8', label: '8 photos (recommended)' },
+          { value: '12', label: '12 photos' },
+          { value: '16', label: '16 photos' },
+        ],
+      },
+    ],
+    benefits: [
+      'Exact 3.5 cm × 4.5 cm Indian passport photo dimensions on A4',
+      'Subtle border lines make scissor cutting effortless',
+      'Print at any stationery or Xerox shop at standard A4 100% scale',
+    ],
+    steps: ['Choose your portrait photo.', 'Pick 4, 8, 12, or 16 copies.', 'Click Run to download your A4 PDF.'],
+    faq: [
+      {
+        q: 'What paper should I print the A4 sheet on?',
+        a: 'Ask your local print shop for A4 glossy photo paper (180–240 GSM) at 100% actual size (no fit-to-page scaling).',
+      },
+    ],
+    keywords: ['passport size photo maker a4', '8 passport photos on a4 sheet', 'passport photo print pdf'],
+  },
+  {
+    slug: 'answer-key-calculator',
+    name: 'Answer Key & OMR Score Calculator',
+    shortName: 'Marks Calculator',
+    seoTitle: 'Answer Key Marks Calculator – NEET, JEE, UPSC, SSC, IBPS, CUET',
+    metaDescription:
+      'Calculate net score, accuracy percentage, and negative marking loss instantly for NEET (+4/-1), JEE (+4/-1), UPSC Prelims (+2/-0.66), SSC, IBPS & CUET.',
+    category: 'calculators',
+    featured: true,
+    description: 'Instant net score, accuracy % & negative marking breakdown for NEET, JEE, UPSC, SSC & CUET.',
+    longDescription:
+      'Checking provisional answer keys or mock tests? Pick your exam’s official marking scheme (or enter custom positive/negative marks) to see your net score, accuracy percentage, and exact marks lost to negative marking.',
+    accept: 'none',
+    multiple: false,
+    options: [],
+    benefits: [
+      'Pre-configured for NEET UG, JEE Main, UPSC Prelims, SSC Tier 1 & 2, IBPS, CUET',
+      'Shows accuracy %, marks lost to negative marking, and raw positive score',
+      'Instant live updates as you type — zero page reloads',
+    ],
+    steps: ['Select your exam marking scheme.', 'Enter correct, wrong, and skipped counts.', 'Read your instant net score & accuracy breakdown.'],
+    faq: [
+      {
+        q: 'How is UPSC Prelims negative marking calculated?',
+        a: 'In UPSC CSE Prelims GS Paper 1, each correct answer awards +2 marks and each wrong answer deducts one-third (0.6667 marks).',
+      },
+    ],
+    keywords: ['neet score calculator', 'upsc prelims marks calculator', 'ssc negative marking calculator'],
+  },
+  {
+    slug: 'rank-percentile-predictor',
+    name: 'JEE, NEET, GATE & CUET Rank Predictor',
+    shortName: 'Rank Predictor',
+    seoTitle: 'JEE Main, NEET UG & GATE Rank / Percentile Predictor (Free)',
+    metaDescription:
+      'Estimate your expected All India Rank (AIR), percentile, and category qualification status from raw marks in JEE Main, NEET UG, GATE & CUET.',
+    category: 'calculators',
+    featured: true,
+    description: 'Estimate AIR, percentile & cutoff outlook from marks for JEE Main, NEET, GATE & CUET.',
+    longDescription:
+      'Enter your expected marks and category to estimate your All India Rank band, percentile, and qualifying outlook based on recent NTA/IIT score-to-rank normalization curves.',
+    accept: 'none',
+    multiple: false,
+    options: [],
+    benefits: [
+      'Covers JEE Main (300), NEET UG (720), GATE (100), and CUET Domain (250)',
+      'Category-aware qualifying cutoff indicator (Gen, EWS, OBC-NCL, SC, ST)',
+      'Zero signup or phone-number spam — unlike coaching lead-gen predictors',
+    ],
+    steps: ['Select JEE Main, NEET UG, GATE, or CUET.', 'Enter your expected marks and category.', 'View your estimated percentile, rank range & cutoff status.'],
+    faq: [
+      {
+        q: 'Why is Padhle Beta’s rank predictor different from coaching websites?',
+        a: 'Zero phone number, OTP, or email gates. You see your estimated percentile and rank instantly right in your browser.',
+      },
+    ],
+    keywords: ['jee main percentile predictor', 'neet rank predictor free no login', 'gate score calculator'],
+  },
+  {
+    slug: 'exam-eligibility-calculator',
+    name: 'Exam Age & Attempt Eligibility Checker',
+    shortName: 'Eligibility Checker',
+    seoTitle: 'UPSC, SSC, IBPS, NDA, NEET Age & Attempt Eligibility Calculator',
+    metaDescription:
+      'Check your age and remaining attempts for UPSC CSE, SSC CGL, IBPS PO, NDA, NEET & JEE in one click with Gen, EWS, OBC, SC/ST & PwD relaxations.',
+    category: 'calculators',
+    description: 'Check age limits & remaining attempts across UPSC, SSC, IBPS, NDA, NEET & JEE.',
+    longDescription:
+      'Enter your Date of Birth, reservation category, and target exam year once to see your exact eligibility across major Indian competitive exams side-by-side.',
+    accept: 'none',
+    multiple: false,
+    options: [],
+    benefits: [
+      'Applies OBC (+3 yrs), SC/ST (+5 yrs), and PwBD (+10 yrs) relaxations automatically',
+      'Checks UPSC CSE, SSC CGL, IBPS/SBI PO, NDA, NEET UG & JEE Main together',
+      'Zero tracking — your Date of Birth never leaves your browser',
+    ],
+    steps: ['Enter your Date of Birth.', 'Select your category & target exam year.', 'See eligibility & attempt limits across all 6 exams.'],
+    faq: [
+      {
+        q: 'What is the UPSC CSE age cutoff date?',
+        a: 'UPSC calculates candidate age as of 1st August of the examination year (minimum 21 years; upper limit 32 for General/EWS, 35 for OBC, 37 for SC/ST).',
+      },
+    ],
+    keywords: ['upsc age calculator', 'ssc cgl age limit calculator', 'competitive exam eligibility checker'],
+  },
+  {
+    slug: 'cgpa-to-percentage',
+    name: 'CGPA / SGPA to Percentage Converter',
+    shortName: 'CGPA → %',
+    seoTitle: 'CGPA to Percentage Calculator – CBSE, VTU, AKTU, Mumbai Univ',
+    metaDescription:
+      'Convert 10-point CGPA or SGPA to exact percentage using official CBSE (9.5×), VTU, AKTU, DU & Mumbai University formulas for exam forms.',
+    category: 'calculators',
+    description: 'Convert 10-point CGPA/SGPA to exact percentage for CBSE, VTU, AKTU, DU & Mumbai Univ.',
+    longDescription:
+      'Exam application forms ask for exact percentage up to two decimals. Pick your board or university formula and convert CGPA or SGPA accurately in one tap.',
+    accept: 'none',
+    multiple: false,
+    options: [],
+    benefits: [
+      'Includes CBSE (9.5×), VTU, AKTU, Mumbai University, and Delhi University rules',
+      'Shows equivalent division (Distinction / First Class / Second Class)',
+      'Instant calculation in your browser',
+    ],
+    steps: ['Choose your board or university formula.', 'Type your CGPA/SGPA out of 10.', 'Copy your exact percentage for your form.'],
+    faq: [
+      {
+        q: 'Which formula should I use if my university doesn’t specify one?',
+        a: 'Most central bodies (including UPSC/AICTE defaults when no official conversion certificate exists) accept CGPA × 9.5 or CGPA × 10 depending on university norms — always check your marksheet back page.',
+      },
+    ],
+    keywords: ['cgpa to percentage calculator', 'cbse cgpa to percentage', 'vtu cgpa to percentage'],
+  },
+  {
+    slug: 'word-character-counter',
+    name: 'Essay, SOP & Form Character Counter',
+    shortName: 'Word Counter',
+    seoTitle: 'Word & Character Counter – UPSC Mains, IIM SOP & DAF Limits',
+    metaDescription:
+      'Count words, characters (with & without spaces), sentences, and reading time with built-in UPSC Mains (150/250w) and IIM SOP character limit checks.',
+    category: 'calculators',
+    description: 'Count words, characters & reading time with UPSC Mains & SOP form limit presets.',
+    longDescription:
+      'Drafting UPSC Mains answers, IIM statement-of-purpose boxes, or scholarship essays? Paste your text to track words, characters (with/without spaces), and live form limits.',
+    accept: 'none',
+    multiple: false,
+    options: [],
+    benefits: [
+      'Presets for UPSC Mains (150/250 words), IIM SOP (500 chars), and Essays',
+      'Live character count with and without spaces',
+      '100% private — your draft essays stay on your device',
+    ],
+    steps: ['Pick an optional exam/form limit.', 'Paste or type your answer/SOP.', 'Monitor live word and character counts.'],
+    faq: [
+      {
+        q: 'Does it save or send my essay text anywhere?',
+        a: 'No. Everything runs instantaneously in memory inside your browser tab.',
+      },
+    ],
+    keywords: ['word counter', 'character counter for iim form', 'upsc answer word counter'],
   },
 ] as const;
 

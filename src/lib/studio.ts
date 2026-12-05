@@ -11,6 +11,7 @@
 import { getPdfJs, getPdfLib, canvasToBytes, downloadBlob } from './pdf-runtime';
 import { applyEnhance, meanLuminance, type Enhance } from './pdf-pixels';
 import { nUpGrid } from './pdf-pages-per-sheet';
+import { consumeHandoff, recordRecentTool } from './workspace';
 
 type PdfDoc = Awaited<ReturnType<Awaited<ReturnType<typeof getPdfJs>>['getDocument']>['promise']>;
 
@@ -588,4 +589,12 @@ export function mountStudio(root: HTMLElement) {
   addEventListener('resize', () => { if (!ws.hidden) renderPreview(); });
 
   syncControls();
+
+  // Auto-open files handed off from homepage Universal Drop
+  consumeHandoff('dark-to-light').then((handoff) => {
+    if (handoff?.files.length) {
+      recordRecentTool('dark-to-light', 'Dark PDF to Light PDF');
+      addFiles(handoff.files, true);
+    }
+  });
 }

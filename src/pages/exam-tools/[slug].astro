@@ -1,0 +1,168 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Breadcrumbs from '~/components/Breadcrumbs.astro';
+import FAQ from '~/components/FAQ.astro';
+import ToolShell from '~/components/ToolShell.astro';
+import { examProfiles, type ExamProfile } from '~/data/exams';
+import { getTool, site } from '~/data/site';
+import { url, absUrl } from '~/lib/url';
+import type { GetStaticPaths } from 'astro';
+
+export const getStaticPaths: GetStaticPaths = () =>
+  examProfiles.map((e) => ({ params: { slug: e.slug }, props: { exam: e } }));
+
+const { exam } = Astro.props as { exam: ExamProfile };
+const resizer = getTool('exam-photo-resizer')!;
+const defaultPreset =
+  exam.slug === 'neet'
+    ? 'neet-passport'
+    : exam.slug === 'jee-main' || exam.slug === 'cuet'
+      ? 'neet-passport'
+      : `${exam.slug}-photo`;
+
+const pageUrl = absUrl(`/exam-tools/${exam.slug}/`);
+const hasPdf = exam.specs.some((s) => s.format === 'pdf');
+
+const howToJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'HowTo',
+  name: `How to resize ${exam.name} photo and signature to exact KB`,
+  description: exam.metaDescription,
+  totalTime: 'PT1M',
+  step: [
+    { '@type': 'HowToStep', position: 1, name: `Upload your ${exam.name} photo or signature`, text: `Choose or drop your JPG/PNG photo on this page.` },
+    { '@type': 'HowToStep', position: 2, name: `Select ${exam.name} preset`, text: `Keep the ${exam.name} preset selected for automatic pixel dimensions and KB range.` },
+    { '@type': 'HowToStep', position: 3, name: 'Download compliant JPG', text: `Click Run to download your portal-ready JPG locally with zero uploads.` },
+  ],
+};
+
+const webPageJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: exam.seoTitle,
+  description: exam.metaDescription,
+  url: pageUrl,
+  about: { '@type': 'Thing', name: exam.fullName },
+  audience: { '@type': 'EducationalAudience', educationalRole: 'student' },
+  isPartOf: { '@type': 'WebSite', name: site.name, url: absUrl('/') },
+};
+
+const others = examProfiles.filter((o) => o.slug !== exam.slug);
+---
+
+<BaseLayout
+  title={exam.seoTitle}
+  rawTitle
+  description={exam.metaDescription}
+  jsonLd={[howToJsonLd, webPageJsonLd]}
+>
+  <section class="section page-hero">
+    <div class="container">
+      <Breadcrumbs items={[
+        { label: 'Home', href: '/' },
+        { label: 'Exam Forms', href: '/exam-tools/' },
+        { label: exam.name },
+      ]} />
+
+      <div class="ex-hero">
+        <div>
+          <div class="ex-badges">
+            <span class="eyebrow">{exam.category}</span>
+            <span class="local-pill"><i></i>Local · Zero upload</span>
+          </div>
+          <h1>{exam.fullName} Photo, Signature &amp; PDF Resizer</h1>
+          <p class="ex-lede">{exam.tagline}. All processing runs privately inside your browser.</p>
+          <p class="ex-body">Conducting body: <strong>{exam.conductingBody}</strong></p>
+
+          <div class="ex-links">
+            <a href={url('/tools/signature-cleaner/')} class="btn btn--ghost">Clean Signature Background</a>
+            {hasPdf && <a href={url('/tools/compress-pdf-kb/')} class="btn btn--ghost">Compress Certificate PDF (KB)</a>}
+            <a href={url('/tools/photo-name-date/')} class="btn btn--ghost">Add Name &amp; Date</a>
+          </div>
+        </div>
+
+        <div id="tool" class="tool-card">
+          <ToolShell tool={resizer} defaults={{ preset: defaultPreset }} runLabel={`Resize for ${exam.name}`} />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container prose-wrap">
+      <span class="eyebrow">Official Upload Rules</span>
+      <h2>{exam.name} Photo, Signature &amp; Document Size Table</h2>
+      <div style="overflow-x:auto">
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Document</th>
+              <th>Dimensions / Ratio</th>
+              <th>File Size</th>
+              <th>Format</th>
+              <th>Portal Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {exam.specs.map((s) => (
+              <tr>
+                <td><strong>{s.label}</strong></td>
+                <td>{s.widthPx > 0 ? `${s.widthPx}×${s.heightPx} px` : 'A4'}<br/><small>{s.physicalSize}</small></td>
+                <td><strong>{s.minKb}–{s.maxKb} KB</strong></td>
+                <td>{s.format.toUpperCase()}</td>
+                <td>{s.notes}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Tips to avoid {exam.name} form rejection</h2>
+      <ul>
+        {exam.tips.map((t) => <li>{t}</li>)}
+      </ul>
+
+      <p class="ex-disclaimer">
+        Always double-check your cycle’s latest official {exam.name} information bulletin before final submission. {site.name} is an independent student utility and is not affiliated with {exam.conductingBody}.
+      </p>
+    </div>
+  </section>
+
+  <FAQ items={exam.faq} id={`${exam.slug}-faq`} />
+
+  <section class="section section--tight">
+    <div class="container">
+      <h2>Resizers for other Indian exams</h2>
+      <ul class="other-exams" role="list">
+        {others.map((o) => (
+          <li><a href={url(`/exam-tools/${o.slug}/`)}>{o.name} Photo &amp; Sign</a></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .ex-hero { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-7); align-items: start; }
+  @media (max-width: 900px) { .ex-hero { grid-template-columns: 1fr; gap: var(--space-5); } }
+  .ex-badges { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+  .ex-hero h1 { font-size: clamp(1.9rem, 4vw, 3rem); line-height: 1.08; }
+  .ex-lede { font-size: var(--text-lg); color: var(--fg-muted); margin-top: var(--space-4); }
+  .ex-body { font-family: var(--font-ui); font-size: 0.9375rem; color: var(--fg-subtle); margin-top: var(--space-3); }
+  .ex-links { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-5); }
+
+  .prose-wrap { max-width: 960px; }
+  .prose-wrap h2 { margin: var(--space-6) 0 var(--space-4); }
+  .prose-wrap ul { padding-left: 1.25rem; display: grid; gap: 0.45rem; }
+  .spec-table { width: 100%; border-collapse: collapse; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; font-family: var(--font-ui); font-size: 0.9rem; }
+  .spec-table th, .spec-table td { text-align: left; padding: 0.75rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .spec-table th { background: var(--bg-soft); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-muted); }
+  .spec-table small { color: var(--fg-subtle); }
+  .ex-disclaimer { margin-top: var(--space-6); font-size: 0.85rem; color: var(--fg-muted); }
+  .other-exams { list-style: none; padding: 0; margin: var(--space-4) 0 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .other-exams a {
+    display: inline-block; padding: 0.45rem 0.9rem; border: 1px solid var(--border); border-radius: 999px;
+    background: var(--bg-elev); font-family: var(--font-ui); font-size: 0.875rem; font-weight: 600; color: var(--fg);
+  }
+  .other-exams a:hover { border-color: var(--accent); text-decoration: none; }
+</style>
