@@ -736,23 +736,3 @@ main > section:first-child .container > :nth-child(n + 6) { animation-delay: 350
   white-space: nowrap;
 }
 .local-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--green-600); display: inline-block; }
-
-/* ---------- App Shell (Collapsible Sidebar + Main Workspace) ---------- */
-.pb-shell {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  min-height: 100vh;
-}
-.pb-shell__main {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.pb-shell__main > main {
-  flex: 1;
-}
-@media (max-width: 1023px) {
-  .pb-shell {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}

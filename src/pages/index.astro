@@ -121,6 +121,16 @@ const webAppJsonLd = {
         <UniversalDrop />
       </div>
 
+      {/* Flagship Differentiator Spotlight: Dark PDF / PPT → White */}
+      <a href={url('/tools/dark-to-light/')} class="hero-spotlight">
+        <span class="hero-spotlight__badge">★ Flagship Differentiator · Save 60% Ink</span>
+        <span class="hero-spotlight__copy">
+          <strong>Dark Coaching PDF &amp; PPT → White Print-Ready A4</strong>
+          <span>PW, Unacademy, ALLEN, Aakash &amp; college PPT slides auto-inverted, logo-cleaned, and fitted 1–64 per A4 sheet.</span>
+        </span>
+        <span class="btn btn--primary hero-spotlight__cta">Open Dark → White Studio →</span>
+      </a>
+
       {/* Quick Action Pills */}
       <div class="quick-bar" aria-label="Quick actions">
         {quickActions.map((q) => (
@@ -390,6 +400,44 @@ const webAppJsonLd = {
     border-radius: 22px;
     box-shadow: var(--shadow-xl);
     padding: 10px;
+  }
+
+  .hero-spotlight {
+    margin-top: var(--space-4);
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+    padding: 0.9rem 1.15rem;
+    border-radius: 16px;
+    text-align: left;
+    color: var(--fg);
+    background:
+      radial-gradient(80% 120% at 0% 50%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 65%),
+      var(--bg-elev);
+    border: 1.5px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+    box-shadow: var(--shadow-sm);
+    transition: transform 150ms ease, border-color 150ms ease;
+  }
+  .hero-spotlight:hover { text-decoration: none; transform: translateY(-2px); border-color: var(--accent); }
+  .hero-spotlight__badge {
+    grid-column: 1 / -1;
+    justify-self: start;
+    font-family: var(--font-ui);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .hero-spotlight__copy { grid-column: 1 / 3; display: grid; gap: 0.2rem; }
+  .hero-spotlight__copy strong { font-family: var(--font-ui); font-size: 1.02rem; }
+  .hero-spotlight__copy span { font-family: var(--font-ui); font-size: 0.85rem; color: var(--fg-muted); }
+  .hero-spotlight__cta { grid-column: 3; white-space: nowrap; font-size: 0.875rem; padding: 0.6rem 1.1rem; }
+  @media (max-width: 720px) {
+    .hero-spotlight { grid-template-columns: 1fr; }
+    .hero-spotlight__copy { grid-column: 1; }
+    .hero-spotlight__cta { grid-column: 1; justify-self: start; }
   }
 
   .quick-bar {
