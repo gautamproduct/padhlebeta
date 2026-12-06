@@ -86,7 +86,15 @@ const jsonLd = {
 <style>
   .cat-page { padding-block: var(--space-5) var(--space-9); }
   .cat-head { margin-bottom: var(--space-6); max-width: 820px; }
-  .cat-head__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-2); }
+  .cat-head__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: var(--space-3); }
+  .cat-head__meta .eyebrow {
+    margin-bottom: 0;
+    height: 32px;
+    padding: 0 0.7rem;
+    letter-spacing: 0.07em;
+    white-space: nowrap;
+  }
+  .cat-head__meta .local-pill { padding: 0 0.6rem; }
   .cat-head h1 { font-size: clamp(1.75rem, 3.6vw, 2.75rem); line-height: 1.08; letter-spacing: -0.03em; margin: 0; }
   .cat-head p { font-size: 1.02rem; color: var(--fg-muted); margin-top: var(--space-2); max-width: 660px; }
 
