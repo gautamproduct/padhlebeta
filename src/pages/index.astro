@@ -28,12 +28,12 @@ const quickActions = [
 
 const homeFaq = [
   {
-    q: 'What can I do on Padhle Beta?',
-    a: 'Padhle Beta is a free, browser-local workbench built for every Indian competitive, government, entrance, scholarship, and board exam: convert dark coaching notes (PW, Unacademy, ALLEN, college PPTs) to white A4 PDFs, resize photos, signatures, thumbs & declarations for 15+ exam portals (UPSC, State PSC, SSC, NEET, JEE, GATE, CAT, CUET, CLAT, IBPS, RBI, RRB, NDA/CDS, CTET/UGC NET, ICAI CA) or any custom KB/pixel size, compress certificate PDFs to exact KB, calculate answer-key scores, predict ranks, check age eligibility, and download Class 9–12 NCERT chapters.',
-  },
-  {
     q: 'How do I convert black background notes to a white PDF?',
     a: 'Drop your dark PDF in the Universal Drop box above and click “Dark Notes → White PDF”, or open /tools/dark-to-light/. Dark pages become white with crisp dark text, fitted to A4, and download straight to your device.',
+  },
+  {
+    q: 'What can I do on Padhle Beta?',
+    a: 'Padhle Beta is a free, browser-local workbench built for every Indian competitive, government, entrance, scholarship, and board exam: convert dark coaching notes (PW, Unacademy, ALLEN, college PPTs) to white A4 PDFs, resize photos, signatures, thumbs & declarations for 15+ exam portals (UPSC, State PSC, SSC, NEET, JEE, GATE, CAT, CUET, CLAT, IBPS, RBI, RRB, NDA/CDS, CTET/UGC NET, ICAI CA) or any custom KB/pixel size, compress certificate PDFs to exact KB, calculate answer-key scores, predict ranks, check age eligibility, and download Class 9–12 NCERT chapters.',
   },
   {
     q: 'Does the Photo & Signature Resizer work for my specific exam form?',
@@ -71,6 +71,12 @@ const orgJsonLd = {
   name: site.name,
   url: absUrl('/'),
   logo: absUrl('/icons/icon-512.png'),
+  description:
+    'Free, browser-based tools for Indian students: convert dark coaching PDF & PPT notes to white print-ready A4, resize exam form photos and signatures, compress PDFs to an exact KB size, and read NCERT books.',
+  email: site.contactEmail,
+  contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: site.contactEmail, availableLanguage: ['en', 'hi', 'mr', 'bn', 'ta', 'te', 'kn', 'or', 'as'] },
+  areaServed: 'IN',
+  knowsAbout: ['Dark PDF to white PDF conversion', 'Printing coaching notes', 'Exam form photo and signature size', 'PDF compression', 'NCERT textbooks', 'JEE', 'NEET', 'UPSC', 'SSC'],
 };
 
 const webAppJsonLd = {

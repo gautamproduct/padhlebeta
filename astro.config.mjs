@@ -1,6 +1,40 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import mdx from '@astrojs/mdx';
+import { readdirSync, readFileSync } from 'node:fs';
+
+// Real last-modified dates for blog posts (frontmatter updatedDate/pubDate).
+const BLOG_DATES = Object.fromEntries(
+  readdirSync('./src/content/blog')
+    .filter((f) => /\.(md|mdx)$/.test(f))
+    .map((f) => {
+      const fm = readFileSync(`./src/content/blog/${f}`, 'utf8').split('---')[1] ?? '';
+      const d = (fm.match(/^updatedDate:\s*"?([\d-]+)/m) ?? fm.match(/^pubDate:\s*"?([\d-]+)/m))?.[1];
+      return [`/blog/${f.replace(/\.(md|mdx)$/, '')}/`, d];
+    }),
+);
+
+// hreflang clusters (keep in sync with src/data/localized.ts).
+const LOCAL = ['hi', 'mr', 'bn', 'ta', 'te', 'kn', 'or', 'as'];
+const CLUSTERS = [
+  ['/', (l) => `/${l}/`],
+  ['/tools/dark-to-light/', (l) => `/${l}/dark-pdf-to-white/`],
+  ['/tools/exam-photo-resizer/', (l) => `/${l}/exam-photo-resize/`],
+  ['/tools/compress-pdf-kb/', (l) => `/${l}/pdf-compress-kb/`],
+];
+function hreflangLinks(path) {
+  for (const [en, loc] of CLUSTERS) {
+    const all = [en, ...LOCAL.map(loc)];
+    if (all.includes(path)) {
+      return [
+        { lang: 'en-IN', url: SITE + BASE_PREFIX + en },
+        ...LOCAL.map((l) => ({ lang: `${l}-IN`, url: SITE + BASE_PREFIX + loc(l) })),
+        { lang: 'x-default', url: SITE + BASE_PREFIX + en },
+      ];
+    }
+  }
+  return undefined;
+}
 
 // Deploy target. Override with env vars to serve from a sub-path instead, e.g.
 //   SITE_URL=https://gautamproduct.github.io BASE_PATH=/padhlebeta npm run build
@@ -48,6 +82,10 @@ export default defineConfig({
         else if (/^\/ncert-pdf\/(class-\d+\/([^/]+\/)?)?$/.test(path)) item.priority = 0.9;
         else if (path.startsWith('/tools/') || path.startsWith('/print/') || path.startsWith('/exam-tools/') || path.startsWith('/category/')) item.priority = 0.9;
         else if (path.startsWith('/blog/')) item.priority = 0.6;
+        if (path === '/tools/dark-to-light/') item.priority = 1.0;
+        if (BLOG_DATES[path]) item.lastmod = new Date(BLOG_DATES[path]).toISOString();
+        const links = hreflangLinks(path);
+        if (links) item.links = links;
         return item;
       },
     }),
