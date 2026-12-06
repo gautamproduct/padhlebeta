@@ -13,12 +13,24 @@ export const getStaticPaths: GetStaticPaths = () =>
 
 const { exam } = Astro.props as { exam: ExamProfile };
 const resizer = getTool('exam-photo-resizer')!;
-const defaultPreset =
-  exam.slug === 'neet'
-    ? 'neet-passport'
-    : exam.slug === 'jee-main' || exam.slug === 'cuet'
-      ? 'neet-passport'
-      : `${exam.slug}-photo`;
+const PRESET_MAP: Record<string, string> = {
+  upsc: 'upsc-photo',
+  ssc: 'ssc-photo',
+  neet: 'neet-passport',
+  'jee-main': 'neet-passport',
+  gate: 'gate-photo',
+  cuet: 'neet-passport',
+  'ibps-sbi': 'ibps-photo',
+  rrb: 'rrb-photo',
+  'state-psc': 'state-psc-photo',
+  'cat-mba': 'cat-photo',
+  'clat-law': 'clat-photo',
+  'nda-cds': 'nda-photo',
+  'ctet-ugc-net': 'ctet-photo',
+  'rbi-sebi-lic': 'rbi-photo',
+  'ca-cs-cma': 'ca-photo',
+};
+const defaultPreset = PRESET_MAP[exam.slug] ?? 'custom';
 
 const pageUrl = absUrl(`/exam-tools/${exam.slug}/`);
 const hasPdf = exam.specs.some((s) => s.format === 'pdf');

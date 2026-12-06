@@ -40,6 +40,20 @@ export const EXAM_PHOTO_PRESETS: Record<string, ExamPreset> = {
   'ibps-decl': { width: 800, height: 400, minKb: 50, maxKb: 100, label: 'IBPS Handwritten Declaration (800×400, 50–100 KB)' },
   'rrb-photo': { width: 350, height: 450, minKb: 30, maxKb: 70, label: 'RRB Railways Photo (350×450, 30–70 KB)' },
   'rrb-sign': { width: 350, height: 150, minKb: 30, maxKb: 70, label: 'RRB Railways Signature (350×150, 30–70 KB)' },
+  'state-psc-photo': { width: 350, height: 450, minKb: 20, maxKb: 50, label: 'State PSC Photo (UPPSC/BPSC/RPSC/MPSC · 20–50 KB)' },
+  'state-psc-sign': { width: 300, height: 120, minKb: 10, maxKb: 30, label: 'State PSC Signature (300×120, 10–30 KB)' },
+  'cat-photo': { width: 450, height: 580, minKb: 20, maxKb: 200, label: 'CAT / XAT / SNAP Photo (30×45 mm · 20–200 KB)' },
+  'cat-sign': { width: 400, height: 160, minKb: 10, maxKb: 80, label: 'CAT / MBA Signature (80×35 mm · 10–80 KB)' },
+  'clat-photo': { width: 413, height: 531, minKb: 20, maxKb: 100, label: 'CLAT / AILET Photo (20–100 KB)' },
+  'clat-sign': { width: 350, height: 150, minKb: 10, maxKb: 50, label: 'CLAT / AILET Signature (10–50 KB)' },
+  'nda-photo': { width: 550, height: 550, minKb: 20, maxKb: 300, label: 'NDA / CDS / AFCAT Photo (20–300 KB)' },
+  'nda-sign': { width: 550, height: 350, minKb: 20, maxKb: 300, label: 'NDA / CDS / AFCAT Signature (20–300 KB)' },
+  'ctet-photo': { width: 350, height: 450, minKb: 10, maxKb: 100, label: 'CTET / UGC NET Photo (10–100 KB)' },
+  'ctet-sign': { width: 350, height: 150, minKb: 4, maxKb: 30, label: 'CTET / UGC NET Signature (4–30 KB)' },
+  'rbi-photo': { width: 200, height: 230, minKb: 20, maxKb: 50, label: 'RBI / SEBI / LIC Photo (200×230, 20–50 KB)' },
+  'rbi-sign': { width: 140, height: 60, minKb: 10, maxKb: 20, label: 'RBI / SEBI / LIC Signature (140×60, 10–20 KB)' },
+  'ca-photo': { width: 350, height: 450, minKb: 20, maxKb: 100, label: 'ICAI CA / CS / CMA Photo (20–100 KB)' },
+  'ca-sign': { width: 350, height: 150, minKb: 10, maxKb: 50, label: 'ICAI CA / CS / CMA Signature (10–50 KB)' },
 };
 
 function loadImage(file: File): Promise<HTMLImageElement> {
@@ -254,7 +268,7 @@ export const runExamPhotoResizer: ToolRunner = async (files, opts, statusEl) => 
   progressBar(statusEl, 15, 'Loading image…');
   const img = await loadImage(files[0]);
   const presetKey = String(opts.preset ?? 'upsc-photo');
-  const preset = EXAM_PHOTO_PRESETS[presetKey];
+  const preset = EXAM_PHOTO_PRESETS[presetKey] ?? EXAM_PHOTO_PRESETS['upsc-photo'];
 
   const width = presetKey === 'custom' ? Math.max(60, num(opts.width, 400)) : preset.width;
   const height = presetKey === 'custom' ? Math.max(60, num(opts.height, 500)) : preset.height;

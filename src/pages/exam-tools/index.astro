@@ -8,9 +8,9 @@ import { url, absUrl } from '~/lib/url';
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'CollectionPage',
-  name: `Competitive Exam Photo, Signature & Document Tools · ${site.name}`,
+  name: `All Indian Competitive Exam Photo, Signature & Document Tools · ${site.name}`,
   description:
-    'Exact photo, signature, thumb impression & PDF size specifications and browser-local resizers for UPSC, SSC, NEET, JEE, GATE, CUET, IBPS & RRB.',
+    'Exact photo, signature, thumb impression & PDF size specifications and browser-local resizers for UPSC, State PSC (UPPSC/BPSC/RPSC/MPSC), SSC, NEET, JEE, GATE, CAT, CUET, CLAT, IBPS, RBI, LIC, RRB, NDA/CDS, CTET, UGC NET, ICAI CA & custom portals.',
   url: absUrl('/exam-tools/'),
   mainEntity: {
     '@type': 'ItemList',
@@ -25,18 +25,18 @@ const jsonLd = {
 ---
 
 <BaseLayout
-  title="Exam Photo, Signature & Document Specs – UPSC, SSC, NEET, JEE, GATE"
+  title="All Exam Photo, Signature & PDF Specs – Civil Services, Govt, Entrance & Boards"
   rawTitle
-  description="Official photo, signature, thumb & PDF size rules plus 1-click browser resizers for UPSC, SSC CGL/CHSL, NEET UG, JEE Main, GATE, CUET, IBPS & RRB. Free, zero upload."
+  description="Official photo, signature, thumb & PDF rules plus 1-click browser resizers for ALL Indian exams: UPSC, State PSC, SSC, NEET, JEE, GATE, CAT, CUET, CLAT, IBPS, RBI, RRB, NDA, CTET, UGC NET, CA & custom KB limits."
   jsonLd={jsonLd}
 >
   <section class="section page-hero">
     <div class="container">
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Exam Forms' }]} />
       <header class="eh-head">
-        <span class="eyebrow">8 Major Indian Exam Portals · Zero Upload</span>
+        <span class="eyebrow">{examProfiles.length} Indian Exam Portals + Custom Any-Exam Presets · Zero Upload</span>
         <h1>Every competitive exam form spec.<br /><span class="eh-hl">One click away.</span></h1>
-        <p>Pick your exam to open a pre-configured photo, signature, thumb, or certificate PDF resizer with exact KB &amp; pixel rules.</p>
+        <p>Pick your exam — or use custom KB &amp; pixel sizing for any central, state, entrance, university, scholarship or job portal — all 100% locally inside your browser.</p>
         <div class="eh-quick">
           <a href={url('/tools/exam-photo-resizer/')} class="btn btn--primary">Open Universal Exam Resizer →</a>
           <a href={url('/tools/compress-pdf-kb/')} class="btn btn--ghost">Compress Certificate PDF (KB)</a>

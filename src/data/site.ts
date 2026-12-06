@@ -5,7 +5,7 @@ export const site = {
   name: 'Padhle Beta',
   tagline: "India's #1 single destination for competitive exam tools, PDFs & NCERTs.",
   description:
-    'Everything for Indian competitive exams in your browser — convert dark coaching PDFs to white, resize UPSC/SSC/NEET/JEE photos & signatures, compress PDFs to exact KB, predict ranks & access NCERTs. Free, offline-ready, zero uploads.',
+    "India's #1 free browser workbench for every competitive, government, entrance & board exam — convert dark coaching PDFs to white, resize photos & signatures for any exam portal, compress PDFs to exact KB, predict ranks & access NCERTs. Free, offline-ready, zero uploads.",
   // Both come from astro.config.mjs (SITE_URL / BASE_PATH env vars).
   siteUrl: (import.meta.env.SITE ?? '').replace(/\/$/, ''),
   basePath: import.meta.env.BASE_URL.replace(/\/$/, ''),

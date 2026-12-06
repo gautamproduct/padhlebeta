@@ -14,6 +14,7 @@ import { url, absUrl } from '~/lib/url';
 export interface Props {
   title: string;
   description?: string;
+  keywords?: string;
   ogImage?: string;
   jsonLd?: object | object[];
   canonical?: string;
@@ -25,9 +26,13 @@ export interface Props {
   lang?: string;
 }
 
+const DEFAULT_KEYWORDS =
+  'indian competitive exams, dark pdf to light pdf, coaching notes white background, exam photo resizer, signature cleaner, compress pdf to exact kb, upsc, state psc, uppsc, bpsc, rpsc, mpsc, wbcs, ssc cgl, ssc chsl, neet ug, jee main, gate, cat mba, cuet, clat, ibps po, sbi clerk, rbi grade b, rrb ntpc, nda cds afcat, ctet, ugc net, icai ca, answer key score calculator, rank predictor, age eligibility checker, ncert pdf class 9 10 11 12';
+
 const {
   title,
   description = site.description,
+  keywords = DEFAULT_KEYWORDS,
   ogImage = site.ogImage,
   jsonLd,
   canonical,
@@ -79,6 +84,7 @@ const bingToken = import.meta.env.PUBLIC_BING_SITE_VERIFICATION;
 
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    <meta name="keywords" content={keywords} />
     <link rel="canonical" href={canonicalUrl} />
     <meta name="robots" content={noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large,max-snippet:-1'} />
     <link rel="alternate" hreflang={lang} href={canonicalUrl} />
