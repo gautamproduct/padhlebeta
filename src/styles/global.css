@@ -793,3 +793,6 @@ main > section:first-child .container > :nth-child(n + 6) { animation-delay: 350
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Logo wordmark: "Padhle" in text colour, "Beta" in brand accent */
+.brand-beta { color: var(--accent); }
