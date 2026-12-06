@@ -80,25 +80,28 @@ const guides = tool.category === 'print' ? platforms.slice(0, 8) : [];
       <div class:list={['tool-hero__inner', { 'tool-hero__inner--wide': tool.slug === 'exam-eligibility-calculator' }]}>
         <div class="tool-hero__copy">
           <div class="tool-hero__badges">
-            <span class="tool-hero__icon" aria-hidden="true">
-              <ToolIcon name={tool.slug as any} size={28} />
-            </span>
             <span class="local-pill"><i></i><span data-i18n="tool.localBadge">Local · Zero upload</span></span>
             <button type="button" class="fav-btn" data-fav-btn={tool.slug} aria-pressed="false">
               <span data-fav-star>☆</span> <span data-fav-label>Pin tool</span>
             </button>
           </div>
-          <span class="eyebrow">Free · No signup · Works offline</span>
           <h1>{tool.name}</h1>
-          <p class="tool-hero__lede">{tool.longDescription}</p>
-          {tool.keywords.length > 0 && (
-            <p class="tool-hero__kw">Also useful for: {tool.keywords.join(' · ')}</p>
-          )}
+          <p class="tool-hero__lede">{tool.description}</p>
+          <ul class="tool-hero__facts" role="list">
+            <li>✓ Free, no signup</li>
+            <li>✓ File stays on your device</li>
+            <li>✓ Works on phone &amp; laptop</li>
+          </ul>
         </div>
 
         <div id="tool" class="tool-card">
           {tool.slug === 'dark-to-light' ? <ConverterStudio dropTitle="Drop your dark PDF here" /> : <ToolShell tool={tool} />}
         </div>
+      </div>
+
+      <div class="prose tool-about">
+        <h2>About this tool</h2>
+        <p>{tool.longDescription}</p>
       </div>
     </div>
   </section>
@@ -275,6 +278,8 @@ const guides = tool.category === 'print' ? platforms.slice(0, 8) : [];
     cursor: pointer;
   }
   .fav-btn[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
+  .tool-hero__facts { list-style: none; padding: 0; margin: var(--space-4) 0 0; display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; font-family: var(--font-ui); font-size: .9rem; font-weight: 600; color: var(--fg); }
+  .tool-about { max-width: 760px; margin-top: var(--space-7, 3rem); }
   .tool-hero__kw {
     font-family: var(--font-ui);
     font-size: 0.8125rem;
