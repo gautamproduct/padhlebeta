@@ -4,6 +4,13 @@
  * Zero backend calls — instant deterministic & transparent formulas.
  */
 
+import {
+  renderBoardPercentageCalculator,
+  renderAttendanceCalculator,
+  renderMcqOmrSheet,
+  renderExamCountdownPlanner,
+} from './student-calculators';
+
 export function mountCalculator(root: HTMLElement, slug: string): void {
   root.classList.remove('is-hidden');
   switch (slug) {
@@ -21,6 +28,18 @@ export function mountCalculator(root: HTMLElement, slug: string): void {
       break;
     case 'word-character-counter':
       renderWordCounter(root);
+      break;
+    case 'board-percentage-calculator':
+      renderBoardPercentageCalculator(root);
+      break;
+    case 'attendance-calculator':
+      renderAttendanceCalculator(root);
+      break;
+    case 'mcq-omr-sheet':
+      renderMcqOmrSheet(root);
+      break;
+    case 'exam-countdown-planner':
+      renderExamCountdownPlanner(root);
       break;
     default:
       root.innerHTML = `<p class="calc-note">Calculator ready.</p>`;

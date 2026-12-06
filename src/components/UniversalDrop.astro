@@ -66,15 +66,21 @@ import { url } from '~/lib/url';
       { slug: 'dark-to-light', title: 'Dark Notes → White PDF (Print-Ready)', hint: 'Invert black coaching slides & fit A4', primary: true },
       { slug: 'compress-pdf-kb', title: 'Compress PDF to Exact KB', hint: 'Shrink under 50 / 100 / 200 / 300 KB for portals' },
       { slug: 'pdf-to-jpg', title: 'Convert PDF → JPG / PNG', hint: 'Export pages as crisp images' },
+      { slug: 'pdf-to-text', title: 'Extract Text (.txt) From PDF', hint: 'Copy syllabus, PYQs & notes locally' },
+      { slug: 'unlock-pdf', title: 'Unlock Password PDF Locally', hint: 'Save Admit Card / e-Aadhaar unlocked with password' },
+      { slug: 'watermark-pdf', title: 'Watermark / Stamp Name & Roll No', hint: 'Stamp notes & assignment PDFs' },
       { slug: 'pages-per-sheet', title: 'Pages per Sheet (2, 4, 6 on A4)', hint: 'Save paper when printing notes' },
       { slug: 'merge', title: 'Merge / Combine PDFs', hint: 'Join chapter PDFs in order' },
       { slug: 'split-pdf', title: 'Split or Extract Pages', hint: 'Separate chapters or formula sheets' },
     ];
 
     const IMAGE_ACTIONS = [
-      { slug: 'exam-photo-resizer', title: 'Exam Photo & Signature Resizer', hint: 'UPSC, SSC, NEET, JEE, GATE, IBPS exact KB & px', primary: true },
+      { slug: 'exam-photo-resizer', title: 'Exam Photo & Signature Resizer', hint: 'JEE, NEET, UPSC, Boards, SSC, Railways & any exam', primary: true },
+      { slug: 'merge-photo-signature', title: 'Join Photo + Signature (1 JPG)', hint: 'Stack vertically under exact KB (UPPSC / State exams)' },
+      { slug: 'id-card-merge', title: 'Aadhaar / ID Front + Back A4', hint: 'Combine 2 sides into one printable A4 PDF or JPG' },
       { slug: 'signature-cleaner', title: 'Clean Signature / Thumb Background', hint: 'Turn grey phone paper pure white (10–20 KB)' },
-      { slug: 'photo-name-date', title: 'Add Name & Date on Photo', hint: 'SSC / NEET / UPSC white DOP strip' },
+      { slug: 'image-cropper', title: 'Crop & Rotate Photo / Scan', hint: '3.5:4.5, 4:6, 1:1 or 2:1 exam ratios' },
+      { slug: 'photo-name-date', title: 'Add Name & Date on Photo', hint: 'White DOP strip on passport photo' },
       { slug: 'image-compressor', title: 'Compress Image to Exact KB', hint: 'Shrink under 20, 50 or 100 KB' },
       { slug: 'passport-photo-sheet', title: 'Passport Photo A4 Print Sheet', hint: 'Tile 8 or 16 copies for ₹5 Xerox print' },
       { slug: 'image-to-pdf', title: 'Convert Image(s) → PDF', hint: 'Combine note photos into A4 PDF' },

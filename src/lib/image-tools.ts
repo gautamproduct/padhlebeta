@@ -419,3 +419,195 @@ export const runPassportPhotoSheet: ToolRunner = async (files, opts, statusEl) =
   progressBar(statusEl, 100, 'Done.');
   return `Saved A4 sheet with ${count} passport photos (${formatBytes(bytes.byteLength)}).`;
 };
+
+/** Combine 2 images (Photo + Signature) vertically into one exam-portal JPG. */
+export const runMergePhotoSignature: ToolRunner = async (files, opts, statusEl) => {
+  if (files.length < 2) {
+    throw new Error('Select 2 images: first your Photo, second your Signature.');
+  }
+  progressBar(statusEl, 25, 'Loading photo & signature…');
+  const [photoImg, signImg] = await Promise.all([loadImage(files[0]), loadImage(files[1])]);
+
+  const width = Math.max(150, num(opts.width, 350));
+  const photoH = Math.max(150, num(opts.photoHeight, 400));
+  const signH = Math.max(60, num(opts.signHeight, 150));
+  const maxKb = Math.max(10, num(opts.maxKb, 100));
+  const minKb = Math.max(0, num(opts.minKb, 15));
+
+  progressBar(statusEl, 55, 'Combining photo + signature…');
+  const photoCanvas = renderToCanvas(photoImg, width, photoH, 'cover', '#ffffff');
+  const signCanvas = renderToCanvas(signImg, width, signH, 'contain', '#ffffff');
+  if (opts.cleanWhite) cleanPaperCanvas(signCanvas, 26);
+
+  const combined = document.createElement('canvas');
+  combined.width = width;
+  combined.height = photoH + signH;
+  const ctx = combined.getContext('2d')!;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, combined.width, combined.height);
+  ctx.drawImage(photoCanvas, 0, 0);
+  ctx.drawImage(signCanvas, 0, photoH);
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, photoH);
+  ctx.lineTo(width, photoH);
+  ctx.stroke();
+
+  progressBar(statusEl, 82, `Compressing under ${maxKb} KB…`);
+  const blob = await encodeInsideKbRange(combined, 'image/jpeg', minKb, maxKb);
+  const outName = `${baseName(files[0])}-photo-plus-sign.jpg`;
+  downloadBlob(blob, outName);
+  progressBar(statusEl, 100, 'Done.');
+  return `Saved combined photo + signature (${width}×${photoH + signH} px, ${formatBytes(blob.size)}).`;
+};
+
+/** Place Front + Back of Aadhaar / Voter / College ID cleanly onto one printable sheet or PDF. */
+export const runIdCardMerge: ToolRunner = async (files, opts, statusEl) => {
+  if (files.length < 2) {
+    throw new Error('Select 2 images: Front side first, Back side second.');
+  }
+  progressBar(statusEl, 25, 'Loading Front & Back ID images…');
+  const [frontImg, backImg] = await Promise.all([loadImage(files[0]), loadImage(files[1])]);
+
+  const layout = String(opts.layout ?? 'vertical');
+  const format = String(opts.outputFormat ?? 'pdf');
+  const cardW = 1012; // ~8.56 cm at 300 DPI (standard CR80 / Aadhaar card width)
+  const cardH = 638;  // ~5.40 cm at 300 DPI
+  const frontCanvas = renderToCanvas(frontImg, cardW, cardH, 'contain', '#ffffff');
+  const backCanvas = renderToCanvas(backImg, cardW, cardH, 'contain', '#ffffff');
+
+  progressBar(statusEl, 65, 'Building ID sheet…');
+  if (format === 'jpg') {
+    const gap = 48;
+    const pad = 64;
+    const sheet = document.createElement('canvas');
+    sheet.width = layout === 'side-by-side' ? cardW * 2 + gap + pad * 2 : cardW + pad * 2;
+    sheet.height = layout === 'side-by-side' ? cardH + pad * 2 : cardH * 2 + gap + pad * 2;
+    const ctx = sheet.getContext('2d')!;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, sheet.width, sheet.height);
+    ctx.drawImage(frontCanvas, pad, pad);
+    const bx = layout === 'side-by-side' ? pad + cardW + gap : pad;
+    const by = layout === 'side-by-side' ? pad : pad + cardH + gap;
+    ctx.drawImage(backCanvas, bx, by);
+    ctx.strokeStyle = '#d4d4d8';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(pad, pad, cardW, cardH);
+    ctx.strokeRect(bx, by, cardW, cardH);
+
+    const blob = await encodeInsideKbRange(sheet, 'image/jpeg', 0, Math.max(50, num(opts.maxKb, 400)));
+    const outName = `${baseName(files[0])}-front-back.jpg`;
+    downloadBlob(blob, outName);
+    progressBar(statusEl, 100, 'Done.');
+    return `Saved combined ID JPG (${formatBytes(blob.size)}).`;
+  }
+
+  const [fBlob, bBlob] = await Promise.all([
+    canvasToBlob(frontCanvas, 'image/jpeg', 0.92),
+    canvasToBlob(backCanvas, 'image/jpeg', 0.92),
+  ]);
+  const { PDFDocument, rgb } = await getPdfLib();
+  const doc = await PDFDocument.create();
+  const pageW = 595.28;
+  const pageH = 841.89;
+  const page = doc.addPage([pageW, pageH]);
+  const [fEmbed, bEmbed] = await Promise.all([
+    doc.embedJpg(new Uint8Array(await fBlob.arrayBuffer())),
+    doc.embedJpg(new Uint8Array(await bBlob.arrayBuffer())),
+  ]);
+
+  // Exact CR80 card size on A4 (~8.6 × 5.4 cm => 244 × 154 pt)
+  const wPt = layout === 'side-by-side' ? 240 : 320;
+  const hPt = Math.round(wPt * (cardH / cardW));
+  const gapPt = 20;
+  if (layout === 'side-by-side') {
+    const startX = (pageW - (wPt * 2 + gapPt)) / 2;
+    const y = pageH - 80 - hPt;
+    page.drawImage(fEmbed, { x: startX, y, width: wPt, height: hPt });
+    page.drawImage(bEmbed, { x: startX + wPt + gapPt, y, width: wPt, height: hPt });
+    page.drawRectangle({ x: startX, y, width: wPt, height: hPt, borderColor: rgb(0.8, 0.8, 0.8), borderWidth: 0.75 });
+    page.drawRectangle({ x: startX + wPt + gapPt, y, width: wPt, height: hPt, borderColor: rgb(0.8, 0.8, 0.8), borderWidth: 0.75 });
+  } else {
+    const x = (pageW - wPt) / 2;
+    const y1 = pageH - 90 - hPt;
+    const y2 = y1 - gapPt - hPt;
+    page.drawImage(fEmbed, { x, y: y1, width: wPt, height: hPt });
+    page.drawImage(bEmbed, { x, y: y2, width: wPt, height: hPt });
+    page.drawRectangle({ x, y: y1, width: wPt, height: hPt, borderColor: rgb(0.8, 0.8, 0.8), borderWidth: 0.75 });
+    page.drawRectangle({ x, y: y2, width: wPt, height: hPt, borderColor: rgb(0.8, 0.8, 0.8), borderWidth: 0.75 });
+  }
+
+  const bytes = await doc.save();
+  const outName = `${baseName(files[0])}-a4-id.pdf`;
+  downloadBlob(new Blob([bytes as BlobPart], { type: 'application/pdf' }), outName);
+  progressBar(statusEl, 100, 'Done.');
+  return `Saved A4 Front + Back ID PDF (${formatBytes(bytes.byteLength)}).`;
+};
+
+/** Crop, rotate & trim image to exam/standard aspect ratios cleanly. */
+export const runImageCropper: ToolRunner = async (files, opts, statusEl) => {
+  progressBar(statusEl, 25, 'Reading image…');
+  const img = await loadImage(files[0]);
+  const rotDeg = ((num(opts.rotate, 0) % 360) + 360) % 360;
+  const trimPct = Math.min(35, Math.max(0, num(opts.trimPct, 0)));
+
+  // Step 1: apply rotation first onto a clean canvas
+  const swap = rotDeg === 90 || rotDeg === 270;
+  const rW = swap ? img.naturalHeight : img.naturalWidth;
+  const rH = swap ? img.naturalWidth : img.naturalHeight;
+  const rotCanvas = document.createElement('canvas');
+  rotCanvas.width = rW;
+  rotCanvas.height = rH;
+  const rCtx = rotCanvas.getContext('2d')!;
+  rCtx.fillStyle = '#ffffff';
+  rCtx.fillRect(0, 0, rW, rH);
+  rCtx.translate(rW / 2, rH / 2);
+  rCtx.rotate((rotDeg * Math.PI) / 180);
+  rCtx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+
+  // Step 2: compute target aspect crop centered on rotated image (with optional edge trim)
+  const trimX = Math.round((rW * trimPct) / 100);
+  const trimY = Math.round((rH * trimPct) / 100);
+  let srcX = trimX;
+  let srcY = trimY;
+  let srcW = Math.max(20, rW - trimX * 2);
+  let srcH = Math.max(20, rH - trimY * 2);
+
+  const ratioMap: Record<string, number> = {
+    '3.5:4.5': 3.5 / 4.5,
+    '4:6': 4 / 6,
+    '1:1': 1,
+    '2:1': 2,
+    '1.41:1': 1 / 1.414,
+  };
+  const ratioKey = String(opts.ratio ?? '3.5:4.5');
+  const targetRatio = ratioMap[ratioKey];
+  if (targetRatio) {
+    const curRatio = srcW / srcH;
+    if (curRatio > targetRatio) {
+      const nextW = Math.round(srcH * targetRatio);
+      srcX += Math.round((srcW - nextW) / 2);
+      srcW = nextW;
+    } else {
+      const nextH = Math.round(srcW / targetRatio);
+      srcY += Math.round((srcH - nextH) / 2);
+      srcH = nextH;
+    }
+  }
+
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = srcW;
+  outCanvas.height = srcH;
+  const oCtx = outCanvas.getContext('2d')!;
+  oCtx.fillStyle = '#ffffff';
+  oCtx.fillRect(0, 0, srcW, srcH);
+  oCtx.drawImage(rotCanvas, srcX, srcY, srcW, srcH, 0, 0, srcW, srcH);
+
+  progressBar(statusEl, 80, 'Exporting cropped JPG…');
+  const blob = await canvasToBlob(outCanvas, 'image/jpeg', 0.93);
+  const outName = `${baseName(files[0])}-cropped.jpg`;
+  downloadBlob(blob, outName);
+  progressBar(statusEl, 100, 'Done.');
+  return `Saved cropped image (${srcW}×${srcH} px, ${formatBytes(blob.size)}).`;
+};
