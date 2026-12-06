@@ -60,6 +60,7 @@ const softwareJsonLd = {
 };
 
 const guides = tool.category === 'print' ? platforms.slice(0, 8) : [];
+import DarkToWhiteFeature from '~/components/DarkToWhiteFeature.astro';
 ---
 
 <BaseLayout
@@ -77,6 +78,14 @@ const guides = tool.category === 'print' ? platforms.slice(0, 8) : [];
         { label: tool.name },
       ]} />
 
+      {tool.slug === 'dark-to-light' ? (
+        <div class="d2w-entry">
+          <DarkToWhiteFeature mode="pick" heading="h1" title="Dark PDF & PPT notes → white, printable A4" />
+          <div id="tool" class="tool-card d2w-entry__tool">
+            <ConverterStudio dropTitle="Drop your dark PDF here" />
+          </div>
+        </div>
+      ) : (
       <div class:list={['tool-hero__inner', { 'tool-hero__inner--wide': tool.slug === 'exam-eligibility-calculator' }]}>
         <div class="tool-hero__copy">
           <div class="tool-hero__badges">
@@ -95,9 +104,10 @@ const guides = tool.category === 'print' ? platforms.slice(0, 8) : [];
         </div>
 
         <div id="tool" class="tool-card">
-          {tool.slug === 'dark-to-light' ? <ConverterStudio dropTitle="Drop your dark PDF here" /> : <ToolShell tool={tool} />}
+          <ToolShell tool={tool} />
         </div>
       </div>
+      )}
 
       <div class="prose tool-about">
         <h2>About this tool</h2>
@@ -278,6 +288,7 @@ const guides = tool.category === 'print' ? platforms.slice(0, 8) : [];
     cursor: pointer;
   }
   .fav-btn[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
+  .d2w-entry { display: grid; gap: var(--space-5, 1.5rem); margin-top: var(--space-4, 1rem); }
   .tool-hero__facts { list-style: none; padding: 0; margin: var(--space-4) 0 0; display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; font-family: var(--font-ui); font-size: .9rem; font-weight: 600; color: var(--fg); }
   .tool-about { max-width: 760px; margin-top: var(--space-7, 3rem); }
   .tool-hero__kw {

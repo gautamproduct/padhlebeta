@@ -1,0 +1,81 @@
+---
+/** Colourful illustrated shortcuts for the common non-flagship jobs (replaces the generic drop box). */
+import { url } from '~/lib/url';
+import { tools } from '~/data/site';
+const get = (s: string) => tools.find((t) => t.slug === s)!;
+const cards = [
+  { slug: 'exam-photo-resizer', tone: 'pink', art: 'photo' },
+  { slug: 'signature-cleaner', tone: 'green', art: 'sign' },
+  { slug: 'compress-pdf-kb', tone: 'violet', art: 'pdf' },
+] as const;
+---
+
+<section class="tasks" aria-labelledby="tasks-h">
+  <h2 id="tasks-h" class="tasks__h" data-i18n="tasks.title">Filling an exam form?</h2>
+  <div class="tasks__grid">
+    {cards.map((c) => {
+      const t = get(c.slug);
+      return (
+        <a href={url(`/tools/${c.slug}/`)} class={`task task--${c.tone}`}>
+          <span class="task__art" aria-hidden="true">
+            {c.art === 'photo' && (
+              <svg viewBox="0 0 120 90">
+                <rect x="30" y="8" width="60" height="74" rx="6" fill="#fff" stroke="#be185d" stroke-width="2.5"/>
+                <circle cx="60" cy="36" r="13" fill="#fbcfe8"/>
+                <path d="M38 72c4-14 14-20 22-20s18 6 22 20" fill="#f9a8d4"/>
+                <path d="M96 30v30M90 36l6-6 6 6M90 54l6 6 6-6" stroke="#be185d" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                <rect x="4" y="38" width="20" height="14" rx="7" fill="#be185d"/><text x="14" y="48" font-size="8" fill="#fff" text-anchor="middle" font-family="sans-serif" font-weight="700">KB</text>
+              </svg>
+            )}
+            {c.art === 'sign' && (
+              <svg viewBox="0 0 120 90">
+                <rect x="10" y="18" width="100" height="54" rx="8" fill="#fff" stroke="#15803d" stroke-width="2.5"/>
+                <path d="M22 54c8-16 14-20 16-12s-6 14 2 10 10-18 16-14-2 14 6 10 10-8 14-6 8 6 14 2" stroke="#14532d" stroke-width="3" fill="none" stroke-linecap="round"/>
+                <path d="M20 64h80" stroke="#86efac" stroke-width="2" stroke-dasharray="4 4"/>
+                <circle cx="100" cy="18" r="10" fill="#22c55e"/><path d="M95 18l4 4 6-7" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            )}
+            {c.art === 'pdf' && (
+              <svg viewBox="0 0 120 90">
+                <path d="M34 6h36l18 18v58a4 4 0 0 1-4 4H34a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z" fill="#fff" stroke="#6d28d9" stroke-width="2.5"/>
+                <path d="M70 6v18h18" fill="#ede9fe" stroke="#6d28d9" stroke-width="2.5" stroke-linejoin="round"/>
+                <rect x="38" y="34" width="26" height="12" rx="3" fill="#7c3aed"/><text x="51" y="43" font-size="8" fill="#fff" text-anchor="middle" font-family="sans-serif" font-weight="700">PDF</text>
+                <path d="M40 56h36M40 64h28" stroke="#c4b5fd" stroke-width="3" stroke-linecap="round"/>
+                <path d="M100 40v24M93 57l7 7 7-7" stroke="#6d28d9" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            )}
+          </span>
+          <strong class="task__title" data-i18n-tool={c.slug} data-i18n-field="hook">{t.name}</strong>
+          <span class="task__desc" data-i18n-tool={c.slug} data-i18n-field="desc">{t.description}</span>
+          <span class="task__go">→</span>
+        </a>
+      );
+    })}
+  </div>
+</section>
+
+<style>
+  .tasks { margin-top: var(--space-7, 2.5rem); text-align: left; }
+  .tasks__h { font: 800 1.15rem var(--font-ui); margin: 0 0 var(--space-4, 1rem); text-align: center; }
+  .tasks__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4, 1rem); }
+  .task { position: relative; display: flex; flex-direction: column; gap: .35rem; padding: 1.1rem 1.1rem 1.2rem; border-radius: 18px; color: var(--fg); text-decoration: none; border: 1px solid transparent; transition: transform 180ms var(--ease-out), box-shadow 180ms; }
+  .task:hover { text-decoration: none; transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+  .task__art { display: block; height: 92px; margin-bottom: .4rem; }
+  .task__art svg { height: 100%; width: auto; }
+  .task__title { font: 800 1.02rem/1.25 var(--font-ui); }
+  .task__desc { font-size: .88rem; line-height: 1.45; color: var(--fg-muted); padding-right: 1.5rem; }
+  .task__go { position: absolute; right: 1rem; bottom: 1rem; font-weight: 800; font-size: 1.1rem; }
+  .task--pink { background: #fdf2f8; border-color: #fbcfe8; } .task--pink .task__go { color: #be185d; }
+  .task--green { background: #f0fdf4; border-color: #bbf7d0; } .task--green .task__go { color: #15803d; }
+  .task--violet { background: #f5f3ff; border-color: #ddd6fe; } .task--violet .task__go { color: #6d28d9; }
+  :global([data-theme='dark']) .task--pink { background: #3b1027; border-color: #831843; }
+  :global([data-theme='dark']) .task--green { background: #0f2a1a; border-color: #14532d; }
+  :global([data-theme='dark']) .task--violet { background: #23173f; border-color: #4c1d95; }
+  @media (max-width: 720px) {
+    .tasks__grid { grid-template-columns: 1fr; }
+    .task { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: .9rem; }
+    .task__art { height: 64px; margin: 0; flex: none; }
+    .task__title { flex: 1 1 0; }
+    .task__desc { flex-basis: 100%; }
+  }
+</style>

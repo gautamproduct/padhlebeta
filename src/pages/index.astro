@@ -84,6 +84,8 @@ const webAppJsonLd = {
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
   featureList: tools.map((t) => t.name),
 };
+import DarkToWhiteFeature from '~/components/DarkToWhiteFeature.astro';
+import HomeTasks from '~/components/HomeTasks.astro';
 ---
 
 <BaseLayout
@@ -109,19 +111,10 @@ const webAppJsonLd = {
       <p class="hero__sub" data-i18n="hero.sub">Free tools for every Indian exam — right in your browser. No uploads, no login.</p>
 
       {/* PRIMARY FEATURE — first thing every visitor sees: Dark PDF / PPT → White */}
-      <a href={url('/tools/dark-to-light/')} class="hero-spotlight">
-        <span class="hero-spotlight__badge" data-i18n="spot.badge">★ Most used · Saves ink</span>
-        <span class="hero-spotlight__copy">
-          <strong data-i18n="spot.title">Dark Coaching PDF &amp; PPT → White Print-Ready A4</strong>
-          <span data-i18n="spot.desc">PW, Unacademy, ALLEN, Aakash &amp; college PPT slides auto-inverted, logo-cleaned, and fitted 1–64 per A4 sheet.</span>
-        </span>
-        <span class="btn btn--primary hero-spotlight__cta" data-i18n="spot.cta">Open Dark → White Studio →</span>
-      </a>
+      <div class="hero-feat"><DarkToWhiteFeature compact /></div>
 
       {/* Secondary: everything else */}
-      <div class="hero__tool">
-        <UniversalDrop />
-      </div>
+      <HomeTasks />
 
       {/* Quick Action Pills */}
       <div class="quick-bar" aria-label="Quick actions">
@@ -402,6 +395,7 @@ const webAppJsonLd = {
 
   .hero__tool { margin-top: var(--space-6, 2rem); }
   .hero__or { margin: var(--space-6, 2rem) auto var(--space-3, .75rem); font-family: var(--font-ui); font-size: .95rem; color: var(--fg-muted); text-align: center; }
+  .hero-feat { margin-top: var(--space-5, 1.5rem); }
   .hero-spotlight {
     margin-top: var(--space-5, 1.5rem);
     border-width: 2px;
