@@ -83,7 +83,7 @@ const guides = tool.category === 'print' ? platforms.slice(0, 8) : [];
             <span class="tool-hero__icon" aria-hidden="true">
               <ToolIcon name={tool.slug as any} size={28} />
             </span>
-            <span class="local-pill"><i></i>Local · Zero upload</span>
+            <span class="local-pill"><i></i><span data-i18n="tool.localBadge">Local · Zero upload</span></span>
             <button type="button" class="fav-btn" data-fav-btn={tool.slug} aria-pressed="false">
               <span data-fav-star>☆</span> <span data-fav-label>Pin tool</span>
             </button>

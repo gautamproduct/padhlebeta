@@ -1,0 +1,172 @@
+---
+/**
+ * Jellykit-style compact Language Picker (`EN ▾`) in the top bar + instant
+ * client-side DOM translation for English, Hindi, Tamil, Kannada, Telugu,
+ * Odia, Assamese, Bengali, and Marathi.
+ */
+import { LANGUAGES, I18N_DICT } from '~/data/i18n';
+---
+
+<div class="lang-pick" data-lang-pick>
+  <button
+    type="button"
+    class="lang-pick__btn"
+    data-lang-btn
+    aria-haspopup="listbox"
+    aria-expanded="false"
+    aria-label="Choose interface language"
+  >
+    <span data-lang-current>EN</span>
+    <svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true">
+      <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+    </svg>
+  </button>
+
+  <ul class="lang-pick__menu" data-lang-menu role="listbox" hidden>
+    {LANGUAGES.map((l) => (
+      <li>
+        <button type="button" class="lang-pick__opt" data-lang-choice={l.code} role="option" aria-selected={l.code === 'en' ? 'true' : 'false'}>
+          <span class="lang-pick__code">{l.short}</span>
+          <span class="lang-pick__native">{l.nativeName}</span>
+          <span class="lang-pick__en">{l.englishName}</span>
+        </button>
+      </li>
+    ))}
+  </ul>
+</div>
+
+<script id="pb-i18n-dict" type="application/json" set:html={JSON.stringify(I18N_DICT)} />
+
+<script>
+  const STORAGE_KEY = 'pb-lang';
+  const dictRaw = document.getElementById('pb-i18n-dict')?.textContent || '{}';
+  const dict: Record<string, Record<string, string>> = JSON.parse(dictRaw);
+
+  const wrap = document.querySelector<HTMLElement>('[data-lang-pick]');
+  const btn = wrap?.querySelector<HTMLButtonElement>('[data-lang-btn]');
+  const menu = wrap?.querySelector<HTMLUListElement>('[data-lang-menu]');
+  const curEl = wrap?.querySelector<HTMLElement>('[data-lang-current]');
+
+  function applyLang(code: string) {
+    const lang = dict[code] ? code : 'en';
+    const table = dict[lang];
+    document.documentElement.setAttribute('data-pb-lang', lang);
+    document.documentElement.lang = lang === 'en' ? 'en-IN' : `${lang}-IN`;
+    if (curEl) curEl.textContent = lang.toUpperCase();
+
+    document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
+      const key = el.dataset.i18n;
+      if (key && table[key]) el.textContent = table[key];
+    });
+    document.querySelectorAll<HTMLInputElement>('[data-i18n-placeholder]').forEach((el) => {
+      const key = el.dataset.i18nPlaceholder;
+      if (key && table[key]) el.placeholder = table[key];
+    });
+    wrap?.querySelectorAll<HTMLButtonElement>('[data-lang-choice]').forEach((opt) => {
+      const active = opt.dataset.langChoice === lang;
+      opt.classList.toggle('is-active', active);
+      opt.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    try {
+      localStorage.setItem(STORAGE_KEY, lang);
+    } catch {}
+  }
+
+  function toggleMenu(open?: boolean) {
+    if (!menu || !btn) return;
+    const next = open ?? menu.hidden;
+    menu.hidden = !next;
+    btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+  }
+
+  btn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleMenu();
+  });
+
+  wrap?.querySelectorAll<HTMLButtonElement>('[data-lang-choice]').forEach((opt) =>
+    opt.addEventListener('click', () => {
+      applyLang(opt.dataset.langChoice || 'en');
+      toggleMenu(false);
+    }),
+  );
+
+  document.addEventListener('click', (e) => {
+    if (wrap && !wrap.contains(e.target as Node)) toggleMenu(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') toggleMenu(false);
+  });
+
+  // Restore ?lang= or saved language preference on page load
+  const urlLang = new URLSearchParams(window.location.search).get('lang')?.toLowerCase();
+  let saved = 'en';
+  try {
+    saved = localStorage.getItem(STORAGE_KEY) || 'en';
+  } catch {}
+  const initial = urlLang && dict[urlLang] ? urlLang : saved;
+  if (initial !== 'en') applyLang(initial);
+</script>
+
+<style>
+  .lang-pick { position: relative; }
+  .lang-pick__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 34px;
+    padding: 0 0.6rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    color: var(--fg);
+    font-family: var(--font-ui);
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .lang-pick__btn:hover { border-color: var(--accent); }
+  .lang-pick__menu[hidden] { display: none; }
+  .lang-pick__menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    width: 220px;
+    list-style: none;
+    margin: 0;
+    padding: 0.35rem;
+    border-radius: 12px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lg);
+    z-index: 240;
+    display: grid;
+    gap: 2px;
+  }
+  .lang-pick__opt {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 8px;
+    text-align: left;
+    font-family: var(--font-ui);
+    font-size: 0.82rem;
+    color: var(--fg);
+    cursor: pointer;
+  }
+  .lang-pick__opt:hover, .lang-pick__opt.is-active {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .lang-pick__code {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    width: 24px;
+    color: var(--fg-subtle);
+  }
+  .lang-pick__native { font-weight: 700; flex: 1; }
+  .lang-pick__en { font-size: 0.75rem; color: var(--fg-subtle); }
+</style>

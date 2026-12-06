@@ -95,15 +95,15 @@ const webAppJsonLd = {
     <div class="container hero__inner">
       <p class="pill">
         <span class="pill__dot" aria-hidden="true"></span>
-        100% free · Browser-local · Works offline · Zero uploads
+        <span data-i18n="hero.pill">100% free · Browser-local · Works offline · Zero uploads</span>
       </p>
 
       <h1 class="hero__title">
-        Everything for Indian competitive exams.
-        <span class="hero__accent">Right in your <span class="scribble">browser.<svg viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true"><path d="M3 11 C 40 3, 80 3, 110 8 S 170 14, 197 5" /></svg></span></span>
+        <span data-i18n="hero.title1">Everything for Indian competitive exams.</span>
+        <span class="hero__accent" data-i18n="hero.title2">Right in your browser.</span>
       </h1>
 
-      <p class="hero__sub">
+      <p class="hero__sub" data-i18n="hero.sub">
         India’s #1 single destination for every competitive exam need — convert dark coaching PDFs to white, resize UPSC/SSC/NEET photos &amp; signatures, compress PDFs to exact KB, predict ranks, and access NCERTs in seconds.
       </p>
 
@@ -112,7 +112,7 @@ const webAppJsonLd = {
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
         </svg>
-        <span>Search {tools.length}+ tools, UPSC/SSC/NEET specs, PW notes, NCERTs…</span>
+        <span data-i18n="hero.search">Search {tools.length}+ tools, UPSC/SSC/NEET specs, PW notes, NCERTs…</span>
         <kbd>⌘K</kbd>
       </button>
 
@@ -123,12 +123,12 @@ const webAppJsonLd = {
 
       {/* Flagship Differentiator Spotlight: Dark PDF / PPT → White */}
       <a href={url('/tools/dark-to-light/')} class="hero-spotlight">
-        <span class="hero-spotlight__badge">★ Flagship Differentiator · Save 60% Ink</span>
+        <span class="hero-spotlight__badge" data-i18n="spot.badge">★ Flagship Differentiator · Save 60% Ink</span>
         <span class="hero-spotlight__copy">
-          <strong>Dark Coaching PDF &amp; PPT → White Print-Ready A4</strong>
-          <span>PW, Unacademy, ALLEN, Aakash &amp; college PPT slides auto-inverted, logo-cleaned, and fitted 1–64 per A4 sheet.</span>
+          <strong data-i18n="spot.title">Dark Coaching PDF &amp; PPT → White Print-Ready A4</strong>
+          <span data-i18n="spot.desc">PW, Unacademy, ALLEN, Aakash &amp; college PPT slides auto-inverted, logo-cleaned, and fitted 1–64 per A4 sheet.</span>
         </span>
-        <span class="btn btn--primary hero-spotlight__cta">Open Dark → White Studio →</span>
+        <span class="btn btn--primary hero-spotlight__cta" data-i18n="spot.cta">Open Dark → White Studio →</span>
       </a>
 
       {/* Quick Action Pills */}
@@ -162,10 +162,10 @@ const webAppJsonLd = {
     <div class="container">
       <div class="sec-head">
         <div>
-          <span class="eyebrow">Exact Exam Form Presets</span>
-          <h2>Stop portal rejections for photo, signature &amp; PDF size</h2>
+          <span class="eyebrow" data-i18n="sec.examsEyebrow">Exact Exam Form Presets</span>
+          <h2 data-i18n="sec.examsTitle">Stop portal rejections for photo, signature &amp; PDF size</h2>
         </div>
-        <a href={url('/exam-tools/')} class="btn btn--ghost">All exam specs →</a>
+        <a href={url('/exam-tools/')} class="btn btn--ghost" data-i18n="sec.examsBtn">All exam specs →</a>
       </div>
       <ul class="exam-strip" role="list">
         {examProfiles.map((e) => (
@@ -185,8 +185,8 @@ const webAppJsonLd = {
     <div class="container">
       <header class="center-head">
         <span class="eyebrow">{tools.length} free browser tools</span>
-        <h2>One toolbox for every exam &amp; study task</h2>
-        <p>Notes printing, exam form resizing, exact-KB PDF compression, rank predictors, and board calculators — all instant, zero upload.</p>
+        <h2 data-i18n="sec.toolsTitle">One toolbox for every exam &amp; study task</h2>
+        <p data-i18n="sec.toolsSub">Notes printing, exam form resizing, exact-KB PDF compression, rank predictors, and board calculators — all instant, zero upload.</p>
       </header>
 
       <div class="home-cats" role="tablist" aria-label="Filter tools by category">
@@ -209,8 +209,8 @@ const webAppJsonLd = {
   <section class="section compare-section section--soft">
     <div class="container">
       <header class="center-head">
-        <span class="eyebrow">Flagship PDF Converter</span>
-        <h2>Same coaching notes. A fraction of the ink.</h2>
+        <span class="eyebrow" data-i18n="sec.baEyebrow">Flagship PDF Converter</span>
+        <h2 data-i18n="sec.baTitle">Same coaching notes. A fraction of the ink.</h2>
         <p>Drag the slider. Auto mode flips black board slides to pure white A4 while leaving white pages untouched.</p>
       </header>
       <BeforeAfter />
@@ -225,8 +225,8 @@ const webAppJsonLd = {
   <section class="section section--soft">
     <div class="container">
       <header class="center-head">
-        <span class="eyebrow">How Padhle Beta works</span>
-        <h2>Three steps. No login. Zero uploads.</h2>
+        <span class="eyebrow" data-i18n="sec.howEyebrow">How Padhle Beta works</span>
+        <h2 data-i18n="sec.howTitle">Three steps. No login. Zero uploads.</h2>
       </header>
       <ol class="steps3" role="list">
         <li>

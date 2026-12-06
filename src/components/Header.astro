@@ -1,6 +1,7 @@
 ---
 import { site } from '~/data/site';
 import ThemeToggle from './ThemeToggle.astro';
+import LanguagePicker from './LanguagePicker.astro';
 
 export interface Props {
   nav?: readonly { label: string; href: string }[];
@@ -21,7 +22,7 @@ export interface Props {
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <path d="M4 6h16M4 12h16M4 18h16" />
         </svg>
-        <span class="hamburger-btn__label">Menu</span>
+        <span class="hamburger-btn__label" data-i18n="nav.menu">Menu</span>
       </button>
 
       <a href={site.basePath + '/'} class="brand brand--mobile">
@@ -33,7 +34,7 @@ export interface Props {
         <span class="brand__word">padhlebeta</span>
       </a>
 
-      <span class="hdr-crumb">India's #1 Competitive Exam Hub</span>
+      <span class="hdr-crumb" data-i18n="hdr.tagline">India's #1 Competitive Exam Hub</span>
     </div>
 
     <div class="site-header__actions">
@@ -41,12 +42,13 @@ export interface Props {
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
         </svg>
-        <span class="hdr-search__label">Search tools &amp; exams…</span>
+        <span class="hdr-search__label" data-i18n="nav.search">Search tools &amp; exams…</span>
         <kbd class="hdr-search__kbd">⌘K</kbd>
       </button>
-      <span class="local-pill hdr-local" title="All files run locally in your browser"><i></i>Local</span>
+      <LanguagePicker />
+      <span class="local-pill hdr-local" title="All files run locally in your browser"><i></i><span data-i18n="nav.local">Local</span></span>
       <ThemeToggle />
-      <a href={site.basePath + '/tools/dark-to-light/'} class="btn btn--primary site-header__cta">
+      <a href={site.basePath + '/tools/dark-to-light/'} class="btn btn--primary site-header__cta" data-i18n="hdr.cta">
         Dark → White
       </a>
     </div>
