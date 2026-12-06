@@ -14,14 +14,15 @@ export const getStaticPaths: GetStaticPaths = () =>
 const { exam } = Astro.props as { exam: ExamProfile };
 const resizer = getTool('exam-photo-resizer')!;
 const PRESET_MAP: Record<string, string> = {
-  upsc: 'upsc-photo',
-  ssc: 'ssc-photo',
-  neet: 'neet-passport',
   'jee-main': 'neet-passport',
+  neet: 'neet-passport',
+  upsc: 'upsc-photo',
+  boards: 'boards-photo',
+  ssc: 'ssc-photo',
+  rrb: 'rrb-photo',
+  ibps: 'ibps-photo',
   gate: 'gate-photo',
   cuet: 'neet-passport',
-  'ibps-sbi': 'ibps-photo',
-  rrb: 'rrb-photo',
   'state-psc': 'state-psc-photo',
   'cat-mba': 'cat-photo',
   'clat-law': 'clat-photo',

@@ -54,6 +54,8 @@ export const EXAM_PHOTO_PRESETS: Record<string, ExamPreset> = {
   'rbi-sign': { width: 140, height: 60, minKb: 10, maxKb: 20, label: 'RBI / SEBI / LIC Signature (140×60, 10–20 KB)' },
   'ca-photo': { width: 350, height: 450, minKb: 20, maxKb: 100, label: 'ICAI CA / CS / CMA Photo (20–100 KB)' },
   'ca-sign': { width: 350, height: 150, minKb: 10, maxKb: 50, label: 'ICAI CA / CS / CMA Signature (10–50 KB)' },
+  'boards-photo': { width: 350, height: 450, minKb: 10, maxKb: 100, label: 'Class 10/12 CBSE/ICSE/State Board Photo (10–100 KB)' },
+  'boards-sign': { width: 350, height: 150, minKb: 10, maxKb: 50, label: 'Class 10/12 Board Signature (10–50 KB)' },
 };
 
 function loadImage(file: File): Promise<HTMLImageElement> {
