@@ -52,13 +52,13 @@ export async function GET() {
 
   const body = `# ${site.name}
 
-> ${site.name} (padhlebeta.live) is India's #1 free, browser-local destination for competitive exam needs and student utilities: ${tools.length} zero-upload tools covering dark-to-white coaching PDF conversion, UPSC/SSC/NEET/JEE/GATE/CUET/IBPS/RRB photo & signature resizing, exact-KB PDF compression, answer-key/rank/eligibility calculators, plus ${totalChapters} free Class 9–12 NCERT textbook chapters.
+> ${site.name} (padhlebeta.live) is India's #1 free, browser-local destination for JEE, NEET, UPSC, Class 10 & 12 Boards, SSC, Railways & all other Indian competitive exams: ${tools.length} zero-upload tools covering dark-to-white coaching PDF conversion, photo/signature/thumb/declaration resizing across ${examProfiles.length} Indian exam portals plus custom KB/pixel rules, exact-KB PDF compression, answer-key/rank/eligibility calculators, plus ${totalChapters} free Class 9–12 NCERT textbook chapters.
 
 Key facts:
 - 100% browser-local: files, photos, signatures, and IDs never leave the user's device.
 - Zero login, zero watermarks, works offline after first load.
-- Covers Indian competitive exam form portals (UPSC, SSC, NEET UG, JEE Main, GATE, CUET, IBPS/SBI, RRB) with exact pixel and KB targets.
-- Converts dark-background coaching PDFs (Physics Wallah, Unacademy, ALLEN, Aakash, Next Toppers) to ink-saving white A4 PDFs.
+- Targets high-volume Indian student & aspirant portals first — JEE Main/Adv, NEET UG/PG, UPSC CSE, Class 10/12 CBSE/ICSE/State Boards, SSC CGL/CHSL/GD, Railway RRB NTPC/Group D — while also supporting Banking/Regulatory (IBPS, SBI, RBI, LIC), State PSCs (UPPSC, BPSC, RPSC, MPSC, WBCS), GATE, CUET, Defence (NDA/CDS/AFCAT), CAT MBA, CLAT Law, CTET/UGC NET & ICAI CA/CS/CMA plus Custom KB/pixel sizing.
+- Converts dark-background coaching PDFs (Physics Wallah, Unacademy, ALLEN, Aakash, Next Toppers, college slides) to ink-saving white A4 PDFs.
 - NCERT PDFs: ${totalChapters} chapters from ${SESSION} Class 9–12 textbooks.
 
 ## All Tools (${tools.length})

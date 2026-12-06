@@ -36,6 +36,16 @@ const catIcon: Record<ToolCategory, string> = {
   convert: 'M7 16V4m0 0L3 8m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4',
   optimize: 'M4 8h4V4M20 8h-4V4M4 16h4v4M20 16h-4v4',
 };
+
+const catBadge: Record<ToolCategory, { light: string; dark: string }> = {
+  'exam-forms': { light: '#f3b1a8', dark: '#d08f86' },
+  print: { light: '#f6dc84', dark: '#d9c06a' },
+  images: { light: '#a9b5ef', dark: '#7f8fd0' },
+  calculators: { light: '#d2c9f0', dark: '#a99fcb' },
+  organize: { light: '#a8dde3', dark: '#83b9bf' },
+  convert: { light: '#f2c0d6', dark: '#c99ab0' },
+  optimize: { light: '#aee3c6', dark: '#86bfa1' },
+};
 ---
 
 <div class="sb-backdrop" data-sb-backdrop hidden></div>
@@ -44,9 +54,9 @@ const catIcon: Record<ToolCategory, string> = {
   <div class="sb__top">
     <a href={site.basePath + '/'} class="sb__brand">
       <svg viewBox="0 0 36 36" width="28" height="28" aria-hidden="true" fill="none">
-        <rect x="0" y="0" width="36" height="36" rx="10" fill="#0F172A" />
-        <path d="M11 9 L11 27 L14 27 L14 20 L19 20 Q24 20 24 14.5 Q24 9 19 9 Z M14 12 L19 12 Q21 12 21 14.5 Q21 17 19 17 L14 17 Z" fill="#FAF7F2" />
-        <circle cx="27" cy="11" r="2.5" fill="#FF6B1A" />
+        <rect x="0" y="0" width="36" height="36" rx="8" fill="var(--fg)" />
+        <path d="M11 9 L11 27 L14 27 L14 20 L19 20 Q24 20 24 14.5 Q24 9 19 9 Z M14 12 L19 12 Q21 12 21 14.5 Q21 17 19 17 L14 17 Z" fill="var(--bg)" />
+        <circle cx="27" cy="11" r="2.75" fill="var(--yellow)" />
       </svg>
       <span class="sb__text">padhlebeta</span>
     </a>
@@ -58,7 +68,7 @@ const catIcon: Record<ToolCategory, string> = {
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
       </svg>
-      <span class="sb__text">Search tools…</span>
+      <span class="sb__text" data-i18n="nav.searchShort">Search tools…</span>
       <kbd class="sb__text">⌘K</kbd>
     </button>
   </div>
@@ -68,33 +78,33 @@ const catIcon: Record<ToolCategory, string> = {
       <li>
         <a href={url('/')} class:list={['sb__link', { 'is-active': here === '/' || here === '/index.html' }]}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5Z"/></svg>
-          <span class="sb__text">Home</span>
+          <span class="sb__text" data-i18n="nav.home">Home</span>
         </a>
       </li>
       <li>
         <a href={url('/tools/dark-to-light/')} class:list={['sb__link sb__link--star', { 'is-active': here.startsWith('/tools/dark-to-light') }]}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none"/></svg>
-          <span class="sb__text">Dark PDF / PPT → White</span>
+          <span class="sb__text" data-i18n="nav.darkToWhite">Dark PDF / PPT → White</span>
           <span class="sb__count sb__count--hot sb__text">★ #1</span>
         </a>
       </li>
       <li>
         <a href={url('/tools/')} class:list={['sb__link', { 'is-active': here === '/tools/' || here === '/tools' }]}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-          <span class="sb__text">All Tools</span>
+          <span class="sb__text" data-i18n="nav.allTools">All Tools</span>
           <span class="sb__count sb__text">{tools.length}</span>
         </a>
       </li>
       <li>
         <a href={url('/exam-tools/')} class:list={['sb__link', { 'is-active': here.startsWith('/exam-tools') }]}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 3 7l9 5 9-5-9-5ZM3 12l9 5 9-5M3 17l9 5 9-5"/></svg>
-          <span class="sb__text">Exam Portals</span>
+          <span class="sb__text" data-i18n="nav.examPortals">Exam Portals</span>
           <span class="sb__count sb__text">{examProfiles.length}</span>
         </a>
       </li>
     </ul>
 
-    <div class="sb__section-label sb__text">Tool Categories</div>
+    <div class="sb__section-label sb__text" data-i18n="nav.toolCategories">Tool Categories</div>
     <ul class="sb__list" role="list">
       {cats.map((c) => {
         const catHref = url(`/category/${c.key}/`);
@@ -102,10 +112,12 @@ const catIcon: Record<ToolCategory, string> = {
         return (
           <li>
             <a href={catHref} class:list={['sb__link', { 'is-active': isCatActive }]} title={c.fullLabel}>
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                <path d={catIcon[c.key]} />
-              </svg>
-              <span class="sb__text">{c.label}</span>
+              <span class="sb__cat-badge" style={`--cat:${catBadge[c.key].light};--cat-dark:${catBadge[c.key].dark}`} aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d={catIcon[c.key]} />
+                </svg>
+              </span>
+              <span class="sb__text" data-i18n={`cat.${c.key}`}>{c.label}</span>
               <span class="sb__count sb__text">{c.count}</span>
             </a>
           </li>
@@ -113,31 +125,31 @@ const catIcon: Record<ToolCategory, string> = {
       })}
     </ul>
 
-    <div class="sb__section-label sb__text">Study &amp; Guides</div>
+    <div class="sb__section-label sb__text" data-i18n="nav.studyGuides">Study &amp; Guides</div>
     <ul class="sb__list" role="list">
       <li>
         <a href={url('/ncert-pdf/')} class:list={['sb__link', { 'is-active': here.startsWith('/ncert-pdf') }]}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-          <span class="sb__text">NCERT PDFs</span>
+          <span class="sb__text" data-i18n="nav.ncert">NCERT PDFs</span>
           <span class="sb__count sb__text">{totalChapters}</span>
         </a>
       </li>
       <li>
         <a href={url('/print/')} class:list={['sb__link', { 'is-active': here.startsWith('/print') }]}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg>
-          <span class="sb__text">Print Guides</span>
+          <span class="sb__text" data-i18n="nav.printGuides">Print Guides</span>
         </a>
       </li>
       <li>
         <a href={url('/focus-timer/')} class:list={['sb__link', { 'is-active': here.startsWith('/focus-timer') }]}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>
-          <span class="sb__text">Focus Timer</span>
+          <span class="sb__text" data-i18n="nav.focusTimer">Focus Timer</span>
         </a>
       </li>
       <li>
         <a href={url('/blog/')} class:list={['sb__link', { 'is-active': here.startsWith('/blog') }]}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"/></svg>
-          <span class="sb__text">Blog</span>
+          <span class="sb__text" data-i18n="nav.blog">Blog</span>
         </a>
       </li>
     </ul>
@@ -145,9 +157,9 @@ const catIcon: Record<ToolCategory, string> = {
 
   <div class="sb__foot">
     <div class="sb__foot-links sb__text">
-      <a href={url('/about/')}>About</a>
-      <a href={url('/privacy/')}>Privacy</a>
-      <a href={url('/contact/')}>Contact</a>
+      <a href={url('/about/')} data-i18n="nav.about">About</a>
+      <a href={url('/privacy/')} data-i18n="nav.privacy">Privacy</a>
+      <a href={url('/contact/')} data-i18n="nav.contact">Contact</a>
     </div>
   </div>
 </aside>
@@ -202,12 +214,12 @@ const catIcon: Record<ToolCategory, string> = {
     position: sticky;
     top: 0;
     height: 100vh;
-    width: 256px;
-    background: var(--bg-elev);
+    width: 248px;
+    background: var(--bg-sidebar);
     border-right: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    z-index: 220;
+    z-index: 40;
     overflow: hidden;
     flex: none;
   }
@@ -216,7 +228,7 @@ const catIcon: Record<ToolCategory, string> = {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 58px;
+    height: 56px;
     padding: 0 0.9rem;
     border-bottom: 1px solid var(--border);
     flex: none;
@@ -249,14 +261,16 @@ const catIcon: Record<ToolCategory, string> = {
   .sb__search-wrap { padding: 0.75rem 0.75rem 0.35rem; flex: none; }
   .sb__search {
     width: 100%;
+    height: 38px;
     display: flex;
     align-items: center;
     gap: 0.55rem;
-    padding: 0.5rem 0.7rem;
-    border-radius: 10px;
+    padding: 0 0.65rem;
+    border-radius: 6px;
     border: 1px solid var(--border);
-    background: var(--bg-soft);
+    background: var(--bg-field);
     color: var(--fg-muted);
+    box-shadow: var(--shadow-xs);
     font-family: var(--font-ui);
     font-size: 0.8125rem;
     font-weight: 600;
@@ -302,50 +316,77 @@ const catIcon: Record<ToolCategory, string> = {
   .sb__link {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
+    gap: 0.6rem;
     min-width: 0;
-    padding: 0.48rem 0.6rem;
-    border-radius: 9px;
+    padding: 0.44rem 0.6rem;
+    border-radius: 7px;
+    border: 1px solid transparent;
     font-family: var(--font-ui);
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     font-weight: 600;
     color: var(--fg-muted);
     white-space: nowrap;
-    transition: background 120ms ease, color 120ms ease;
+    transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
   }
   .sb__link svg { flex: none; opacity: 0.85; }
   .sb__link:hover {
     text-decoration: none;
-    background: var(--bg-soft);
+    background: var(--bg-elev);
+    border-color: var(--border);
     color: var(--fg);
   }
   .sb__link.is-active {
-    background: color-mix(in srgb, var(--accent) 13%, var(--bg-elev));
-    color: var(--accent);
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--bg);
     font-weight: 700;
+    box-shadow: var(--shadow-xs);
   }
-  .sb__link > span:first-of-type { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .sb__link.is-active svg { opacity: 1; }
+  .sb__link.is-active .sb__count {
+    background: color-mix(in srgb, var(--bg) 16%, transparent);
+    border-color: transparent;
+    color: var(--bg);
+  }
+  .sb__cat-badge {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 4px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--cat);
+    color: #111111;
+  }
+  :global(html[data-theme='dark']) .sb__cat-badge {
+    background: var(--cat-dark);
+    border-color: rgba(255, 255, 255, 0.25);
+  }
+  .sb__cat-badge svg { opacity: 1; }
+  .sb__link > .sb__text:not(.sb__count) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .sb__count {
-    font-size: 0.7rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
     font-weight: 700;
-    padding: 0.08rem 0.45rem;
+    padding: 0.08rem 0.42rem;
     border-radius: 999px;
-    background: var(--bg-soft);
+    background: var(--bg-elev);
     border: 1px solid var(--border);
     color: var(--fg-subtle);
     font-variant-numeric: tabular-nums;
   }
   .sb__count--hot {
-    background: color-mix(in srgb, var(--accent) 16%, var(--bg-elev));
-    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-    color: var(--accent);
+    background: var(--yellow);
+    border-color: var(--border-strong);
+    color: #111111;
   }
 
   .sb__foot {
     flex: none;
     padding: 0.7rem 0.9rem;
     border-top: 1px solid var(--border);
-    background: var(--bg-soft);
+    background: var(--bg-sidebar);
   }
   .sb__foot-links {
     display: flex;
@@ -365,6 +406,7 @@ const catIcon: Record<ToolCategory, string> = {
       top: 0;
       bottom: 0;
       width: min(290px, 86vw);
+      z-index: 220;
       transform: translateX(-100%);
       transition: transform 200ms var(--ease-out);
       box-shadow: var(--shadow-xl);

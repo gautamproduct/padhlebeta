@@ -724,14 +724,14 @@ export const tools: readonly Tool[] = [
     slug: 'exam-photo-resizer',
     name: 'Exam Photo & Signature Resizer',
     shortName: 'Exam Photo Resizer',
-    seoTitle: 'Exam Photo & Signature Resizer – UPSC, SSC, NEET, JEE, GATE',
+    seoTitle: 'Exam Photo & Signature Resizer – JEE, NEET, UPSC, Boards, SSC, Railways',
     metaDescription:
-      'Resize passport photo, signature & thumb impression to exact KB and pixel limits for UPSC, SSC, NEET, JEE, GATE, CUET, IBPS & RRB. Free, zero upload.',
+      'Resize passport photo, signature & thumb impression to exact KB and pixel limits for JEE, NEET, UPSC, Class 10/12 Boards, SSC, Railways (RRB), Banking, GATE, State PSC, CUET, CAT, CLAT & any Indian exam.',
     category: 'exam-forms',
     featured: true,
-    description: '1-click exact KB & pixel presets for UPSC, SSC, NEET, JEE, GATE, CUET, IBPS & RRB forms.',
+    description: 'Exact KB & pixel presets for JEE, NEET, UPSC, Boards, SSC, Railways, Banking & any Indian exam form.',
     longDescription:
-      'Stop fighting government exam portals that reject photos for being 2 KB too big or 5 KB too small. Pick your exam preset (UPSC, SSC, NEET, JEE, GATE, CUET, IBPS, RRB) or enter custom pixels & KB, optionally add a white Name + Date strip, and download a compliant JPG instantly.',
+      'Stop fighting exam portals that reject photos for being 2 KB too big or 5 KB too small. Pick big-exam presets (JEE, NEET, UPSC, Class 10/12 Boards, SSC, RRB Railways, IBPS/SBI, GATE, CUET, State PSC, NDA, CAT, CLAT, CTET, CA) or custom KB & pixel limits for any form.',
     accept: 'image',
     multiple: false,
     options: [
@@ -741,23 +741,39 @@ export const tools: readonly Tool[] = [
         label: 'Exam & document preset',
         default: 'upsc-photo',
         choices: [
+          { value: 'neet-passport', label: 'JEE / NEET / CUET Passport Photo (10–200 KB)' },
+          { value: 'neet-postcard', label: 'NEET 4×6 Postcard Photo (1200×1800 px · 10–200 KB)' },
+          { value: 'nta-sign', label: 'JEE / NEET / CUET Signature (4–30 KB)' },
+          { value: 'neet-thumb', label: 'NEET Thumb Impression (10–200 KB)' },
           { value: 'upsc-photo', label: 'UPSC Photo (550×550 px · 20–300 KB)' },
           { value: 'upsc-sign', label: 'UPSC Signature (550×350 px · 20–300 KB)' },
+          { value: 'boards-photo', label: 'Class 10/12 CBSE / ICSE / State Board Photo (10–100 KB)' },
+          { value: 'boards-sign', label: 'Class 10/12 Board Signature (10–50 KB)' },
           { value: 'ssc-photo', label: 'SSC Photo (3.5×4.5 cm · 20–50 KB)' },
           { value: 'ssc-sign', label: 'SSC Signature (4×2 cm · 10–20 KB)' },
-          { value: 'neet-passport', label: 'NEET / JEE / CUET Passport Photo (10–200 KB)' },
-          { value: 'neet-postcard', label: 'NEET 4×6 Postcard Photo (1200×1800 px · 10–200 KB)' },
-          { value: 'nta-sign', label: 'NEET / JEE / CUET Signature (4–30 KB)' },
-          { value: 'neet-thumb', label: 'NEET Thumb Impression (10–200 KB)' },
-          { value: 'gate-photo', label: 'GATE / JAM Photo (480×640 px · 5–200 KB)' },
-          { value: 'gate-sign', label: 'GATE / JAM Signature (560×160 px · 3–100 KB)' },
+          { value: 'rrb-photo', label: 'RRB Railways Photo (35×45 mm · 30–70 KB)' },
+          { value: 'rrb-sign', label: 'RRB Railways Signature (30–70 KB)' },
           { value: 'ibps-photo', label: 'IBPS / SBI Photo (200×230 px · 20–50 KB)' },
           { value: 'ibps-sign', label: 'IBPS / SBI Signature (140×60 px · 10–20 KB)' },
           { value: 'ibps-thumb', label: 'IBPS Left Thumb (240×240 px · 20–50 KB)' },
           { value: 'ibps-decl', label: 'IBPS Handwritten Declaration (800×400 px · 50–100 KB)' },
-          { value: 'rrb-photo', label: 'RRB Railways Photo (35×45 mm · 30–70 KB)' },
-          { value: 'rrb-sign', label: 'RRB Railways Signature (30–70 KB)' },
-          { value: 'custom', label: 'Custom width, height & KB' },
+          { value: 'state-psc-photo', label: 'State PSC Photo — UPPSC / BPSC / RPSC / MPSC (20–50 KB)' },
+          { value: 'state-psc-sign', label: 'State PSC Signature (10–30 KB)' },
+          { value: 'gate-photo', label: 'GATE / JAM Photo (480×640 px · 5–200 KB)' },
+          { value: 'gate-sign', label: 'GATE / JAM Signature (560×160 px · 3–100 KB)' },
+          { value: 'nda-photo', label: 'NDA / CDS / AFCAT Defence Photo (20–300 KB)' },
+          { value: 'nda-sign', label: 'NDA / CDS / AFCAT Signature (20–300 KB)' },
+          { value: 'cat-photo', label: 'CAT / XAT / SNAP MBA Photo (20–200 KB)' },
+          { value: 'cat-sign', label: 'CAT / MBA Signature (10–80 KB)' },
+          { value: 'clat-photo', label: 'CLAT / AILET Law Photo (20–100 KB)' },
+          { value: 'clat-sign', label: 'CLAT / AILET Signature (10–50 KB)' },
+          { value: 'rbi-photo', label: 'RBI / SEBI / LIC Photo (200×230 px · 20–50 KB)' },
+          { value: 'rbi-sign', label: 'RBI / SEBI / LIC Signature (140×60 px · 10–20 KB)' },
+          { value: 'ctet-photo', label: 'CTET / UGC NET Teaching Photo (10–100 KB)' },
+          { value: 'ctet-sign', label: 'CTET / UGC NET Signature (4–30 KB)' },
+          { value: 'ca-photo', label: 'ICAI CA / CS / CMA Photo (20–100 KB)' },
+          { value: 'ca-sign', label: 'ICAI CA / CS / CMA Signature (10–50 KB)' },
+          { value: 'custom', label: 'Custom width, height & KB (Any other exam)' },
         ],
       },
       {
@@ -1196,6 +1212,376 @@ export const tools: readonly Tool[] = [
       },
     ],
     keywords: ['word counter', 'character counter for iim form', 'upsc answer word counter'],
+  },
+  {
+    slug: 'merge-photo-signature',
+    name: 'Join Photo + Signature Into 1 Image',
+    shortName: 'Photo + Sign Join',
+    seoTitle: 'Join Photo and Signature Together Online – UPPSC / State PSC (Free)',
+    metaDescription:
+      'Combine passport photo and signature vertically into one clean JPG locked under 50 KB or 100 KB for UPPSC, State PSC, Police & scholarship portals.',
+    category: 'exam-forms',
+    featured: true,
+    description: 'Combine photo & signature vertically into one JPG under exact KB for State PSC, UPPSC & govt forms.',
+    longDescription:
+      'UPPSC and several State PSC, police, teaching, and scholarship portals ask for Photo + Signature joined inside one vertical JPG frame. Drop both images and export a combined, white-cleaned JPG inside exact KB.',
+    accept: 'image',
+    multiple: true,
+    options: [
+      { type: 'number', name: 'width', label: 'Combined width (px)', default: 350, min: 150, max: 1200 },
+      { type: 'number', name: 'photoHeight', label: 'Photo height (px)', default: 400, min: 150, max: 1200 },
+      { type: 'number', name: 'signHeight', label: 'Signature height (px)', default: 150, min: 60, max: 600 },
+      { type: 'number', name: 'minKb', label: 'Minimum KB', default: 15, min: 0, max: 500 },
+      { type: 'number', name: 'maxKb', label: 'Maximum KB', default: 50, min: 10, max: 1000 },
+      { type: 'checkbox', name: 'cleanWhite', label: 'Clean shadow off signature paper', default: true },
+    ],
+    benefits: [
+      'Stacks Photo on top + Signature below in one single JPG',
+      'Auto-cleans phone-photo grey shadow around your signature',
+      'Locks file size strictly inside min/max KB limits',
+    ],
+    steps: [
+      'Choose 2 images: Photo first, Signature second.',
+      'Adjust dimensions or KB limit (default 350×550 px, 15–50 KB fits UPPSC/State portals).',
+      'Click Run to download your combined JPG locally.',
+    ],
+    faq: [
+      {
+        q: 'Which image should I select first?',
+        a: 'Select your passport photo first and your signature image second so the photo appears cleanly above the signature.',
+      },
+    ],
+    keywords: ['join photo and signature', 'merge photo and signature uppsc', 'photo signature together jpg'],
+  },
+  {
+    slug: 'id-card-merge',
+    name: 'Aadhaar & ID Card Front + Back Merger',
+    shortName: 'ID Front + Back',
+    seoTitle: 'Merge Aadhaar / ID Card Front and Back on One Page or PDF (Free)',
+    metaDescription:
+      'Combine Aadhaar, PAN, Voter ID, or College ID front and back photos cleanly onto one A4 PDF or JPG locally inside your browser — zero uploads.',
+    category: 'exam-forms',
+    description: 'Put Front + Back of Aadhaar, Voter ID, or College ID onto one printable A4 PDF or JPG.',
+    longDescription:
+      'Need both sides of your Aadhaar card, PAN, Voter ID, or college ID on a single page for exam verification, hostel admission, or KYC? Drop both photos and export a crisp CR80-scaled A4 PDF or single JPG with zero privacy risk.',
+    accept: 'image',
+    multiple: true,
+    options: [
+      {
+        type: 'select',
+        name: 'outputFormat',
+        label: 'Output file format',
+        default: 'pdf',
+        choices: [
+          { value: 'pdf', label: 'Printable A4 PDF (Front + Back)' },
+          { value: 'jpg', label: 'Single combined JPG image' },
+        ],
+      },
+      {
+        type: 'select',
+        name: 'layout',
+        label: 'Arrangement',
+        default: 'vertical',
+        choices: [
+          { value: 'vertical', label: 'Front on top, Back below' },
+          { value: 'side-by-side', label: 'Side by side' },
+        ],
+      },
+      { type: 'number', name: 'maxKb', advanced: true, label: 'Max KB (if JPG)', default: 300, min: 50, max: 2000 },
+    ],
+    benefits: [
+      'True Aadhaar / CR80 card proportions on printable A4 PDF',
+      'Works offline — your Aadhaar and ID numbers never leave your device',
+      'Also outputs a single JPG for web portals accepting one ID image',
+    ],
+    steps: [
+      'Select Front side image first, then Back side image.',
+      'Choose A4 PDF or single JPG layout.',
+      'Click Run and download privately.',
+    ],
+    faq: [
+      {
+        q: 'Are my Aadhaar or ID photos uploaded to a server?',
+        a: 'Never. Both images are combined purely inside browser memory via HTML5 Canvas and pdf-lib.',
+      },
+    ],
+    keywords: ['aadhaar front back join', 'merge id card front and back pdf', 'combine two sides of aadhaar'],
+  },
+  {
+    slug: 'image-cropper',
+    name: 'Crop & Rotate Exam Photo or Document',
+    shortName: 'Crop & Rotate Image',
+    seoTitle: 'Crop & Rotate Exam Photos and Documents Online – Exact Aspect Ratio',
+    metaDescription:
+      'Crop passport photos (3.5×4.5 cm, 4×6 postcard, 1:1 square), trim crooked borders, and rotate phone scans 90°/180° cleanly in your browser.',
+    category: 'images',
+    description: 'Crop & rotate photos, signatures, and scans to 3.5:4.5, 4:6, 2:1, or 1:1 ratios.',
+    longDescription:
+      'Phone camera photos often have sideways orientation or extra table margins. Rotate cleanly by 90°, trim outer edges, and centre-crop to exact Indian exam or passport aspect ratios in one step.',
+    accept: 'image',
+    multiple: false,
+    options: [
+      {
+        type: 'select',
+        name: 'ratio',
+        label: 'Target aspect ratio',
+        default: '3.5:4.5',
+        choices: [
+          { value: '3.5:4.5', label: '3.5 : 4.5 (Passport / Exam Photo)' },
+          { value: '4:6', label: '4 : 6 (NEET Postcard)' },
+          { value: '1:1', label: '1 : 1 (UPSC Square / Thumb)' },
+          { value: '2:1', label: '2 : 1 (SSC / Exam Signature)' },
+          { value: '1.41:1', label: 'A4 Document Ratio' },
+          { value: 'free', label: 'Keep original ratio (only rotate/trim)' },
+        ],
+      },
+      {
+        type: 'select',
+        name: 'rotate',
+        label: 'Rotate image',
+        default: '0',
+        choices: [
+          { value: '0', label: '0° (No rotation)' },
+          { value: '90', label: '90° clockwise' },
+          { value: '180', label: '180° flip' },
+          { value: '270', label: '90° counter-clockwise' },
+        ],
+      },
+      { type: 'number', name: 'trimPct', advanced: true, label: 'Trim outer edges (%)', default: 0, min: 0, max: 30 },
+    ],
+    benefits: [
+      'Presets for 3.5:4.5 passport, 4:6 NEET postcard, 1:1 UPSC, and 2:1 signatures',
+      'Fixes sideways 90° phone photos at the same time',
+      'Zero quality loss or server upload',
+    ],
+    steps: ['Drop your photo or scanned image.', 'Pick target ratio and rotation.', 'Download cropped JPG cleanly.'],
+    faq: [
+      {
+        q: 'How should I crop a photo before using Exam Photo Resizer?',
+        a: 'Crop excess background using the 3.5:4.5 ratio (or 1:1 for UPSC) here first so your face fills 70–80% of the frame.',
+      },
+    ],
+    keywords: ['crop exam photo online', 'passport ratio cropper', 'rotate and crop signature jpg'],
+  },
+  {
+    slug: 'unlock-pdf',
+    name: 'Save Password PDF as Unlocked Printable PDF',
+    shortName: 'Unlock Own PDF',
+    seoTitle: 'Save Password-Protected Admit Card / e-Aadhaar PDF Unlocked Locally',
+    metaDescription:
+      'Enter your known password for an e-Aadhaar, exam admit card, scorecard, or bank PDF and save an unlocked copy locally in your browser without uploading.',
+    category: 'organize',
+    description: 'Save a printable copy of password-protected Admit Cards, Scorecards & e-Aadhaar (using your password).',
+    longDescription:
+      'Need to print a password-protected Admit Card, JEE/NEET Scorecard, DigiLocker PDF, or e-Aadhaar at a print shop without sharing your date-of-birth password? Enter your password right in your browser and export an unlocked PDF privately.',
+    accept: 'pdf',
+    multiple: false,
+    options: [
+      { type: 'text', name: 'password', label: 'Your PDF password', placeholder: 'e.g. DOB or e-Aadhaar password' },
+    ],
+    benefits: [
+      'Your sensitive PDF and password stay 100% inside your browser tab',
+      'Removes print/copy/merge friction once you supply the valid password',
+      'Lets you merge, compress, or print at Xerox shops without sharing DOB',
+    ],
+    steps: [
+      'Choose your password-protected PDF (e.g. Admit Card or e-Aadhaar).',
+      'Enter the valid PDF password.',
+      'Click Run to save an unlocked printable copy on your device.',
+    ],
+    faq: [
+      {
+        q: 'Why does this need my PDF password?',
+        a: 'Strong AES PDF encryption can only be opened cleanly using your valid password — doing it locally in your browser ensures neither the PDF nor your password ever reaches a server.',
+      },
+    ],
+    keywords: ['remove pdf password locally', 'unlock aadhaar pdf for printing', 'save admit card pdf without password'],
+  },
+  {
+    slug: 'watermark-pdf',
+    name: 'Add Name, Roll No or Watermark to PDF',
+    shortName: 'Watermark PDF',
+    seoTitle: 'Add Watermark, Name or Roll No Stamp to PDF Online (Free)',
+    metaDescription:
+      'Stamp diagonal text, student name, roll number, or batch watermark onto every page of your notes or assignment PDFs — fast, crisp, zero uploads.',
+    category: 'organize',
+    description: 'Stamp custom diagonal watermark, Name or Roll Number onto PDF pages locally.',
+    longDescription:
+      'Submitting scanned assignments, sharing handwritten topper notes, or stamping your Name & Roll Number across practical files? Add crisp vector watermarks or page headers across every page locally.',
+    accept: 'pdf',
+    multiple: false,
+    options: [
+      { type: 'text', name: 'watermarkText', label: 'Watermark text', default: 'Padhle Beta Study Copy', placeholder: 'e.g. Roll No 241089 · Confidential' },
+      {
+        type: 'select',
+        name: 'position',
+        label: 'Placement',
+        default: 'diagonal',
+        choices: [
+          { value: 'diagonal', label: 'Diagonal across centre' },
+          { value: 'header', label: 'Top header strip' },
+          { value: 'footer', label: 'Bottom footer strip' },
+        ],
+      },
+      { type: 'number', name: 'opacity', advanced: true, label: 'Opacity (0.08 to 0.65)', default: 0.2, min: 0.08, max: 0.65, step: 0.05 },
+    ],
+    benefits: [
+      'Crisp vector typography that won’t blur when zoomed or printed',
+      'Choose subtle diagonal watermark or clean top/bottom Name + Roll No stamp',
+      'Works instantly offline on large note PDFs',
+    ],
+    steps: ['Drop your PDF.', 'Type your Name, Roll No or watermark text.', 'Click Run to download stamped PDF.'],
+    faq: [
+      {
+        q: 'Does adding a watermark bloat my PDF file size?',
+        a: 'No — text stamps add only a few kilobytes because they embed crisp vector text rather than rasterizing pages.',
+      },
+    ],
+    keywords: ['add watermark to pdf free', 'stamp roll number on pdf', 'watermark notes pdf online'],
+  },
+  {
+    slug: 'pdf-to-text',
+    name: 'Extract Text (.txt) From PDF Notes & PYQs',
+    shortName: 'PDF → Text (.txt)',
+    seoTitle: 'PDF to Text Converter Online – Extract Syllabus & PYQ Text (Free)',
+    metaDescription:
+      'Extract clean copyable plain text (.txt) from lecture notes, syllabus PDFs, PYQs & NCERT chapters locally in your browser without server uploads.',
+    category: 'convert',
+    description: 'Extract clean selectable text (.txt) from lecture PDFs, syllabus & PYQs locally.',
+    longDescription:
+      'Need to pull text out of a huge syllabus PDF, coaching question bank, or e-book for revision summaries, Anki flashcards, or AI study prompts? Extract clean page-by-page plain text in seconds with zero server upload.',
+    accept: 'pdf',
+    multiple: false,
+    options: [
+      { type: 'checkbox', name: 'pageHeaders', label: 'Include page markers (--- Page 1 ---)', default: true },
+    ],
+    benefits: [
+      'Instant client-side text extraction using Mozilla PDF.js',
+      'Optional page markers help track NCERT/PYQ page numbers',
+      'Ideal for Anki cards, notes summaries, and syllabus checklists',
+    ],
+    steps: ['Drop a text-based PDF (syllabus, PYQ, NCERT, e-book).', 'Click Run.', 'Download clean .txt file immediately.'],
+    faq: [
+      {
+        q: 'Does it work on handwritten photo PDFs?',
+        a: 'It works best on digital/typed PDFs like NCERT chapters, PYQ papers, and syllabus notices containing selectable text.',
+      },
+    ],
+    keywords: ['pdf to text converter online', 'extract text from pdf locally', 'pdf to txt for study'],
+  },
+  {
+    slug: 'board-percentage-calculator',
+    name: 'Class 10 & 12 Percentage, Best-of-5 & 75% JEE Checker',
+    shortName: 'Board % & 75% Check',
+    seoTitle: 'Board Exam Percentage, Best-of-5 & JEE 75% Eligibility Calculator',
+    metaDescription:
+      'Calculate Class 10 & 12 overall %, ICSE Best-of-5 %, PCM & PCB aggregates, CBSE A1–E grades, and JEE Main/Advanced 75% board eligibility instantly.',
+    category: 'calculators',
+    featured: true,
+    description: 'Class 10/12 overall %, Best-of-5, PCM/PCB aggregate, grades & 75% JEE eligibility check.',
+    longDescription:
+      'Enter 5 or 6 subject marks from CBSE, ICSE, ISC, or any State Board marksheet to calculate overall percentage, Best-of-5 percentage, PCM/PCB aggregate %, division/grade, and whether you satisfy JEE Main 75% or NEET 50% PCB board rules.',
+    accept: 'none',
+    multiple: false,
+    options: [],
+    benefits: [
+      'Computes Overall %, Best-of-5 %, PCM % (JEE/BITS), and PCB % (NEET)',
+      'Instant CBSE A1–E grade and First Class / Distinction check',
+      'Zero signup or lead-form spam',
+    ],
+    steps: ['Pick Board / Stream mode.', 'Enter 5 or 6 subject marks.', 'See exact %, Best-of-5, PCM/PCB & JEE 75% check instantly.'],
+    faq: [
+      {
+        q: 'How is Best-of-5 calculated for Class 10 and 12?',
+        a: 'Our calculator sorts your entered subjects automatically by score and computes both full-subject average and the top-5 subject percentage.',
+      },
+    ],
+    keywords: ['cbse percentage calculator class 12', 'best of 5 calculator', 'jee 75 percent criteria calculator', 'pcb percentage calculator neet'],
+  },
+  {
+    slug: 'attendance-calculator',
+    name: '75% Attendance & Safe-Bunk Calculator',
+    shortName: '75% Attendance',
+    seoTitle: '75% Attendance & Safe-Bunk Calculator – College, MBBS & Class 12',
+    metaDescription:
+      'Check how many consecutive classes to attend to reach 75% attendance — or how many classes you can safely skip in B.Tech, MBBS, DU & CBSE Class 12.',
+    category: 'calculators',
+    description: 'Exact classes needed for 75% or safe skips available for College, MBBS & Boards.',
+    longDescription:
+      'Worried about 75% attendance shortages in B.Tech, MBBS, DU, CA coaching, or CBSE Class 11–12? Enter classes attended and total held to see the exact consecutive classes needed to reach 75% (or safe bunks remaining).',
+    accept: 'none',
+    multiple: false,
+    options: [],
+    benefits: [
+      'Supports 75%, 80%, 85%, and 65% target thresholds',
+      'Shows exact recovery streak required if currently below target',
+      'Instant safe-bunk headroom if already above 75%',
+    ],
+    steps: ['Enter classes attended & total classes held.', 'Select target percentage (default 75%).', 'See exact classes needed or safe bunks instantly.'],
+    faq: [
+      {
+        q: 'How does the 75% recovery count work?',
+        a: 'It solves (Attended + X) / (Held + X) ≥ 0.75 so you know the exact unbroken streak X needed from today.',
+      },
+    ],
+    keywords: ['75 percent attendance calculator', 'college attendance bunk calculator', 'cbse attendance calculator'],
+  },
+  {
+    slug: 'mcq-omr-sheet',
+    name: 'Digital OMR Practice Sheet & Answer Key Grader',
+    shortName: 'Digital OMR Sheet',
+    seoTitle: 'Online OMR Sheet for NEET, JEE, UPSC & SSC Practice + Auto Grader',
+    metaDescription:
+      'Practice PYQs and mock PDFs at home with an interactive clickable A/B/C/D OMR bubble sheet, stopwatch, auto-save & instant Answer Key grading.',
+    category: 'calculators',
+    featured: true,
+    description: 'Clickable A/B/C/D OMR sheet with timer, auto-save & Answer Key grader for NEET/JEE/UPSC/SSC.',
+    longDescription:
+      'Solving previous year paper PDFs or coaching tests at home without printing OMR sheets? Mark A/B/C/D bubbles live with a stopwatch, save answers automatically in your browser, and paste an Answer Key afterward for instant +4/-1 or +2/-0.66 scoring.',
+    accept: 'none',
+    multiple: false,
+    options: [],
+    benefits: [
+      'Presets for NEET (180 Qs), JEE (75 Qs), UPSC Prelims (100 Qs) & SSC (100 Qs)',
+      'Auto-saves bubbles to browser localStorage so refreshes never lose work',
+      'Paste answer keys ("ABCD..." or "1A 2C...") to compute Net Score & Accuracy',
+    ],
+    steps: ['Select your exam OMR template and start the timer.', 'Click A/B/C/D bubbles while solving your PYQ PDF.', 'Open "Check Score Against Answer Key" when done to auto-grade.'],
+    faq: [
+      {
+        q: 'Do my marked OMR bubbles disappear if I accidentally refresh?',
+        a: 'No — bubbles are saved automatically inside your browser’s localStorage until you click Clear Sheet.',
+      },
+    ],
+    keywords: ['online omr sheet for neet practice', 'digital omr sheet upsc', 'omr mock test checker'],
+  },
+  {
+    slug: 'exam-countdown-planner',
+    name: 'Exam Countdown & Syllabus Speed Planner',
+    shortName: 'Exam Countdown',
+    seoTitle: 'Exam Date Countdown & Daily Syllabus Target Calculator (JEE/NEET/UPSC)',
+    metaDescription:
+      'Track exact days left to JEE, NEET, UPSC, Boards, SSC, or GATE and calculate weekly chapter pace, daily PYQ targets & mock test cadence.',
+    category: 'calculators',
+    description: 'Live countdown + required chapters/week, daily Qs & mock test schedule until exam day.',
+    longDescription:
+      'Set your upcoming exam date, remaining chapters, and planned mock tests to get a realistic weekly chapter completion rate, built-in 20% revision buffer, and daily MCQ targets.',
+    accept: 'none',
+    multiple: false,
+    options: [],
+    benefits: [
+      'Includes automatic 20% pre-exam revision time buffer',
+      'Computes weekly chapters needed and mock-test interval',
+      'Works for JEE, NEET, UPSC, Class 10/12 Boards, SSC, Railways & any custom date',
+    ],
+    steps: ['Pick or type your exam date.', 'Enter remaining chapters and planned mocks.', 'Follow your daily PYQ and weekly chapter pace.'],
+    faq: [
+      {
+        q: 'Why does the planner reserve a 20% revision buffer?',
+        a: 'Finishing first-pass chapters slightly early gives dedicated weeks solely for full-length mocks and short-note revision.',
+      },
+    ],
+    keywords: ['jee neet upsc countdown calculator', 'syllabus study planner calculator', 'exam days left tracker'],
   },
 ] as const;
 

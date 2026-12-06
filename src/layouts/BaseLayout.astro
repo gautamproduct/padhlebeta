@@ -14,6 +14,7 @@ import { url, absUrl } from '~/lib/url';
 export interface Props {
   title: string;
   description?: string;
+  keywords?: string;
   ogImage?: string;
   jsonLd?: object | object[];
   canonical?: string;
@@ -25,9 +26,13 @@ export interface Props {
   lang?: string;
 }
 
+const DEFAULT_KEYWORDS =
+  'jee main, jee advanced, neet ug, neet pg, upsc cse, class 10 12 board exam, cbse icse state board, ssc cgl chsl gd mts, railway rrb ntpc group d, dark pdf to light pdf, coaching notes white background, exam photo resizer, signature cleaner, compress pdf to exact kb, ibps sbi rbi banking, gate, cuet, state psc uppsc bpsc rpsc mpsc wbcs, nda cds afcat, cat mba, clat, ctet ugc net, icai ca, rank predictor, answer key calculator, ncert pdf class 9 10 11 12';
+
 const {
   title,
   description = site.description,
+  keywords = DEFAULT_KEYWORDS,
   ogImage = site.ogImage,
   jsonLd,
   canonical,
@@ -75,10 +80,11 @@ const bingToken = import.meta.env.PUBLIC_BING_SITE_VERIFICATION;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
-    <meta name="theme-color" content="#0F172A" />
+    <meta name="theme-color" content="#f7f5f0" />
 
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    <meta name="keywords" content={keywords} />
     <link rel="canonical" href={canonicalUrl} />
     <meta name="robots" content={noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large,max-snippet:-1'} />
     <link rel="alternate" hreflang={lang} href={canonicalUrl} />
@@ -162,7 +168,7 @@ const bingToken = import.meta.env.PUBLIC_BING_SITE_VERIFICATION;
             e.target.classList.add('ar--in');
             io.unobserve(e.target);
           });
-        }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+        }, { rootMargin: '120px 0px 120px 0px', threshold: 0.01 });
         picked.forEach((el) => {
           const h = el as HTMLElement;
           // Stagger siblings (cards in a grid, list items) for a cascading feel.
@@ -171,6 +177,16 @@ const bingToken = import.meta.env.PUBLIC_BING_SITE_VERIFICATION;
           h.classList.add('ar');
           io.observe(h);
         });
+        // Reveal elements already above or in viewport when jumping fast down the page.
+        const flushVisible = () => {
+          document.querySelectorAll<HTMLElement>('.ar:not(.ar--in)').forEach((el) => {
+            if (el.getBoundingClientRect().top <= innerHeight * 1.1) {
+              el.classList.add('ar--in');
+              io.unobserve(el);
+            }
+          });
+        };
+        window.addEventListener('scroll', flushVisible, { passive: true });
       }
     </script>
   </body>

@@ -176,7 +176,7 @@ const sliders = [
         </div>
       </aside>
 
-      <main class="cs-stage">
+      <div class="cs-stage">
         <div class="cs-stage__bar">
           <div class="cs-seg cs-seg--sm" role="radiogroup" aria-label="Preview">
             <button type="button" data-cs-view="page">Page</button>
@@ -196,7 +196,7 @@ const sliders = [
           </div>
         </div>
         <ol class="cs-thumbs" role="list" data-cs-thumbs></ol>
-      </main>
+      </div>
     </div>
 
     <div class="cs-busy" data-cs-busy hidden>
@@ -255,7 +255,8 @@ const sliders = [
 
   /* ---------- Workspace ---------- */
   .cs-ws {
-    position: fixed; inset: 0; z-index: 200;
+    position: fixed; inset: 0; z-index: 260;
+    isolation: isolate;
     display: grid; grid-template-rows: auto 1fr;
     background: var(--bg);
     color: var(--fg);

@@ -15,14 +15,14 @@ import { url } from '~/lib/url';
         <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 18v-6M9 14l3-3 3 3"/>
       </svg>
     </div>
-    <p class="ud-box__title">Drop anything — Dark PDF/PPT notes, exam photo, signature, or certificate</p>
-    <p class="ud-box__sub">Turn black coaching PDFs/PPTs white, resize UPSC/SSC/NEET photos, or shrink certificate PDFs locally.</p>
+    <p class="ud-box__title" data-i18n="drop.title">Drop anything — Dark PDF/PPT notes, exam photo, signature, or certificate</p>
+    <p class="ud-box__sub" data-i18n="drop.sub">Turn black coaching PDFs/PPTs white, resize photos &amp; signatures for any exam portal, or shrink certificate PDFs locally.</p>
     <div class="ud-box__actions">
-      <label for="ud-file" class="btn btn--primary btn--lg">Choose file</label>
-      <button type="button" class="btn btn--ghost" data-ud-paste>Paste ⌘V</button>
-      <button type="button" class="ud-box__sample" data-ud-sample>Try dark notes sample →</button>
+      <label for="ud-file" class="btn btn--lg ud-cta" data-i18n="drop.choose">Choose file</label>
+      <button type="button" class="btn ud-paste" data-ud-paste data-i18n="drop.paste">Paste ⌘V</button>
+      <button type="button" class="ud-box__sample" data-ud-sample data-i18n="drop.sample">Try dark notes sample →</button>
     </div>
-    <p class="ud-box__note">🔒 Read by this browser tab only · Nothing leaves your device</p>
+    <p class="ud-box__note" data-i18n="drop.note">🔒 Read by this browser tab only · Nothing leaves your device</p>
   </div>
 
   <div class="ud-route" data-ud-route hidden>
@@ -66,15 +66,21 @@ import { url } from '~/lib/url';
       { slug: 'dark-to-light', title: 'Dark Notes → White PDF (Print-Ready)', hint: 'Invert black coaching slides & fit A4', primary: true },
       { slug: 'compress-pdf-kb', title: 'Compress PDF to Exact KB', hint: 'Shrink under 50 / 100 / 200 / 300 KB for portals' },
       { slug: 'pdf-to-jpg', title: 'Convert PDF → JPG / PNG', hint: 'Export pages as crisp images' },
+      { slug: 'pdf-to-text', title: 'Extract Text (.txt) From PDF', hint: 'Copy syllabus, PYQs & notes locally' },
+      { slug: 'unlock-pdf', title: 'Unlock Password PDF Locally', hint: 'Save Admit Card / e-Aadhaar unlocked with password' },
+      { slug: 'watermark-pdf', title: 'Watermark / Stamp Name & Roll No', hint: 'Stamp notes & assignment PDFs' },
       { slug: 'pages-per-sheet', title: 'Pages per Sheet (2, 4, 6 on A4)', hint: 'Save paper when printing notes' },
       { slug: 'merge', title: 'Merge / Combine PDFs', hint: 'Join chapter PDFs in order' },
       { slug: 'split-pdf', title: 'Split or Extract Pages', hint: 'Separate chapters or formula sheets' },
     ];
 
     const IMAGE_ACTIONS = [
-      { slug: 'exam-photo-resizer', title: 'Exam Photo & Signature Resizer', hint: 'UPSC, SSC, NEET, JEE, GATE, IBPS exact KB & px', primary: true },
+      { slug: 'exam-photo-resizer', title: 'Exam Photo & Signature Resizer', hint: 'JEE, NEET, UPSC, Boards, SSC, Railways & any exam', primary: true },
+      { slug: 'merge-photo-signature', title: 'Join Photo + Signature (1 JPG)', hint: 'Stack vertically under exact KB (UPPSC / State exams)' },
+      { slug: 'id-card-merge', title: 'Aadhaar / ID Front + Back A4', hint: 'Combine 2 sides into one printable A4 PDF or JPG' },
       { slug: 'signature-cleaner', title: 'Clean Signature / Thumb Background', hint: 'Turn grey phone paper pure white (10–20 KB)' },
-      { slug: 'photo-name-date', title: 'Add Name & Date on Photo', hint: 'SSC / NEET / UPSC white DOP strip' },
+      { slug: 'image-cropper', title: 'Crop & Rotate Photo / Scan', hint: '3.5:4.5, 4:6, 1:1 or 2:1 exam ratios' },
+      { slug: 'photo-name-date', title: 'Add Name & Date on Photo', hint: 'White DOP strip on passport photo' },
       { slug: 'image-compressor', title: 'Compress Image to Exact KB', hint: 'Shrink under 20, 50 or 100 KB' },
       { slug: 'passport-photo-sheet', title: 'Passport Photo A4 Print Sheet', hint: 'Tile 8 or 16 copies for ₹5 Xerox print' },
       { slug: 'image-to-pdf', title: 'Convert Image(s) → PDF', hint: 'Combine note photos into A4 PDF' },
@@ -190,22 +196,54 @@ import { url } from '~/lib/url';
 <style>
   .ud-box[hidden], .ud-route[hidden] { display: none; }
   .ud-box {
-    border: 2.5px dashed color-mix(in srgb, var(--accent) 45%, var(--border-strong));
-    background: color-mix(in srgb, var(--accent) 5%, var(--bg-elev));
-    border-radius: 20px;
+    border: 1.5px dashed var(--border-strong);
+    background: color-mix(in srgb, var(--yellow) 16%, var(--bg-elev));
+    border-radius: 14px;
     padding: clamp(1.75rem, 4vw, 2.75rem) var(--space-5);
     text-align: center;
     cursor: pointer;
-    transition: background 150ms ease, transform 150ms ease;
+    box-shadow: var(--shadow);
+    transition: background 150ms ease, transform 150ms ease, border-color 150ms ease;
   }
   .ud-box:hover, .ud-box.is-over {
-    background: color-mix(in srgb, var(--accent) 10%, var(--bg-elev));
+    background: color-mix(in srgb, var(--yellow) 24%, var(--bg-elev));
+    border-color: var(--fg);
     transform: translateY(-1px);
   }
-  .ud-box__icon { color: var(--accent); margin-bottom: var(--space-3); }
+  .ud-box__icon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto var(--space-3);
+    border-radius: 12px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    color: var(--fg);
+    display: grid;
+    place-items: center;
+    transform: rotate(-3deg);
+  }
   .ud-box__title { font-family: var(--font-ui); font-size: clamp(1.1rem, 2.2vw, 1.35rem); font-weight: 800; color: var(--fg); margin: 0; }
   .ud-box__sub { font-family: var(--font-ui); font-size: 0.9375rem; color: var(--fg-muted); margin: 0.4rem 0 var(--space-5); }
   .ud-box__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.65rem; }
+  .ud-cta {
+    background: var(--fg);
+    color: var(--bg);
+    border: 1px solid var(--fg);
+    border-radius: 10px;
+    font-weight: 800;
+    box-shadow: var(--shadow-sm);
+  }
+  .ud-cta:hover { opacity: 0.9; transform: translateY(-1px); }
+  .ud-paste {
+    background: var(--bg-elev);
+    color: var(--fg);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    font-weight: 700;
+    box-shadow: var(--shadow-xs);
+  }
+  .ud-paste:hover { background: var(--bg-soft); border-color: var(--fg); }
   .ud-box__sample { border: 0; background: none; color: var(--accent); font-family: var(--font-ui); font-weight: 700; font-size: 0.9rem; cursor: pointer; padding: 0.4rem 0.6rem; }
   .ud-box__note { font-family: var(--font-ui); font-size: 0.8125rem; color: var(--fg-subtle); margin: var(--space-4) 0 0; }
 

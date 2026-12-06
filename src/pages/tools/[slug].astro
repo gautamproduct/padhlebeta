@@ -77,13 +77,13 @@ const guides = tool.category === 'print' ? platforms.slice(0, 8) : [];
         { label: tool.name },
       ]} />
 
-      <div class="tool-hero__inner">
+      <div class:list={['tool-hero__inner', { 'tool-hero__inner--wide': tool.slug === 'exam-eligibility-calculator' }]}>
         <div class="tool-hero__copy">
           <div class="tool-hero__badges">
             <span class="tool-hero__icon" aria-hidden="true">
               <ToolIcon name={tool.slug as any} size={28} />
             </span>
-            <span class="local-pill"><i></i>Local · Zero upload</span>
+            <span class="local-pill"><i></i><span data-i18n="tool.localBadge">Local · Zero upload</span></span>
             <button type="button" class="fav-btn" data-fav-btn={tool.slug} aria-pressed="false">
               <span data-fav-star>☆</span> <span data-fav-label>Pin tool</span>
             </button>
@@ -229,11 +229,20 @@ const guides = tool.category === 'print' ? platforms.slice(0, 8) : [];
 
   .tool-hero__inner {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--space-7);
     align-items: start;
   }
+  .tool-hero__inner--wide {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
   .tool-hero__inner > * { min-width: 0; }
+  .tool-hero__copy h1 {
+    font-size: clamp(1.75rem, 3vw, 2.65rem);
+    line-height: 1.08;
+    overflow-wrap: break-word;
+  }
   @media (max-width: 900px) {
     .tool-hero__inner { grid-template-columns: 1fr; gap: var(--space-5); }
     .tool-hero__copy { display: contents; }

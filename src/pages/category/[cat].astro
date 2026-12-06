@@ -63,14 +63,14 @@ const jsonLd = {
           <span class="eyebrow">{String(index).padStart(2, '0')} / {String(total).padStart(2, '0')} · Category</span>
           <span class="local-pill"><i></i>{catTools.length} tools · Runs locally</span>
         </div>
-        <h1>{label}</h1>
+        <h1 data-i18n={`catFull.${cat}`}>{label}</h1>
         <p>{catSummary[cat]}</p>
         <div class="cat-pills" aria-label="Switch category">
-          <a href={url('/tools/')} class="cat-pill">All ({tools.length})</a>
+          <a href={url('/tools/')} class="cat-pill" data-i18n="cat.all" data-i18n-suffix={` (${tools.length})`}>All ({tools.length})</a>
           {catKeys.map((k) => {
             const count = tools.filter((t) => t.category === k).length;
             return (
-              <a href={url(`/category/${k}/`)} class:list={['cat-pill', { 'is-active': k === cat }]}>
+              <a href={url(`/category/${k}/`)} class:list={['cat-pill', { 'is-active': k === cat }]} data-i18n={`catFull.${k}`} data-i18n-suffix={` (${count})`}>
                 {toolCategories[k]} ({count})
               </a>
             );
@@ -102,9 +102,9 @@ const jsonLd = {
     font-weight: 700;
   }
   .cat-pill:hover, .cat-pill.is-active {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-fg);
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--bg);
     text-decoration: none;
   }
 </style>

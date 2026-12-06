@@ -25,4 +25,10 @@ export const runners: Record<string, () => Promise<{ run: ToolRunner }>> = {
   'image-compressor': () => import('./image-tools').then((m) => ({ run: m.runImageCompressor })),
   'image-converter': () => import('./image-tools').then((m) => ({ run: m.runImageConverter })),
   'passport-photo-sheet': () => import('./image-tools').then((m) => ({ run: m.runPassportPhotoSheet })),
+  'merge-photo-signature': () => import('./image-tools').then((m) => ({ run: m.runMergePhotoSignature })),
+  'id-card-merge': () => import('./image-tools').then((m) => ({ run: m.runIdCardMerge })),
+  'image-cropper': () => import('./image-tools').then((m) => ({ run: m.runImageCropper })),
+  'unlock-pdf': () => import('./pdf-extra').then((m) => ({ run: m.runUnlockPdf })),
+  'watermark-pdf': () => import('./pdf-extra').then((m) => ({ run: m.runWatermarkPdf })),
+  'pdf-to-text': () => import('./pdf-extra').then((m) => ({ run: m.runPdfToText })),
 };

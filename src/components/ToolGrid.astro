@@ -28,6 +28,16 @@ const pitch: Record<string, { hook: string; chip: string }> = {
   'exam-eligibility-calculator': { hook: 'Age & attempt checker', chip: 'OBC/SC/ST/EWS rules' },
   'cgpa-to-percentage': { hook: 'CGPA / SGPA → Exact %', chip: 'CBSE/VTU/AKTU/DU' },
   'word-character-counter': { hook: 'Words & character limits', chip: 'UPSC/IIM SOP' },
+  'merge-photo-signature': { hook: 'Join Photo + Sign in 1 JPG', chip: 'UPPSC / State PSC' },
+  'id-card-merge': { hook: 'Aadhaar Front + Back A4', chip: 'KYC & Print ready' },
+  'image-cropper': { hook: 'Crop & rotate photo/scan', chip: '3.5:4.5 / 4:6 / 1:1' },
+  'unlock-pdf': { hook: 'Save password PDF unlocked', chip: 'Admit Card / Aadhaar' },
+  'watermark-pdf': { hook: 'Stamp Name / Roll No', chip: 'Vector watermark' },
+  'pdf-to-text': { hook: 'PDF notes → clean .txt', chip: 'Copy PYQs & notes' },
+  'board-percentage-calculator': { hook: 'Board % + 75% JEE check', chip: 'CBSE / ICSE / State' },
+  'attendance-calculator': { hook: '75% attendance & bunks', chip: 'College / MBBS / 12th' },
+  'mcq-omr-sheet': { hook: 'Live OMR + auto-grader', chip: 'NEET / JEE / UPSC / SSC' },
+  'exam-countdown-planner': { hook: 'Days left + daily pace', chip: 'Syllabus & Mocks' },
   'pages-per-sheet': { hook: '4 slides on one page', chip: 'Up to 89% less paper' },
   'grayscale-pdf': { hook: 'Print with black ink only', chip: 'Colour ink untouched' },
   merge: { hook: 'All chapters, one PDF', chip: 'Drag to reorder' },
@@ -62,7 +72,7 @@ const groups: [ToolCategory, Tool[]][] = grouped
   <div class="tg-group" data-cat={cat}>
     {grouped && (
       <h2 class="tg-group__title" style={`--hue:${hue[cat]}`}>
-        <i aria-hidden="true"></i>{toolCategories[cat]}<span>{ts.length} tools</span>
+        <i aria-hidden="true"></i><span data-i18n={`catFull.${cat}`}>{toolCategories[cat]}</span><span class="tg-group__count" data-i18n="tc.toolsSuffix" data-i18n-prefix={`${ts.length} `}>{ts.length} tools</span>
       </h2>
     )}
     <ul class="tg" role="list">
@@ -75,12 +85,12 @@ const groups: [ToolCategory, Tool[]][] = grouped
                 <span class="tc__icon" aria-hidden="true"><ToolIcon name={t.slug} size={26} /></span>
                 <span class="tc__name">{t.shortName}</span>
               </span>
-              <span class="tc__hook">{p.hook}</span>
-              <span class="tc__desc">{t.description}</span>
+              <span class="tc__hook" data-i18n-tool={t.slug} data-i18n-field="hook">{p.hook}</span>
+              <span class="tc__desc" data-i18n-tool={t.slug} data-i18n-field="desc">{t.description}</span>
               <span class="tc__foot">
-                {p.chip && <span class="tc__chip">{p.chip}</span>}
+                {p.chip && <span class="tc__chip" data-i18n-tool={t.slug} data-i18n-field="chip">{p.chip}</span>}
                 <span class="tc__go" aria-hidden="true">
-                  Open
+                  <span data-i18n="tc.open">Open</span>
                   <svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg>
                 </span>
               </span>
@@ -95,6 +105,7 @@ const groups: [ToolCategory, Tool[]][] = grouped
 <style>
   .tg-group + .tg-group { margin-top: var(--space-8); }
   .tg-group__title {
+    --c: var(--hue);
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -102,8 +113,8 @@ const groups: [ToolCategory, Tool[]][] = grouped
     letter-spacing: -0.01em;
     margin-bottom: var(--space-4);
   }
-  .tg-group__title i { width: 10px; height: 10px; border-radius: 3px; background: var(--hue); }
-  .tg-group__title span { font-size: 0.8125rem; font-weight: 600; color: var(--fg-subtle); }
+  .tg-group__title i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+  .tg-group__count { font-size: 0.8125rem; font-weight: 600; color: var(--fg-subtle); }
 
   .tg {
     list-style: none;
@@ -114,46 +125,50 @@ const groups: [ToolCategory, Tool[]][] = grouped
     gap: var(--space-4);
   }
   .tc {
+    --c: var(--hue);
     position: relative;
     display: flex;
     flex-direction: column;
     height: 100%;
     padding: var(--space-5);
-    border-radius: var(--radius-xl);
-    background:
-      radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--hue) 9%, transparent), transparent 60%),
-      var(--bg-elev);
+    border-radius: var(--radius-lg);
+    background: var(--bg-elev);
     border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
     color: inherit;
     overflow: hidden;
-    transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out), border-color 220ms var(--ease-out);
+    transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out), border-color 200ms var(--ease-out);
+  }
+  :global(html[data-theme='dark']) .tg-group__title,
+  :global(html[data-theme='dark']) .tc {
+    --c: color-mix(in srgb, var(--hue) 68%, #ffffff);
   }
   .tc:hover {
     text-decoration: none;
-    transform: translateY(-4px);
-    border-color: color-mix(in srgb, var(--hue) 55%, var(--border));
-    box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--hue) 55%, transparent), var(--shadow);
+    transform: translateY(-2px);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-lg);
   }
-  .tc:focus-visible { outline: 3px solid var(--hue); outline-offset: 3px; }
+  .tc:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
 
   .tc__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
   .tc__icon {
-    width: 52px;
-    height: 52px;
+    width: 48px;
+    height: 48px;
     display: grid;
     place-items: center;
-    border-radius: 16px;
-    color: var(--hue);
-    background: color-mix(in srgb, var(--hue) 13%, transparent);
-    border: 1px solid color-mix(in srgb, var(--hue) 22%, transparent);
-    transition: transform 260ms var(--ease-out), background 220ms;
+    border-radius: 12px;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c) 26%, transparent);
+    transition: transform 240ms var(--ease-out), background 200ms;
   }
-  .tc:hover .tc__icon { transform: rotate(-6deg) scale(1.08); background: color-mix(in srgb, var(--hue) 20%, transparent); }
+  .tc:hover .tc__icon { transform: rotate(-5deg) scale(1.06); background: color-mix(in srgb, var(--c) 20%, transparent); }
   .tc__name {
     font: 700 0.75rem var(--font-ui);
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--hue);
+    color: var(--c);
   }
   .tc__hook {
     margin-top: var(--space-5);
@@ -189,7 +204,7 @@ const groups: [ToolCategory, Tool[]][] = grouped
     gap: 4px;
     margin-left: auto;
     font: 800 0.875rem var(--font-ui);
-    color: var(--hue);
+    color: var(--c);
   }
   .tc__go svg { transition: transform 200ms var(--ease-out); }
   .tc:hover .tc__go svg { transform: translateX(4px); }
