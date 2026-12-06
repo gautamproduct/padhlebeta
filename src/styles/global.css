@@ -258,13 +258,11 @@ a:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-und
 }
 
 .prose p, .prose li {
-  font-family: var(--font-body);
-  font-size: var(--text-lg);
-  line-height: 1.75;
-  color: var(--ink-800);
+  font-family: var(--font-ui);
+  font-size: 1.03125rem;
+  line-height: 1.72;
+  color: var(--fg);
 }
-html[data-theme='dark'] .prose p,
-html[data-theme='dark'] .prose li { color: var(--ink-300); }
 
 .prose h2 { margin-top: var(--space-9); margin-bottom: var(--space-4); }
 .prose h3 { margin-top: var(--space-7); margin-bottom: var(--space-3); }
@@ -678,6 +676,21 @@ main > section:first-child .container > :nth-child(n + 6) { animation-delay: 350
 .page-hero {
   background: var(--bg);
   border-bottom: 1px solid var(--border);
+  padding-block: clamp(1.75rem, 4vw, 3rem) clamp(2.5rem, 5vw, 4.5rem);
+}
+.page-hero h1 {
+  font-size: clamp(1.85rem, 3.8vw, 3rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+.page-hero__lede,
+.page-hero p.lede,
+.page-hero .head p,
+.page-hero .eh-head p,
+.page-hero .hub-head p,
+.page-hero .blog-head p {
+  font-family: var(--font-ui);
+  color: var(--fg-muted);
 }
 .tool-card {
   background: var(--bg-elev);

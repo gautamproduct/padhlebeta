@@ -2,12 +2,12 @@
  * Padhle Beta Service Worker — genuine offline-first caching for static assets,
  * fonts, and previously visited tool pages (never intercepts cross-origin).
  */
-const CACHE_NAME = 'pb-offline-v1';
+const CACHE_NAME = 'pb-offline-v3';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(['/', '/tools/', '/manifest.webmanifest']).catch(() => {})),
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(['/manifest.webmanifest']).catch(() => {})),
   );
 });
 
@@ -48,7 +48,7 @@ self.addEventListener('fetch', (event) => {
   // Network-first with cache fallback for HTML & pages
   if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((res) => {
           if (res.ok) {
             const copy = res.clone();
