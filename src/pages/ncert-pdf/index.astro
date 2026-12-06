@@ -203,9 +203,15 @@ const jsonLd = [
 <style>
   .ncert-hero { padding-bottom: var(--space-6); }
   .hub-head { max-width: 760px; margin: 0 auto var(--space-7); text-align: center; }
-  .hub-head h1 { font-size: var(--text-4xl); line-height: 1.05; letter-spacing: -0.03em; }
-  .hl { color: var(--accent); }
-  .hub-head p { font-size: 1.1875rem; color: var(--fg-muted); margin-top: var(--space-4); }
+  .hl {
+    display: inline-block;
+    margin-top: 0.14em;
+    padding: 0.04em 0.28em;
+    border-radius: 0.18em;
+    background: var(--yellow);
+    color: #111111;
+  }
+  .hub-head p { font-family: var(--font-ui); font-size: 1.1875rem; color: var(--fg-muted); margin-top: var(--space-4); }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   .search {
