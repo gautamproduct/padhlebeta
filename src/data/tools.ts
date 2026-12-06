@@ -67,11 +67,11 @@ export const toolCategories: Record<ToolCategory, string> = {
 export const tools: readonly Tool[] = [
   {
     slug: 'dark-to-light',
-    name: 'Dark PDF to Light PDF',
-    shortName: 'Dark → Light',
-    seoTitle: 'Dark PDF to Light PDF Converter – Free, Save 60% Ink',
+    name: 'Dark PDF to White PDF',
+    shortName: 'Dark → White',
+    seoTitle: 'Dark PDF & PPT to White PDF – Print Notes on A4 (Free)',
     metaDescription:
-      'Convert black-background PDFs (PW, Unacademy, Allen slides) to white, print-ready notes. Auto-detects dark pages, 2 or 4 slides per sheet. Free, no upload.',
+      'Convert black-background coaching PDFs & PPTs (PW, Unacademy, ALLEN) to white, print-ready A4 notes. Save ink, fit 1–64 slides per sheet. Free, no upload.',
     category: 'print',
     description:
       'Turn black-background lecture slides into white, ink-saving printables. Auto-skips pages that are already light.',

@@ -20,6 +20,7 @@ const jsonLd = {
   description: 'PDF tips, study strategies, and exam prep guides for Indian students.',
   url: site.siteUrl + site.basePath + '/blog/',
 };
+import FlagshipBanner from '~/components/FlagshipBanner.astro';
 ---
 
 <BaseLayout
@@ -61,6 +62,8 @@ const jsonLd = {
       </div>
     </div>
   </section>
+
+  <FlagshipBanner />
 </BaseLayout>
 
 <style>

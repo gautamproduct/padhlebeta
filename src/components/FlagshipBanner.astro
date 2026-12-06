@@ -1,0 +1,28 @@
+---
+/** Compact pointer to the primary feature (Dark PDF/PPT → White), reused across hub pages. */
+import { url } from '~/lib/url';
+---
+<section class="section section--tight flag-banner-sec">
+  <div class="container">
+    <a href={url('/tools/dark-to-light/')} class="flag-banner">
+      <span class="flag-banner__copy">
+        <strong data-i18n="spot.title">Dark Coaching PDF &amp; PPT → White Print-Ready A4</strong>
+        <span data-i18n="spot.badge">★ Most used · Saves ink</span>
+      </span>
+      <span class="btn btn--primary flag-banner__cta" data-i18n="spot.cta">Open Dark → White Studio →</span>
+    </a>
+  </div>
+</section>
+
+<style>
+  .flag-banner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; border: 2px solid var(--accent); border-radius: 16px; background: var(--bg-elev); color: var(--fg); text-decoration: none; }
+  .flag-banner:hover { text-decoration: none; box-shadow: var(--shadow-lg); }
+  .flag-banner__copy { display: grid; gap: .2rem; }
+  .flag-banner__copy strong { font-size: 1.1rem; }
+  .flag-banner__copy span { font-size: .85rem; color: var(--fg-muted); }
+  .flag-banner__cta { white-space: nowrap; }
+  @media (max-width: 640px) {
+    .flag-banner { flex-direction: column; align-items: stretch; }
+    .flag-banner__cta { text-align: center; }
+  }
+</style>

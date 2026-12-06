@@ -66,7 +66,7 @@ export const I18N_DICT: Record<LangCode, Record<string, string>> = {
     'hero.title1': 'Everything for Indian competitive exams.',
     'hero.title2': 'Right in your browser.',
     'hero.sub':
-      "India's free one-stop destination for JEE, NEET, UPSC, Class 9–12 Boards, SSC, Railways & every competitive exam — convert dark coaching PDFs to white, resize exam photos & signatures, compress PDFs to exact KB, predict ranks & read NCERTs in seconds.",
+      'Free tools for every Indian exam — right in your browser. No uploads, no login.',
     'hero.search': 'Search JEE, NEET, UPSC, Boards, SSC, Railways, Banking, GATE & 35+ tools…',
     'hero.assure1': '🔒 Files never leave your device',
     'hero.assure2': '🎯 JEE · NEET · UPSC · Boards · SSC · Railways · Banking & all exams',
@@ -90,7 +90,7 @@ export const I18N_DICT: Record<LangCode, Record<string, string>> = {
     'drop.paste': 'Paste ⌘V',
     'drop.sample': 'Try dark notes sample →',
     'drop.note': '🔒 Read by this browser tab only · Nothing leaves your device',
-    'spot.badge': '★ Flagship Differentiator · Save 60% Ink',
+    'spot.badge': '★ Most used · Saves ink',
     'spot.title': 'Dark Coaching PDF & PPT → White Print-Ready A4',
     'spot.desc': 'PW, Unacademy, ALLEN, Aakash & college PPT slides auto-inverted, logo-cleaned, and fitted 1–64 per A4 sheet.',
     'spot.cta': 'Open Dark → White Studio →',
@@ -184,7 +184,7 @@ export const I18N_DICT: Record<LangCode, Record<string, string>> = {
     'hero.title1': 'भारतीय प्रतियोगी परीक्षाओं की हर जरूरत।',
     'hero.title2': 'सीधे आपके ब्राउज़र में।',
     'hero.sub':
-      'JEE, NEET, UPSC, बोर्ड परीक्षा (कक्षा 9–12), SSC, रेलवे व हर प्रतियोगी परीक्षा के लिए भारत का स्थान — डार्क कोचिंग PDF/PPT को सफेद करें, फोटो व हस्ताक्षर रीसाइज़ करें, PDF को सटीक KB में कम करें, रैंक जानें और NCERT पढ़ें।',
+      'हर भारतीय परीक्षा के लिए मुफ्त टूल — सीधे आपके ब्राउज़र में। न अपलोड, न लॉगिन।',
     'hero.search': 'JEE, NEET, UPSC, बोर्ड, SSC, रेलवे, बैंकिंग व 35+ टूल खोजें…',
     'hero.assure1': '🔒 आपकी फाइल डिवाइस से बाहर नहीं जाती',
     'hero.assure2': '🎯 JEE · NEET · UPSC · Boards · SSC · Railways · Banking व सभी परीक्षाएं',
@@ -302,7 +302,7 @@ export const I18N_DICT: Record<LangCode, Record<string, string>> = {
     'hero.title1': 'இந்திய போட்டித் தேர்வுகளுக்கான அனைத்தும்.',
     'hero.title2': 'நேரடியாக உங்கள் உலாவியில்.',
     'hero.sub':
-      'JEE, NEET, UPSC, வாரியத் தேர்வுகள் (Class 9–12), SSC, ரயில்வே மற்றும் அனைத்து போட்டித் தேர்வுகளுக்கும் ஒரே இடம் — டார்க் PDF/PPT-களை வெள்ளையாக்கி, புகைப்படம் & கையொப்பம் அளவு மாற்றி, KB குறைத்து, ரேங்க் கணித்து NCERT பதிவிறக்குங்கள்.',
+      'ஒவ்வொரு இந்தியத் தேர்வுக்கும் இலவசக் கருவிகள் — உங்கள் உலாவியிலேயே. பதிவேற்றம் இல்லை, உள்நுழைவு இல்லை.',
     'hero.search': 'JEE, NEET, UPSC, Boards, SSC, Railways, Banking & 35+ கருவிகள் தேடுக…',
     'hero.assure1': '🔒 உங்கள் கோப்புகள் சாதனத்தை விட்டு வெளியேறாது',
     'hero.assure2': '🎯 JEE · NEET · UPSC · Boards · SSC · Railways · Banking & அனைத்துத் தேர்வுகள்',
@@ -414,7 +414,7 @@ export const I18N_DICT: Record<LangCode, Record<string, string>> = {
     'hero.title1': 'ಭಾರತೀಯ ಸ್ಪರ್ಧಾತ್ಮಕ ಪರೀಕ್ಷೆಗಳಿಗೆ ಬೇಕಾದುದೆಲ್ಲವೂ.',
     'hero.title2': 'ನೇರವಾಗಿ ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನಲ್ಲಿ.',
     'hero.sub':
-      'JEE, NEET, UPSC, ಬೋರ್ಡ್ ಪರೀಕ್ಷೆಗಳು (Class 9–12), SSC, ರೈಲ್ವೆ ಮತ್ತು ಎಲ್ಲಾ ಸ್ಪರ್ಧಾತ್ಮಕ ಪರೀಕ್ಷೆಗಳಿಗೆ ಭಾರತದ ತಾಣ — ಡಾರ್ಕ್ ಕೋಚಿಂಗ್ PDF/PPT ಬಿಳಿಯಾಗಿಸಿ, ಫೋಟೋ ಮತ್ತು ಸಹಿ ರಿಸೈಜ್ ಮಾಡಿ, PDF KB ಕಡಿಮೆ ಮಾಡಿ, ರ‍್ಯಾಂಕ್ ಅಂದಾಜಿಸಿ.',
+      'ಪ್ರತಿ ಭಾರತೀಯ ಪರೀಕ್ಷೆಗೂ ಉಚಿತ ಟೂಲ್\u200cಗಳು — ನಿಮ್ಮ ಬ್ರೌಸರ್\u200cನಲ್ಲೇ. ಅಪ್\u200cಲೋಡ್ ಇಲ್ಲ, ಲಾಗಿನ್ ಇಲ್ಲ.',
     'hero.search': 'JEE, NEET, UPSC, Boards, SSC, Railways, Banking & 35+ ಟೂಲ್ ಹುಡುಕಿ…',
     'hero.assure1': '🔒 ನಿಮ್ಮ ಫೈಲ್ ಸಾಧನದಿಂದ ಹೊರಗೆ ಹೋಗುವುದಿಲ್ಲ',
     'hero.assure2': '🎯 JEE · NEET · UPSC · Boards · SSC · Railways · Banking & ಎಲ್ಲಾ ಪರೀಕ್ಷೆಗಳು',
@@ -526,7 +526,7 @@ export const I18N_DICT: Record<LangCode, Record<string, string>> = {
     'hero.title1': 'భారతీయ పోటీ పరీక్షల ప్రతి అవసరం.',
     'hero.title2': 'నేరుగా మీ బ్రౌజర్‌లో.',
     'hero.sub':
-      'JEE, NEET, UPSC, బోర్డు పరీక్షలు (Class 9–12), SSC, రైల్వేస్ & అన్ని పోటీ పరీక్షలకు భారతదేశపు కేంద్రం — డార్క్ కోచింగ్ PDF/PPTలను తెలుపు చేసి, ఫోటో & సంతకం రీసైజ్ చేసి, PDF KB తగ్గించి, ర్యాంక్ & NCERTలు పొందండి.',
+      'ప్రతి భారతీయ పరీక్షకు ఉచిత టూల్స్ — మీ బ్రౌజర్\u200cలోనే. అప్\u200cలోడ్ లేదు, లాగిన్ లేదు.',
     'hero.search': 'JEE, NEET, UPSC, Boards, SSC, Railways, Banking & 35+ టూల్స్ వెతకండి…',
     'hero.assure1': '🔒 మీ ఫైల్స్ మీ డివైజ్ దాటి వెళ్ళవు',
     'hero.assure2': '🎯 JEE · NEET · UPSC · Boards · SSC · Railways · Banking & అన్ని పరీక్షలు',
@@ -639,7 +639,7 @@ export const I18N_DICT: Record<LangCode, Record<string, string>> = {
     'hero.title1': 'ଭାରତୀୟ ପ୍ରତିଯୋଗିତାମୂଳକ ପରୀକ୍ଷାର ସବୁ ଆବଶ୍ୟକତା।',
     'hero.title2': 'ସିଧା ଆପଣଙ୍କ ବ୍ରାଉଜରରେ।',
     'hero.sub':
-      'JEE, NEET, UPSC, ବୋର୍ଡ ପରୀକ୍ଷା (Class 9–12), SSC, ରେଲୱେ ଓ ସମସ୍ତ ପ୍ରତିଯୋଗିତାମୂଳକ ପରୀକ୍ଷା ପାଇଁ ଭାରତର ସ୍ଥାନ — ଡାର୍କ PDF/PPT ଧଳା କରନ୍ତୁ, ଫଟୋ ଓ ଦସ୍ତଖତ ରିସାଇଜ୍ କରନ୍ତୁ, PDF KB କମାନ୍ତୁ ଓ ରାଙ୍କ ଗଣନା କରନ୍ତୁ।',
+      'ପ୍ରତ୍ୟେକ ଭାରତୀୟ ପରୀକ୍ଷା ପାଇଁ ମାଗଣା ଟୁଲ୍ — ଆପଣଙ୍କ ବ୍ରାଉଜରରେ। ଅପଲୋଡ୍ ନାହିଁ, ଲଗଇନ୍ ନାହିଁ।',
     'hero.search': 'JEE, NEET, UPSC, Boards, SSC, Railways & 35+ ଟୁଲ୍ ଖୋଜନ୍ତୁ…',
     'hero.assure1': '🔒 ଆପଣଙ୍କ ଫାଇଲ୍ ଡିଭାଇସରୁ ବାହାରକୁ ଯାଏ ନାହିଁ',
     'hero.assure2': '🎯 JEE · NEET · UPSC · Boards · SSC · Railways · Banking ଓ ସମସ୍ତ ପରୀକ୍ଷା',
@@ -752,7 +752,7 @@ export const I18N_DICT: Record<LangCode, Record<string, string>> = {
     'hero.title1': 'ভাৰতীয় প্ৰতিযোগিতামূলক পৰীক্ষাৰ সকলো প্ৰয়োজন।',
     'hero.title2': 'পোনপটীয়াকৈ আপোনাৰ ব্ৰাউজাৰত।',
     'hero.sub':
-      'JEE, NEET, UPSC, ব’ৰ্ড পৰীক্ষা (Class 9–12), SSC, ৰে’লৱে ও সকলো প্ৰতিযোগিতামূলক পৰীক্ষাৰ বাবে ভাৰতৰ ঠিকনা — ডাৰ্ক PDF/PPT বগা কৰক, ফটো আৰু চহী ৰিচাইজ কৰক, PDF KB কমাওক ও ৰেংক চাওক।',
+      'প্ৰতিটো ভাৰতীয় পৰীক্ষাৰ বাবে বিনামূলীয়া টুল — আপোনাৰ ব্ৰাউজাৰতে। আপলোড নাই, লগইন নাই।',
     'hero.search': 'JEE, NEET, UPSC, Boards, SSC, Railways & 35+ টুল বিচাৰক…',
     'hero.assure1': '🔒 আপোনাৰ ফাইল ডিভাইচৰ বাহিৰলৈ নাযায়',
     'hero.assure2': '🎯 JEE · NEET · UPSC · Boards · SSC · Railways · Banking ও সকলো পৰীক্ষা',
@@ -865,7 +865,7 @@ export const I18N_DICT: Record<LangCode, Record<string, string>> = {
     'hero.title1': 'ভারতীয় প্রতিযোগিতামূলক পরীক্ষার সব প্রয়োজন।',
     'hero.title2': 'সরাসরি আপনার ব্রাউজারে।',
     'hero.sub':
-      'JEE, NEET, UPSC, বোর্ড পরীক্ষা (Class 9–12), SSC, রেলওয়ে ও সব প্রতিযোগিতামূলক পরীক্ষার ভারতের ঠিকানা — ডার্ক PDF/PPT সাদা করুন, ফটো ও সই রিসাইজ করুন, PDF KB কমান, র‍্যাংক জানুন ও NCERT পড়ুন।',
+      'প্রতিটি ভারতীয় পরীক্ষার জন্য বিনামূল্যে টুল — আপনার ব্রাউজারেই। আপলোড নেই, লগইন নেই।',
     'hero.search': 'JEE, NEET, UPSC, Boards, SSC, Railways & 35+ টুল খুঁজুন…',
     'hero.assure1': '🔒 আপনার ফাইল ডিভাইস ছেড়ে কোথাও যায় না',
     'hero.assure2': '🎯 JEE · NEET · UPSC · Boards · SSC · Railways · Banking ও সব পরীক্ষা',
@@ -978,7 +978,7 @@ export const I18N_DICT: Record<LangCode, Record<string, string>> = {
     'hero.title1': 'भारतीय स्पर्धा परीक्षांसाठी सर्व काही.',
     'hero.title2': 'थेट तुमच्या ब्राउझरमध्ये.',
     'hero.sub':
-      'JEE, NEET, UPSC, बोर्ड परीक्षा (Class 9–12), SSC, रेल्वे व सर्व स्पर्धा परीक्षांसाठी भारताचे ठिकाण — डार्क PDF/PPT पांढरे करा, फोटो व सही रिसाईज करा, PDF KB कमी करा, रँक तपासा आणि NCERT मिळवा.',
+      'प्रत्येक भारतीय परीक्षेसाठी मोफत टूल्स — थेट तुमच्या ब्राउझरमध्ये. अपलोड नाही, लॉगिन नाही.',
     'hero.search': 'JEE, NEET, UPSC, Boards, SSC, Railways & 35+ टूल्स शोधा…',
     'hero.assure1': '🔒 तुमच्या फाईल्स डिव्हाइसबाहेर जात नाहीत',
     'hero.assure2': '🎯 JEE · NEET · UPSC · Boards · SSC · Railways · Banking व सर्व परीक्षा',
