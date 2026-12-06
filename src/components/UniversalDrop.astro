@@ -18,8 +18,8 @@ import { url } from '~/lib/url';
     <p class="ud-box__title" data-i18n="drop.title">Drop anything — Dark PDF/PPT notes, exam photo, signature, or certificate</p>
     <p class="ud-box__sub" data-i18n="drop.sub">Turn black coaching PDFs/PPTs white, resize UPSC/SSC/NEET photos, or shrink certificate PDFs locally.</p>
     <div class="ud-box__actions">
-      <label for="ud-file" class="btn btn--primary btn--lg" data-i18n="drop.choose">Choose file</label>
-      <button type="button" class="btn btn--ghost" data-ud-paste data-i18n="drop.paste">Paste ⌘V</button>
+      <label for="ud-file" class="btn btn--lg ud-cta" data-i18n="drop.choose">Choose file</label>
+      <button type="button" class="btn ud-paste" data-ud-paste data-i18n="drop.paste">Paste ⌘V</button>
       <button type="button" class="ud-box__sample" data-ud-sample data-i18n="drop.sample">Try dark notes sample →</button>
     </div>
     <p class="ud-box__note" data-i18n="drop.note">🔒 Read by this browser tab only · Nothing leaves your device</p>
@@ -190,22 +190,54 @@ import { url } from '~/lib/url';
 <style>
   .ud-box[hidden], .ud-route[hidden] { display: none; }
   .ud-box {
-    border: 2.5px dashed color-mix(in srgb, var(--accent) 45%, var(--border-strong));
-    background: color-mix(in srgb, var(--accent) 5%, var(--bg-elev));
-    border-radius: 20px;
+    border: 1.5px dashed var(--border-strong);
+    background: color-mix(in srgb, var(--yellow) 16%, var(--bg-elev));
+    border-radius: 14px;
     padding: clamp(1.75rem, 4vw, 2.75rem) var(--space-5);
     text-align: center;
     cursor: pointer;
-    transition: background 150ms ease, transform 150ms ease;
+    box-shadow: var(--shadow);
+    transition: background 150ms ease, transform 150ms ease, border-color 150ms ease;
   }
   .ud-box:hover, .ud-box.is-over {
-    background: color-mix(in srgb, var(--accent) 10%, var(--bg-elev));
+    background: color-mix(in srgb, var(--yellow) 24%, var(--bg-elev));
+    border-color: var(--fg);
     transform: translateY(-1px);
   }
-  .ud-box__icon { color: var(--accent); margin-bottom: var(--space-3); }
+  .ud-box__icon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto var(--space-3);
+    border-radius: 12px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    color: var(--fg);
+    display: grid;
+    place-items: center;
+    transform: rotate(-3deg);
+  }
   .ud-box__title { font-family: var(--font-ui); font-size: clamp(1.1rem, 2.2vw, 1.35rem); font-weight: 800; color: var(--fg); margin: 0; }
   .ud-box__sub { font-family: var(--font-ui); font-size: 0.9375rem; color: var(--fg-muted); margin: 0.4rem 0 var(--space-5); }
   .ud-box__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.65rem; }
+  .ud-cta {
+    background: var(--fg);
+    color: var(--bg);
+    border: 1px solid var(--fg);
+    border-radius: 10px;
+    font-weight: 800;
+    box-shadow: var(--shadow-sm);
+  }
+  .ud-cta:hover { opacity: 0.9; transform: translateY(-1px); }
+  .ud-paste {
+    background: var(--bg-elev);
+    color: var(--fg);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    font-weight: 700;
+    box-shadow: var(--shadow-xs);
+  }
+  .ud-paste:hover { background: var(--bg-soft); border-color: var(--fg); }
   .ud-box__sample { border: 0; background: none; color: var(--accent); font-family: var(--font-ui); font-weight: 700; font-size: 0.9rem; cursor: pointer; padding: 0.4rem 0.6rem; }
   .ud-box__note { font-family: var(--font-ui); font-size: 0.8125rem; color: var(--fg-subtle); margin: var(--space-4) 0 0; }
 

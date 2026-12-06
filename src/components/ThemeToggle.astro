@@ -8,6 +8,8 @@
       var stored = localStorage.getItem('pb-theme');
       var theme = stored === 'dark' || stored === 'light' ? stored : 'light';
       document.documentElement.setAttribute('data-theme', theme);
+      var tc = document.querySelector('meta[name="theme-color"]');
+      if (tc) tc.setAttribute('content', theme === 'dark' ? '#161513' : '#f7f5f0');
     } catch (e) {}
   })();
 </script>
@@ -29,6 +31,8 @@
       const current = document.documentElement.getAttribute('data-theme') || 'light';
       const next = current === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', next);
+      const tc = document.querySelector('meta[name="theme-color"]');
+      if (tc) tc.setAttribute('content', next === 'dark' ? '#161513' : '#f7f5f0');
       try { localStorage.setItem('pb-theme', next); } catch {}
     });
   }
@@ -39,15 +43,18 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    color: var(--fg-muted);
-    transition: background-color 150ms ease, color 150ms ease;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    color: var(--fg);
+    box-shadow: var(--shadow-xs);
+    transition: background-color 150ms ease, border-color 150ms ease;
   }
   .theme-toggle:hover {
     background: var(--bg-soft);
-    color: var(--fg);
+    border-color: var(--border-strong);
   }
   .theme-toggle__sun { display: inline; }
   .theme-toggle__moon { display: none; }

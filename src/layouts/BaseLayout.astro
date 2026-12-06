@@ -162,7 +162,7 @@ const bingToken = import.meta.env.PUBLIC_BING_SITE_VERIFICATION;
             e.target.classList.add('ar--in');
             io.unobserve(e.target);
           });
-        }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+        }, { rootMargin: '120px 0px 120px 0px', threshold: 0.01 });
         picked.forEach((el) => {
           const h = el as HTMLElement;
           // Stagger siblings (cards in a grid, list items) for a cascading feel.
@@ -171,6 +171,16 @@ const bingToken = import.meta.env.PUBLIC_BING_SITE_VERIFICATION;
           h.classList.add('ar');
           io.observe(h);
         });
+        // Reveal elements already above or in viewport when jumping fast down the page.
+        const flushVisible = () => {
+          document.querySelectorAll<HTMLElement>('.ar:not(.ar--in)').forEach((el) => {
+            if (el.getBoundingClientRect().top <= innerHeight * 1.1) {
+              el.classList.add('ar--in');
+              io.unobserve(el);
+            }
+          });
+        };
+        window.addEventListener('scroll', flushVisible, { passive: true });
       }
     </script>
   </body>

@@ -141,18 +141,19 @@ import { LANGUAGES, I18N_DICT, TOOL_I18N } from '~/data/i18n';
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    height: 34px;
+    height: 32px;
     padding: 0 0.6rem;
-    border-radius: 999px;
-    border: 1px solid var(--border);
+    border-radius: 6px;
+    border: 1.5px solid var(--border-strong);
     background: var(--bg-elev);
     color: var(--fg);
+    box-shadow: var(--shadow-xs);
     font-family: var(--font-ui);
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     font-weight: 800;
     cursor: pointer;
   }
-  .lang-pick__btn:hover { border-color: var(--accent); }
+  .lang-pick__btn:hover { border-color: var(--accent); background: var(--bg-soft); }
   .lang-pick__menu[hidden] { display: none; }
   .lang-pick__menu {
     position: absolute;
