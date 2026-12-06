@@ -330,10 +330,7 @@ const webAppJsonLd = {
   /* ---------- Hero ---------- */
   .hero {
     padding-block: clamp(2rem, 5vw, 4rem) clamp(2.25rem, 5vw, 4rem);
-    background:
-      radial-gradient(50% 60% at 15% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
-      radial-gradient(45% 55% at 90% 10%, color-mix(in srgb, #3b82f6 12%, transparent), transparent 70%),
-      var(--bg);
+    background: var(--bg);
     border-bottom: 1px solid var(--border);
   }
   .hero__inner { max-width: 860px; text-align: center; }
@@ -413,9 +410,8 @@ const webAppJsonLd = {
     text-align: left;
     color: var(--fg);
     background:
-      radial-gradient(80% 120% at 0% 50%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 65%),
-      var(--bg-elev);
-    border: 1.5px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+      color-mix(in srgb, var(--jelly-yellow, #f6dc84) 16%, var(--bg-elev));
+    border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
     box-shadow: var(--shadow-sm);
     transition: transform 150ms ease, border-color 150ms ease;
   }

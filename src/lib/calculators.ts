@@ -90,7 +90,20 @@ function renderAnswerKeyCalculator(root: HTMLElement) {
       <div class="stat-card"><span>Positive Raw</span><strong>+${(r * pos).toFixed(1)}</strong><small>${s} unattempted</small></div>
     `;
   }
-  [scheme, rightEl, wrongEl, skipEl, posEl, negEl].forEach((el) => el.addEventListener('input', update));
+  scheme.addEventListener('change', () => {
+    if (scheme.value !== 'custom') {
+      const [, , totalQ] = scheme.value.split(',').map(Number);
+      if (totalQ > 0) {
+        const r = Math.round(totalQ * 0.65);
+        const w = Math.round(totalQ * 0.15);
+        rightEl.value = String(r);
+        wrongEl.value = String(w);
+        skipEl.value = String(Math.max(0, totalQ - r - w));
+      }
+    }
+    update();
+  });
+  [rightEl, wrongEl, skipEl, posEl, negEl].forEach((el) => el.addEventListener('input', update));
   update();
 }
 
