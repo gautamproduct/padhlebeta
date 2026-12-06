@@ -24,8 +24,8 @@ const layouts = [
   <div class="container">
     <div class="home-seo__grid">
       <div>
-        <span class="eyebrow">Black to white, explained</span>
-        <h2>Why convert dark coaching notes before printing?</h2>
+        <span class="eyebrow" data-i18n="seo.eyebrow">Black to white, explained</span>
+        <h2 data-i18n="seo.title">Why convert dark coaching notes before printing?</h2>
         <p>
           Most online coaching notes — PW class notes, Unacademy slides, ALLEN and Aakash digital lectures — are
           exported from a dark digital board: white writing on a black page. On paper that means nearly the whole
@@ -39,7 +39,7 @@ const layouts = [
         </p>
       </div>
       <div>
-        <h3>A4 layouts for a 100-slide chapter</h3>
+        <h3 data-i18n="seo.tableTitle">A4 layouts for a 100-slide chapter</h3>
         <table class="layout-table">
           <thead><tr><th>Slides per A4</th><th>Best for</th><th>Paper</th></tr></thead>
           <tbody>
@@ -53,7 +53,7 @@ const layouts = [
 
     <div class="home-seo__links">
       <div>
-        <h3>Guides by platform</h3>
+        <h3 data-i18n="seo.guidesTitle">Guides by platform</h3>
         <p class="chips">
           {platforms.map((p) => (
             <a href={url(`/print/${p.slug}/`)}>{p.slug.endsWith('-notes') ? `Print ${p.name} notes` : p.name}</a>
@@ -61,7 +61,7 @@ const layouts = [
         </p>
       </div>
       <div>
-        <h3>However you search for it</h3>
+        <h3 data-i18n="seo.intentsTitle">However you search for it</h3>
         <p class="chips">
           {intents.map((i) => <a href={url(`/${i.slug}/`)} lang={i.lang}>{i.linkText}</a>)}
           {exams.map((e) => <a href={url(e.href)}>{e.label}</a>)}

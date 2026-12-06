@@ -34,23 +34,24 @@ const jsonLd = {
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Tools' }]} />
 
       <header class="th">
-        <span class="eyebrow" id="tools-eyebrow">{tools.length} free browser tools · Zero uploads</span>
-        <h1 id="tools-h1">All Exam, Photo &amp; PDF Tools</h1>
-        <p id="tools-sub">Convert dark notes, resize UPSC/SSC/NEET photos, shrink PDFs to exact KB, predict ranks, and prep smarter.</p>
+        <span class="eyebrow" id="tools-eyebrow" data-i18n="sec.toolsEyebrow">{tools.length} free browser tools · Zero uploads</span>
+        <h1 id="tools-h1" data-i18n="nav.allTools">All Exam, Photo &amp; PDF Tools</h1>
+        <p id="tools-sub" data-i18n="sec.toolsSub">Convert dark notes, resize UPSC/SSC/NEET photos, shrink PDFs to exact KB, predict ranks, and prep smarter.</p>
 
         <div class="tools-filter-bar">
           <input
             type="search"
             id="tools-filter-input"
             placeholder="Filter tools… (e.g. photo, ssc, compress, rank, dark)"
+            data-i18n-placeholder="nav.search"
             aria-label="Filter tools"
           />
           <div class="tools-cat-pills" role="tablist" aria-label="Tool categories">
-            <button type="button" class="cat-pill is-active" data-cat-filter="all">All ({tools.length})</button>
+            <button type="button" class="cat-pill is-active" data-cat-filter="all" data-i18n="cat.all" data-i18n-suffix={` (${tools.length})`}>All ({tools.length})</button>
             {(Object.keys(toolCategories) as ToolCategory[]).map((cat) => {
               const count = tools.filter((t) => t.category === cat).length;
               return count > 0 ? (
-                <button type="button" class="cat-pill" data-cat-filter={cat} data-cat-label={toolCategories[cat]}>{toolCategories[cat]} ({count})</button>
+                <button type="button" class="cat-pill" data-cat-filter={cat} data-cat-label={toolCategories[cat]} data-i18n={`catFull.${cat}`} data-i18n-suffix={` (${count})`}>{toolCategories[cat]} ({count})</button>
               ) : null;
             })}
           </div>
@@ -59,10 +60,10 @@ const jsonLd = {
 
       <a href={url('/tools/dark-to-light/')} class="feat" id="tools-featured-banner">
         <span class="feat__copy">
-          <span class="feat__tag">Most popular</span>
-          <span class="feat__title">Black coaching notes → white, printable A4</span>
-          <span class="feat__desc">PW, Unacademy, ALLEN slides with a black background eat ink. Flip them to white in one tap — up to 60% less ink.</span>
-          <span class="btn btn--primary btn--lg feat__cta">Convert my notes →</span>
+          <span class="feat__tag" data-i18n="spot.badge">Most popular</span>
+          <span class="feat__title" data-i18n="spot.title">Black coaching notes → white, printable A4</span>
+          <span class="feat__desc" data-i18n="spot.desc">PW, Unacademy, ALLEN slides with a black background eat ink. Flip them to white in one tap — up to 60% less ink.</span>
+          <span class="btn btn--primary btn--lg feat__cta" data-i18n="spot.cta">Convert my notes →</span>
         </span>
         <span class="feat__art" aria-hidden="true">
           <span class="pg pg--dark"><i></i><i></i><i></i><i></i></span>
@@ -101,7 +102,15 @@ const jsonLd = {
     const q = (input?.value ?? '').trim().toLowerCase();
     if (banner) banner.style.display = q || activeCat !== 'all' ? 'none' : '';
     const activeBtn = Array.from(pills).find((b) => b.dataset.catFilter === activeCat);
-    if (h1) h1.textContent = activeCat !== 'all' && activeBtn?.dataset.catLabel ? activeBtn.dataset.catLabel : 'All Exam, Photo & PDF Tools';
+    if (h1) {
+      if (activeCat !== 'all' && activeBtn) {
+        h1.textContent = (activeBtn.textContent || activeBtn.dataset.catLabel || '').replace(/\s*\(\d+\)$/, '').trim();
+      } else if (activeCat !== 'all' && activeBtn?.dataset.catLabel) {
+        h1.textContent = activeBtn.dataset.catLabel;
+      } else if (h1.dataset.i18nEn && document.documentElement.getAttribute('data-pb-lang') === 'en') {
+        h1.textContent = h1.dataset.i18nEn;
+      }
+    }
 
     dir.querySelectorAll<HTMLElement>('.tg-group').forEach((group) => {
       const catMatches = activeCat === 'all' || group.dataset.cat === activeCat;

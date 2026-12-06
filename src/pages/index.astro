@@ -12,14 +12,14 @@ import BeforeAfter from '~/components/BeforeAfter.astro';
 import { url, absUrl } from '~/lib/url';
 
 const quickActions = [
-  { label: 'Dark Notes → White PDF', href: '/tools/dark-to-light/', hot: true },
-  { label: 'Exam Photo Resizer', href: '/tools/exam-photo-resizer/', hot: true },
-  { label: 'Signature Cleaner', href: '/tools/signature-cleaner/' },
-  { label: 'PDF Under KB', href: '/tools/compress-pdf-kb/' },
-  { label: 'Marks Calculator', href: '/tools/answer-key-calculator/' },
-  { label: 'Rank Predictor', href: '/tools/rank-percentile-predictor/' },
-  { label: 'Eligibility Checker', href: '/tools/exam-eligibility-calculator/' },
-  { label: 'NCERT PDFs', href: '/ncert-pdf/' },
+  { label: 'Dark Notes → White PDF', href: '/tools/dark-to-light/', hot: true, i18n: 'qa.darkToLight' },
+  { label: 'Exam Photo Resizer', href: '/tools/exam-photo-resizer/', hot: true, i18n: 'qa.examPhoto' },
+  { label: 'Signature Cleaner', href: '/tools/signature-cleaner/', i18n: 'qa.signClean' },
+  { label: 'PDF Under KB', href: '/tools/compress-pdf-kb/', i18n: 'qa.pdfKb' },
+  { label: 'Marks Calculator', href: '/tools/answer-key-calculator/', i18n: 'qa.marksCalc' },
+  { label: 'Rank Predictor', href: '/tools/rank-percentile-predictor/', i18n: 'qa.rankPred' },
+  { label: 'Eligibility Checker', href: '/tools/exam-eligibility-calculator/', i18n: 'qa.eligCheck' },
+  { label: 'NCERT PDFs', href: '/ncert-pdf/', i18n: 'qa.ncert' },
 ];
 
 const homeFaq = [
@@ -134,14 +134,14 @@ const webAppJsonLd = {
       {/* Quick Action Pills */}
       <div class="quick-bar" aria-label="Quick actions">
         {quickActions.map((q) => (
-          <a href={url(q.href)} class:list={['q-pill', { 'q-pill--hot': q.hot }]}>{q.label}</a>
+          <a href={url(q.href)} class:list={['q-pill', { 'q-pill--hot': q.hot }]} data-i18n={q.i18n}>{q.label}</a>
         ))}
       </div>
 
       <ul class="assure" role="list">
-        <li><span aria-hidden="true">🔒</span> Files never leave your device</li>
-        <li><span aria-hidden="true">🎯</span> UPSC · SSC · NEET · JEE · GATE · IBPS ready</li>
-        <li><span aria-hidden="true">⚡</span> No login · Offline ready</li>
+        <li data-i18n="hero.assure1">🔒 Files never leave your device</li>
+        <li data-i18n="hero.assure2">🎯 UPSC · SSC · NEET · JEE · GATE · IBPS ready</li>
+        <li data-i18n="hero.assure3">⚡ No login · Offline ready</li>
       </ul>
     </div>
   </section>
@@ -150,8 +150,8 @@ const webAppJsonLd = {
   <section class="section section--tight pb-ws" id="pb-workspace" hidden>
     <div class="container">
       <div class="pb-ws__head">
-        <span class="eyebrow">Your Local Browser Workspace</span>
-        <button type="button" class="pb-ws__clear" id="pb-ws-clear">Clear history</button>
+        <span class="eyebrow" data-i18n="ws.eyebrow">Your Local Browser Workspace</span>
+        <button type="button" class="pb-ws__clear" id="pb-ws-clear" data-i18n="ws.clear">Clear history</button>
       </div>
       <div class="pb-ws__grid" id="pb-ws-items"></div>
     </div>
@@ -184,17 +184,17 @@ const webAppJsonLd = {
   <section class="section" id="all-tools">
     <div class="container">
       <header class="center-head">
-        <span class="eyebrow">{tools.length} free browser tools</span>
+        <span class="eyebrow" data-i18n="sec.toolsEyebrow">{tools.length} free browser tools</span>
         <h2 data-i18n="sec.toolsTitle">One toolbox for every exam &amp; study task</h2>
         <p data-i18n="sec.toolsSub">Notes printing, exam form resizing, exact-KB PDF compression, rank predictors, and board calculators — all instant, zero upload.</p>
       </header>
 
       <div class="home-cats" role="tablist" aria-label="Filter tools by category">
-        <button type="button" class="cat-pill is-active" data-home-cat="all">All tools ({tools.length})</button>
+        <button type="button" class="cat-pill is-active" data-home-cat="all" data-i18n="cat.all" data-i18n-suffix={` (${tools.length})`}>All tools ({tools.length})</button>
         {(Object.keys(toolCategories) as ToolCategory[]).map((cat) => {
           const count = tools.filter((t) => t.category === cat).length;
           return count > 0 ? (
-            <button type="button" class="cat-pill" data-home-cat={cat}>{toolCategories[cat]} ({count})</button>
+            <button type="button" class="cat-pill" data-home-cat={cat} data-i18n={`catFull.${cat}`} data-i18n-suffix={` (${count})`}>{toolCategories[cat]} ({count})</button>
           ) : null;
         })}
       </div>
@@ -211,7 +211,7 @@ const webAppJsonLd = {
       <header class="center-head">
         <span class="eyebrow" data-i18n="sec.baEyebrow">Flagship PDF Converter</span>
         <h2 data-i18n="sec.baTitle">Same coaching notes. A fraction of the ink.</h2>
-        <p>Drag the slider. Auto mode flips black board slides to pure white A4 while leaving white pages untouched.</p>
+        <p data-i18n="sec.baSub">Drag the slider. Auto mode flips black board slides to pure white A4 while leaving white pages untouched.</p>
       </header>
       <BeforeAfter />
     </div>
@@ -231,21 +231,21 @@ const webAppJsonLd = {
       <ol class="steps3" role="list">
         <li>
           <span class="steps3__n">1</span>
-          <h3>Drop any file or pick a tool</h3>
-          <p>Drop a dark PDF, passport photo, signature, or certificate — or launch any rank/eligibility calculator.</p>
+          <h3 data-i18n="step1.title">Drop any file or pick a tool</h3>
+          <p data-i18n="step1.desc">Drop a dark PDF, passport photo, signature, or certificate — or launch any rank/eligibility calculator.</p>
         </li>
         <li>
           <span class="steps3__n">2</span>
-          <h3>Automatic exam &amp; print presets</h3>
-          <p>Select UPSC/SSC/NEET/JEE presets, target KB limits, or A4 N-up layouts right inside your browser.</p>
+          <h3 data-i18n="step2.title">Automatic exam &amp; print presets</h3>
+          <p data-i18n="step2.desc">Select UPSC/SSC/NEET/JEE presets, target KB limits, or A4 N-up layouts right inside your browser.</p>
         </li>
         <li>
           <span class="steps3__n">3</span>
-          <h3>Download &amp; submit</h3>
-          <p>Get portal-compliant JPGs and print-ready A4 PDFs in seconds. Nothing is ever sent to a server.</p>
+          <h3 data-i18n="step3.title">Download &amp; submit</h3>
+          <p data-i18n="step3.desc">Get portal-compliant JPGs and print-ready A4 PDFs in seconds. Nothing is ever sent to a server.</p>
         </li>
       </ol>
-      <p class="center-cta"><a href="#convert" class="btn btn--primary btn--lg">Start using Padhle Beta — free</a></p>
+      <p class="center-cta"><a href="#convert" class="btn btn--primary btn--lg" data-i18n="how.cta">Start using Padhle Beta — free</a></p>
     </div>
   </section>
 

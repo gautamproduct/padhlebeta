@@ -62,7 +62,7 @@ const groups: [ToolCategory, Tool[]][] = grouped
   <div class="tg-group" data-cat={cat}>
     {grouped && (
       <h2 class="tg-group__title" style={`--hue:${hue[cat]}`}>
-        <i aria-hidden="true"></i>{toolCategories[cat]}<span>{ts.length} tools</span>
+        <i aria-hidden="true"></i><span data-i18n={`catFull.${cat}`}>{toolCategories[cat]}</span><span class="tg-group__count" data-i18n="tc.toolsSuffix" data-i18n-prefix={`${ts.length} `}>{ts.length} tools</span>
       </h2>
     )}
     <ul class="tg" role="list">
@@ -75,12 +75,12 @@ const groups: [ToolCategory, Tool[]][] = grouped
                 <span class="tc__icon" aria-hidden="true"><ToolIcon name={t.slug} size={26} /></span>
                 <span class="tc__name">{t.shortName}</span>
               </span>
-              <span class="tc__hook">{p.hook}</span>
-              <span class="tc__desc">{t.description}</span>
+              <span class="tc__hook" data-i18n-tool={t.slug} data-i18n-field="hook">{p.hook}</span>
+              <span class="tc__desc" data-i18n-tool={t.slug} data-i18n-field="desc">{t.description}</span>
               <span class="tc__foot">
-                {p.chip && <span class="tc__chip">{p.chip}</span>}
+                {p.chip && <span class="tc__chip" data-i18n-tool={t.slug} data-i18n-field="chip">{p.chip}</span>}
                 <span class="tc__go" aria-hidden="true">
-                  Open
+                  <span data-i18n="tc.open">Open</span>
                   <svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg>
                 </span>
               </span>
@@ -103,7 +103,7 @@ const groups: [ToolCategory, Tool[]][] = grouped
     margin-bottom: var(--space-4);
   }
   .tg-group__title i { width: 10px; height: 10px; border-radius: 3px; background: var(--hue); }
-  .tg-group__title span { font-size: 0.8125rem; font-weight: 600; color: var(--fg-subtle); }
+  .tg-group__count { font-size: 0.8125rem; font-weight: 600; color: var(--fg-subtle); }
 
   .tg {
     list-style: none;

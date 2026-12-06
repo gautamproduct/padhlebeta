@@ -7,13 +7,13 @@ import { ncertClasses, subjectMeta, ncertPath, totalChapters, SESSION } from '~/
   <div class="container">
     <div class="hn">
       <div class="hn__copy">
-        <span class="eyebrow">New · NCERT {SESSION}</span>
-        <h2 id="home-ncert-h">NCERT books PDF, <span class="hl">every chapter free.</span></h2>
-        <p>
+        <span class="eyebrow" data-i18n="ncert.eyebrow">New · NCERT {SESSION}</span>
+        <h2 id="home-ncert-h" data-i18n="ncert.title">NCERT books PDF, <span class="hl">every chapter free.</span></h2>
+        <p data-i18n="ncert.sub">
           All {totalChapters} chapters of the Class 9, 10, 11 and 12 NCERT textbooks. Read online in a fast reader or
           download — chapter-wise or the full book as one PDF. No login.
         </p>
-        <a href={url(ncertPath.hub())} class="btn btn--primary btn--lg">Browse NCERT PDFs</a>
+        <a href={url(ncertPath.hub())} class="btn btn--primary btn--lg" data-i18n="ncert.cta">Browse NCERT PDFs</a>
       </div>
       <ul class="hn__grid" role="list">
         {[...ncertClasses].reverse().map((c) => (

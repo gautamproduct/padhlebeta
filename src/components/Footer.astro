@@ -16,24 +16,24 @@ const year = new Date().getFullYear();
         </svg>
         <strong>padhlebeta</strong>
       </div>
-      <p>India's #1 free, browser-local destination for competitive exams — notes PDF tools, UPSC/SSC/NEET photo resizers, rank calculators &amp; NCERTs.</p>
-      <p class="site-footer__small">Files never leave your device. 100% browser-based. No accounts.</p>
+      <p data-i18n="foot.desc">India's #1 free, browser-local destination for competitive exams — notes PDF tools, UPSC/SSC/NEET photo resizers, rank calculators &amp; NCERTs.</p>
+      <p class="site-footer__small" data-i18n="foot.small">Files never leave your device. 100% browser-based. No accounts.</p>
     </div>
 
     <div class="site-footer__col">
-      <h2 class="site-footer__heading">Popular Tools</h2>
+      <h2 class="site-footer__heading" data-i18n="foot.popular">Popular Tools</h2>
       <ul role="list">
         {tools.slice(0, 14).map((t) => (
           <li><a href={`${site.basePath}/tools/${t.slug}/`}>{t.shortName}</a></li>
         ))}
-        <li><a href={`${site.basePath}/tools/`}>All {tools.length} tools →</a></li>
+        <li><a href={`${site.basePath}/tools/`} data-i18n="nav.allTools" data-i18n-suffix={` (${tools.length}) →`}>All {tools.length} tools →</a></li>
       </ul>
     </div>
 
     <div class="site-footer__col">
-      <h2 class="site-footer__heading">Exam &amp; Print Guides</h2>
+      <h2 class="site-footer__heading" data-i18n="foot.examPrint">Exam &amp; Print Guides</h2>
       <ul role="list">
-        <li><a href={`${site.basePath}/exam-tools/`}>All Exam Form Resizers</a></li>
+        <li><a href={`${site.basePath}/exam-tools/`} data-i18n="nav.examPortals">All Exam Form Resizers</a></li>
         <li><a href={`${site.basePath}/exam-tools/upsc/`}>UPSC Photo &amp; Sign</a></li>
         <li><a href={`${site.basePath}/exam-tools/ssc/`}>SSC CGL/CHSL Specs</a></li>
         <li><a href={`${site.basePath}/exam-tools/neet/`}>NEET UG Photo &amp; Sign</a></li>
@@ -49,25 +49,25 @@ const year = new Date().getFullYear();
     </div>
 
     <div class="site-footer__col">
-      <h2 class="site-footer__heading">Resources</h2>
+      <h2 class="site-footer__heading" data-i18n="foot.resources">Resources</h2>
       <ul role="list">
-        <li><a href={`${site.basePath}/ncert-pdf/`}>NCERT PDFs</a></li>
+        <li><a href={`${site.basePath}/ncert-pdf/`} data-i18n="nav.ncert">NCERT PDFs</a></li>
         <li><a href={`${site.basePath}/ncert-pdf/class-12/`}>NCERT Class 12 PDF</a></li>
         <li><a href={`${site.basePath}/ncert-pdf/class-11/`}>NCERT Class 11 PDF</a></li>
         <li><a href={`${site.basePath}/ncert-pdf/class-10/`}>NCERT Class 10 PDF</a></li>
         <li><a href={`${site.basePath}/ncert-pdf/class-9/`}>NCERT Class 9 PDF</a></li>
-        <li><a href={`${site.basePath}/focus-timer/`}>Focus timer</a></li>
-        <li><a href={`${site.basePath}/blog/`}>Blog</a></li>
-        <li><a href={`${site.basePath}/about/`}>About</a></li>
-        <li><a href={`${site.basePath}/contact/`}>Contact</a></li>
+        <li><a href={`${site.basePath}/focus-timer/`} data-i18n="nav.focusTimer">Focus timer</a></li>
+        <li><a href={`${site.basePath}/blog/`} data-i18n="nav.blog">Blog</a></li>
+        <li><a href={`${site.basePath}/about/`} data-i18n="nav.about">About</a></li>
+        <li><a href={`${site.basePath}/contact/`} data-i18n="nav.contact">Contact</a></li>
         <li><a href={`${site.basePath}/rss.xml`}>RSS</a></li>
       </ul>
     </div>
 
     <div class="site-footer__col">
-      <h2 class="site-footer__heading">Legal</h2>
+      <h2 class="site-footer__heading" data-i18n="foot.legal">Legal</h2>
       <ul role="list">
-        <li><a href={`${site.basePath}/privacy/`}>Privacy</a></li>
+        <li><a href={`${site.basePath}/privacy/`} data-i18n="nav.privacy">Privacy</a></li>
         <li><a href={`${site.basePath}/terms/`}>Terms</a></li>
         <li><a href={`https://github.com/${site.github.org}/${site.github.repo}`} rel="noopener">Source on GitHub</a></li>
       </ul>
@@ -75,8 +75,8 @@ const year = new Date().getFullYear();
   </div>
 
   <div class="container site-footer__bottom">
-    <span>© {year} {site.name}. Made for students, by students.</span>
-    <span>Not affiliated with any coaching platform · Open source</span>
+    <span data-i18n="foot.bottomLeft">© {year} {site.name}. Made for students, by students.</span>
+    <span data-i18n="foot.bottomRight">Not affiliated with any coaching platform · Open source</span>
   </div>
 </footer>
 
