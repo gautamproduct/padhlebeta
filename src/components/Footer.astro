@@ -2,6 +2,7 @@
 import { site, tools } from '~/data/site';
 import { platforms } from '~/data/platforms';
 import { intents } from '~/data/intents';
+import { localized, LOCAL_LANGS } from '~/data/localized';
 const year = new Date().getFullYear();
 ---
 
@@ -16,7 +17,7 @@ const year = new Date().getFullYear();
         </svg>
         <strong>padhlebeta</strong>
       </div>
-      <p data-i18n="foot.desc">India's #1 free, browser-local destination for every competitive exam — notes PDF tools, universal exam form resizers, exact-KB compressors, rank calculators &amp; NCERTs.</p>
+      <p data-i18n="foot.desc">India's free, browser-local destination for every competitive exam — notes PDF tools, universal exam form resizers, exact-KB compressors, rank calculators &amp; NCERTs.</p>
       <p class="site-footer__small" data-i18n="foot.small">Files never leave your device. 100% browser-based. No accounts.</p>
     </div>
 
@@ -58,6 +59,9 @@ const year = new Date().getFullYear();
         <li><a href={`${site.basePath}/ncert-pdf/class-9/`}>NCERT Class 9 PDF</a></li>
         <li><a href={`${site.basePath}/focus-timer/`} data-i18n="nav.focusTimer">Focus timer</a></li>
         <li><a href={`${site.basePath}/blog/`} data-i18n="nav.blog">Blog</a></li>
+        {LOCAL_LANGS.map((l) => (
+          <li><a href={`${site.basePath}/${l}/`} hreflang={l} lang={l}>{localized[l].name}</a></li>
+        ))}
         <li><a href={`${site.basePath}/about/`} data-i18n="nav.about">About</a></li>
         <li><a href={`${site.basePath}/contact/`} data-i18n="nav.contact">Contact</a></li>
         <li><a href={`${site.basePath}/rss.xml`}>RSS</a></li>

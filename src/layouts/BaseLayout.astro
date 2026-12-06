@@ -10,6 +10,7 @@ import Footer from '~/components/Footer.astro';
 import CommandPalette from '~/components/CommandPalette.astro';
 import { site, nav } from '~/data/site';
 import { url, absUrl } from '~/lib/url';
+import { alternatesFor } from '~/data/localized';
 
 export interface Props {
   title: string;
@@ -24,6 +25,7 @@ export interface Props {
   rawTitle?: boolean;
   ogType?: 'website' | 'article';
   lang?: string;
+  ogLocale?: string;
 }
 
 const DEFAULT_KEYWORDS =
@@ -41,6 +43,7 @@ const {
   rawTitle = false,
   ogType = 'website',
   lang = site.locale,
+  ogLocale = 'en_IN',
 } = Astro.props;
 
 // Skip the brand suffix when it would push the title past ~60 chars (Google truncates).
@@ -50,6 +53,9 @@ const fullTitle = rawTitle || title === site.name || suffixed.length > 62 ? titl
 const path = Astro.url.pathname.endsWith('/') || Astro.url.pathname.includes('.') ? Astro.url.pathname : Astro.url.pathname + '/';
 const canonicalUrl = canonical ?? absUrl(path);
 const ogImageUrl = absUrl(ogImage);
+const basePrefix = import.meta.env.BASE_URL.replace(/\/$/, '');
+const alternates = alternatesFor(path.slice(basePrefix.length) || '/');
+const xDefault = alternates ? absUrl(alternates[0].path) : canonicalUrl;
 const jsonLdArray = Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [];
 
 const websiteJsonLd = {
@@ -87,8 +93,10 @@ const bingToken = import.meta.env.PUBLIC_BING_SITE_VERIFICATION;
     <meta name="keywords" content={keywords} />
     <link rel="canonical" href={canonicalUrl} />
     <meta name="robots" content={noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large,max-snippet:-1'} />
-    <link rel="alternate" hreflang={lang} href={canonicalUrl} />
-    <link rel="alternate" hreflang="x-default" href={canonicalUrl} />
+    {alternates && !noindex
+      ? alternates.map((a) => <link rel="alternate" hreflang={a.lang} href={absUrl(a.path)} />)
+      : <link rel="alternate" hreflang={lang} href={canonicalUrl} />}
+    <link rel="alternate" hreflang="x-default" href={xDefault} />
     {gscToken && <meta name="google-site-verification" content={gscToken} />}
     {bingToken && <meta name="msvalidate.01" content={bingToken} />}
 
@@ -109,7 +117,7 @@ const bingToken = import.meta.env.PUBLIC_BING_SITE_VERIFICATION;
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={title} />
-    <meta property="og:locale" content="en_IN" />
+    <meta property="og:locale" content={ogLocale} />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content={site.twitterHandle} />

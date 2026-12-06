@@ -18,17 +18,36 @@ const wordsPerMinute = 220;
 const wordCount = (post.body ?? '').split(/\s+/).filter(Boolean).length;
 const readingTime = Math.max(1, Math.round(wordCount / wordsPerMinute));
 
+const LOCALE: Record<string, string> = { en: 'en_IN', hi: 'hi_IN', mr: 'mr_IN', bn: 'bn_IN', ta: 'ta_IN', te: 'te_IN', kn: 'kn_IN', or: 'or_IN', as: 'as_IN' };
+const postLang = post.data.lang;
+const faqLd = post.data.faq.length
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      inLanguage: `${postLang}-IN`,
+      mainEntity: post.data.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+    }
+  : null;
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: absUrl('/') },
+    { '@type': 'ListItem', position: 2, name: 'Blog', item: absUrl('/blog/') },
+    { '@type': 'ListItem', position: 3, name: post.data.title, item: absUrl(`/blog/${post.id}/`) },
+  ],
+};
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'BlogPosting',
   headline: post.data.title,
   description: post.data.description,
   datePublished: post.data.pubDate.toISOString(),
-  ...(post.data.updatedDate ? { dateModified: post.data.updatedDate.toISOString() } : {}),
+  dateModified: (post.data.updatedDate ?? post.data.pubDate).toISOString(),
   author: { '@type': 'Organization', name: post.data.author },
   publisher: { '@type': 'Organization', name: site.name, logo: { '@type': 'ImageObject', url: absUrl('/icons/icon-512.png') } },
   image: absUrl(site.ogImage),
-  inLanguage: 'en-IN',
+  inLanguage: `${post.data.lang}-IN`,
   mainEntityOfPage: { '@type': 'WebPage', '@id': absUrl(`/blog/${post.id}/`) },
   keywords: post.data.tags.join(', '),
   articleSection: post.data.category,
@@ -46,8 +65,10 @@ const related = all
 <BaseLayout
   title={post.data.title}
   description={post.data.description}
-  jsonLd={jsonLd}
+  jsonLd={[jsonLd, breadcrumbLd, ...(faqLd ? [faqLd] : [])]}
   ogType="article"
+  lang={`${postLang}-IN`}
+  ogLocale={LOCALE[postLang]}
 >
   <article class="section blog-post">
     <div class="container">
@@ -73,8 +94,16 @@ const related = all
         <div class="post-progress__bar" data-post-progress></div>
       </div>
 
-      <div class="prose post-body">
+      <div class="prose post-body" lang={`${postLang}-IN`}>
         <Content />
+        {post.data.faq.length > 0 && (
+          <section class="post-faq">
+            <h2>{postLang === 'hi' ? 'अक्सर पूछे जाने वाले सवाल' : 'Frequently asked questions'}</h2>
+            {post.data.faq.map((f) => (
+              <details open><summary><strong>{f.q}</strong></summary><p>{f.a}</p></details>
+            ))}
+          </section>
+        )}
       </div>
 
       {post.data.tags.length > 0 && (

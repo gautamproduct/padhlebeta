@@ -1,0 +1,87 @@
+---
+/** Crawlable language hub, e.g. /hi/ — real localised HTML, linked via hreflang. */
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { localized, LOCAL_LANGS, PAGE_MAP, type LocalLang, type PageKey } from '~/data/localized';
+import { LANGUAGES } from '~/data/i18n';
+import { site } from '~/data/site';
+import { url, absUrl } from '~/lib/url';
+
+export function getStaticPaths() {
+  return LOCAL_LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as LocalLang;
+const c = localized[lang];
+const keys = Object.keys(PAGE_MAP) as PageKey[];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: c.hub.title,
+    description: c.hub.desc,
+    inLanguage: c.locale,
+    url: absUrl(`/${lang}/`),
+    isPartOf: { '@type': 'WebSite', name: site.name, url: absUrl('/') },
+    hasPart: keys.map((k) => ({ '@type': 'WebPage', name: c.pages[k].h1, url: absUrl(`/${lang}/${PAGE_MAP[k].slug}/`) })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: site.name, item: absUrl('/') },
+      { '@type': 'ListItem', position: 2, name: c.name, item: absUrl(`/${lang}/`) },
+    ],
+  },
+];
+---
+
+<BaseLayout title={c.hub.title} rawTitle description={c.hub.desc} jsonLd={jsonLd} lang={c.locale} ogLocale={c.ogLocale}>
+  <script is:inline define:vars={{ lang }}>try { localStorage.setItem('pb-lang', lang); } catch (e) {}</script>
+  <section class="section page-hero" lang={c.locale}>
+    <div class="container">
+      <header class="page-head">
+        <span class="eyebrow">{c.name}</span>
+        <h1>{c.hub.h1}</h1>
+        <p>{c.hub.intro}</p>
+        <p><small>🔒 {c.labels.privacy}</small></p>
+      </header>
+
+      <div class="grid grid--3 loc-cards">
+        {keys.map((k) => (
+          <a class="loc-card" href={url(`/${lang}/${PAGE_MAP[k].slug}/`)}>
+            <h2>{c.pages[k].h1}</h2>
+            <p>{c.pages[k].desc}</p>
+            <span class="loc-card__go">{c.labels.open} →</span>
+          </a>
+        ))}
+      </div>
+
+      <div class="prose loc-more">
+        <h2>{c.labels.more}</h2>
+        <ul>
+          <li><a href={url(`/ncert-pdf/?lang=${lang}`)}>{c.labels.ncert}</a></li>
+          <li><a href={url(`/exam-tools/?lang=${lang}`)}>{c.labels.exams}</a></li>
+          <li><a href={url(`/tools/?lang=${lang}`)}>{site.name} — 35+ tools</a></li>
+        </ul>
+        <p class="loc-langs">
+          {LANGUAGES.map((l) => (
+            <a href={url(l.code === 'en' ? '/' : `/${l.code}/`)} hreflang={l.code} aria-current={l.code === lang ? 'page' : undefined}>{l.nativeName}</a>
+          ))}
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .loc-cards { margin-top: var(--space-6, 2rem); }
+  .loc-card { display: block; padding: 1.25rem; border: 1px solid var(--border, #ddd); border-radius: 14px; background: var(--bg-elev, #fff); color: inherit; text-decoration: none; }
+  .loc-card:hover { border-color: var(--accent, #333); }
+  .loc-card h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
+  .loc-card p { font-size: .95rem; margin: 0 0 .75rem; opacity: .85; }
+  .loc-card__go { font-weight: 700; }
+  .loc-more { margin-top: var(--space-6, 2rem); }
+  .loc-langs { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+  .loc-langs a[aria-current] { font-weight: 800; text-decoration: none; }
+</style>

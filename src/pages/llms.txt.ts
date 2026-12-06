@@ -8,6 +8,7 @@ import { examProfiles } from '~/data/exams';
 import { platforms } from '~/data/platforms';
 import { ncertClasses, ncertPath, totalChapters, SESSION } from '~/data/ncert';
 import { absUrl } from '~/lib/url';
+import { localized, LOCAL_LANGS, PAGE_MAP, type PageKey } from '~/data/localized';
 
 export async function GET() {
   const posts = (await getCollection('blog', ({ data }) => !data.draft))
@@ -50,9 +51,17 @@ export async function GET() {
     })
     .join('\n\n');
 
+  const langSection = LOCAL_LANGS.map((l) => {
+    const c = localized[l];
+    const pages = (Object.keys(PAGE_MAP) as PageKey[])
+      .map((k) => `  - [${c.pages[k].h1}](${absUrl(`/${l}/${PAGE_MAP[k].slug}/`)}): ${c.pages[k].desc}`)
+      .join('\n');
+    return `- [${c.name} (${c.locale})](${absUrl(`/${l}/`)}): ${c.hub.desc}\n${pages}`;
+  }).join('\n');
+
   const body = `# ${site.name}
 
-> ${site.name} (padhlebeta.live) is India's #1 free, browser-local destination for JEE, NEET, UPSC, Class 10 & 12 Boards, SSC, Railways & all other Indian competitive exams: ${tools.length} zero-upload tools covering dark-to-white coaching PDF conversion, photo/signature/thumb/declaration resizing across ${examProfiles.length} Indian exam portals plus custom KB/pixel rules, exact-KB PDF compression, answer-key/rank/eligibility calculators, plus ${totalChapters} free Class 9–12 NCERT textbook chapters.
+> ${site.name} (padhlebeta.live) is India's free, browser-local destination for JEE, NEET, UPSC, Class 10 & 12 Boards, SSC, Railways & all other Indian competitive exams: ${tools.length} zero-upload tools covering dark-to-white coaching PDF conversion, photo/signature/thumb/declaration resizing across ${examProfiles.length} Indian exam portals plus custom KB/pixel rules, exact-KB PDF compression, answer-key/rank/eligibility calculators, plus ${totalChapters} free Class 9–12 NCERT textbook chapters.
 
 Key facts:
 - 100% browser-local: files, photos, signatures, and IDs never leave the user's device.
@@ -64,6 +73,12 @@ Key facts:
 ## All Tools (${tools.length})
 
 ${toolGroups}
+
+## Indian Language Pages
+
+Native-language landing pages (Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Odia, Assamese). The tools' interface is also available in these languages via ?lang=<code>.
+
+${langSection}
 
 ## Competitive Exam Photo, Signature & PDF Spec Guides
 
