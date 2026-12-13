@@ -132,6 +132,7 @@ const others = platforms.filter((o) => o.slug !== p.slug);
         {p.tips.map((t) => <li>{t}</li>)}
       </ul>
 
+      <p>Other dark backgrounds too? <a href={url('/change-pdf-background-color/')}>Change any PDF background from black to white</a> or <a href={url('/remove-black-background-from-pdf/')}>remove the black background from a PDF</a>.</p>
       <h2>Other free tools for your {p.name} notes</h2>
       <p>
         <a href={url('/tools/merge/')}>Merge</a> a chapter into one file,

@@ -45,6 +45,8 @@ const year = new Date().getFullYear();
         {intents.slice(0, 3).map((i) => (
           <li><a href={`${site.basePath}/${i.slug}/`}>{i.linkText}</a></li>
         ))}
+        <li><a href={`${site.basePath}/change-pdf-background-color/`}>Change PDF background to white</a></li>
+        <li><a href={`${site.basePath}/remove-black-background-from-pdf/`}>Remove black background from PDF</a></li>
         <li><a href={`${site.basePath}/print/`}>All print guides →</a></li>
       </ul>
     </div>
