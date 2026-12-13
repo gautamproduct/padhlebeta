@@ -63,8 +63,8 @@ export const I18N_DICT: Record<LangCode, Record<string, string>> = {
     'hdr.tagline': "Free Competitive Exam Toolkit",
     'hdr.cta': 'Dark → White',
     'hero.pill': '100% free · Browser-local · Works offline · Zero uploads',
-    'hero.title1': 'Everything for Indian competitive exams.',
-    'hero.title2': 'Right in your browser.',
+    'hero.title1': 'Dark PDF notes to white, print-ready A4.',
+    'hero.title2': 'Plus every exam form tool.',
     'hero.sub':
       'Free tools for every Indian exam — right in your browser. No uploads, no login.',
     'hero.search': 'Search JEE, NEET, UPSC, Boards, SSC, Railways, Banking, GATE & 35+ tools…',

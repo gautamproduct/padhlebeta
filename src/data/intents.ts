@@ -219,7 +219,7 @@ export const intents: readonly Intent[] = [
     slug: 'change-pdf-background-color',
     lang: 'en-IN',
     title: 'Convert PDF Background to White Online – Black to White',
-    h1: 'Change a PDF’s background colour to white',
+    h1: 'Convert PDF background to white — black to white, free',
     description:
       'Change PDF background colour to white online for printing — black, navy, green or grey pages. Works on phone, A4 output, free, no signup, no upload.',
     eyebrow: 'Any dark background → white',
