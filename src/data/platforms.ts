@@ -53,6 +53,10 @@ export const platforms: readonly Platform[] = [
     ],
     faq: [
       {
+        q: 'How do I print PW notes in white background?',
+        a: 'Download the PW class-notes PDF, drop it into the converter on this page and click Convert. The black board pages become white with dark handwriting. Print the new PDF — it uses far less ink.',
+      },
+      {
         q: 'How do I print PW notes without wasting ink?',
         a: 'Download the class-notes PDF, choose it in the converter on this page and click Convert. Dark board pages become white with dark handwriting, and the new PDF downloads automatically. Print that file instead of the original.',
       },
