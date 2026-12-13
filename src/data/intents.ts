@@ -22,6 +22,44 @@ export type Intent = {
 
 export const intents: readonly Intent[] = [
   {
+    slug: 'black-slides-to-white',
+    lang: 'en-IN',
+    title: 'Black Slide to White Slide Converter – PPT & PDF (Free)',
+    h1: 'Turn black slides into white slides',
+    description:
+      'Convert black-background PPT slides and lecture PDFs to white slides with dark text, ready to print on A4. Fit 1–64 slides per page. Free, no upload.',
+    eyebrow: 'Black slides → white slides',
+    linkText: 'Black slides to white',
+    intro:
+      'Lecture decks with a black background look great on a projector and terrible on paper. Save the deck as a PDF, drop it here, and every dark slide comes out white with dark text — several slides to an A4 page if you like.',
+    sections: [
+      {
+        h2: 'Got a PPT or PPTX file?',
+        body: [
+          'In PowerPoint or Google Slides choose File → Save as / Download → PDF. On a phone, open the deck and use Share → Print → Save as PDF. Then drop that PDF into the converter above.',
+          'Animations and speaker notes are not needed — the PDF keeps every slide exactly as it looks.',
+        ],
+      },
+      {
+        h2: 'How many slides per page?',
+        body: [
+          '2 per page keeps diagrams large. 4 or 6 per page is ideal for quick revision. Up to 64 is possible for an overview sheet.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: 'Can I upload a PPT file directly?',
+        a: 'Save or export it as a PDF first (File → Save as → PDF), then drop the PDF here. The conversion runs in your browser, so nothing is uploaded.',
+      },
+      {
+        q: 'Will coloured text on the slides still be visible?',
+        a: 'Yes. Colours flip to their opposite shade so different colours stay different. Tick “Black & white output” if you want plain black text.',
+      },
+    ],
+    defaults: { perSheet: '4' },
+  },
+  {
     slug: 'black-background-pdf-to-white',
     lang: 'en-IN',
     title: 'Black Background PDF to White – Free Online Converter',
@@ -180,7 +218,7 @@ export const intents: readonly Intent[] = [
   {
     slug: 'change-pdf-background-color',
     lang: 'en-IN',
-    title: 'Change PDF Background Black to White Online – Free',
+    title: 'Convert PDF Background to White Online – Black to White',
     h1: 'Change a PDF’s background colour to white',
     description:
       'Change PDF background colour to white online for printing — black, navy, green or grey pages. Works on phone, A4 output, free, no signup, no upload.',

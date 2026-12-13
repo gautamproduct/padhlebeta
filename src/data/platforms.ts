@@ -24,11 +24,14 @@ export type Platform = {
   settingsWhy: string;
   tips: readonly string[];
   faq: readonly { q: string; a: string }[];
+  /** Optional SERP title override (≤ 60 chars) matching how students actually search. */
+  seoTitle?: string;
 };
 
 export const platforms: readonly Platform[] = [
   {
     slug: 'physics-wallah-notes',
+    seoTitle: 'PW Notes Printable PDF – Convert Black to White (Free)',
     name: 'PW',
     fullName: 'Physics Wallah (PW)',
     aliases: ['Physics Wallah', 'PW', 'PW app', 'Arjuna', 'Lakshya', 'Yakeen', 'Prayas'],
