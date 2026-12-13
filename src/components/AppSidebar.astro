@@ -104,27 +104,6 @@ const catBadge: Record<ToolCategory, { light: string; dark: string }> = {
       </li>
     </ul>
 
-    <div class="sb__section-label sb__text" data-i18n="nav.toolCategories">Tool Categories</div>
-    <ul class="sb__list" role="list">
-      {cats.map((c) => {
-        const catHref = url(`/category/${c.key}/`);
-        const isCatActive = here.startsWith(`/category/${c.key}`);
-        return (
-          <li>
-            <a href={catHref} class:list={['sb__link', { 'is-active': isCatActive }]} title={c.fullLabel}>
-              <span class="sb__cat-badge" style={`--cat:${catBadge[c.key].light};--cat-dark:${catBadge[c.key].dark}`} aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                  <path d={catIcon[c.key]} />
-                </svg>
-              </span>
-              <span class="sb__text" data-i18n={`cat.${c.key}`}>{c.label}</span>
-              <span class="sb__count sb__text">{c.count}</span>
-            </a>
-          </li>
-        );
-      })}
-    </ul>
-
     <div class="sb__section-label sb__text" data-i18n="nav.studyGuides">Study &amp; Guides</div>
     <ul class="sb__list" role="list">
       <li>

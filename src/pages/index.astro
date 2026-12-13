@@ -104,11 +104,6 @@ import HomeTasks from '~/components/HomeTasks.astro';
   {/* HERO — Jellykit-style Universal Exam & Student Workbench */}
   <section class="hero" id="convert">
     <div class="container hero__inner">
-      <p class="pill">
-        <span class="pill__dot" aria-hidden="true"></span>
-        <span data-i18n="hero.pill">100% free · Browser-local · Works offline · Zero uploads</span>
-      </p>
-
       <h1 class="hero__title">
         <span data-i18n="hero.title1">Everything for Indian competitive exams.</span>
         <span class="hero__accent" data-i18n="hero.title2">Right in your browser.</span>
@@ -122,18 +117,18 @@ import HomeTasks from '~/components/HomeTasks.astro';
       {/* Secondary: everything else */}
       <HomeTasks />
 
-      {/* Quick Action Pills */}
-      <div class="quick-bar" aria-label="Quick actions">
-        {quickActions.map((q) => (
-          <a href={url(q.href)} class:list={['q-pill', { 'q-pill--hot': q.hot }]} data-i18n={q.i18n}>{q.label}</a>
-        ))}
-      </div>
+    </div>
+  </section>
 
-      <ul class="assure" role="list">
-        <li data-i18n="hero.assure1">🔒 Files never leave your device</li>
-        <li data-i18n="hero.assure2">🎯 JEE · NEET · UPSC · Boards · SSC · Railways · Banking &amp; all exams</li>
-        <li data-i18n="hero.assure3">⚡ No login · Offline ready</li>
-      </ul>
+  {/* BEFORE / AFTER (Dark-to-Light Flagship Showcase) */}
+  <section class="section compare-section section--soft">
+    <div class="container">
+      <header class="center-head">
+        <span class="eyebrow" data-i18n="sec.baEyebrow">Flagship PDF Converter</span>
+        <h2 data-i18n="sec.baTitle">Same coaching notes. A fraction of the ink.</h2>
+        <p data-i18n="sec.baSub">Drag the slider. Auto mode flips black board slides to pure white A4 while leaving white pages untouched.</p>
+      </header>
+      <BeforeAfter />
     </div>
   </section>
 
@@ -196,22 +191,8 @@ import HomeTasks from '~/components/HomeTasks.astro';
     </div>
   </section>
 
-  {/* BEFORE / AFTER (Dark-to-Light Flagship Showcase) */}
-  <section class="section compare-section section--soft">
-    <div class="container">
-      <header class="center-head">
-        <span class="eyebrow" data-i18n="sec.baEyebrow">Flagship PDF Converter</span>
-        <h2 data-i18n="sec.baTitle">Same coaching notes. A fraction of the ink.</h2>
-        <p data-i18n="sec.baSub">Drag the slider. Auto mode flips black board slides to pure white A4 while leaving white pages untouched.</p>
-      </header>
-      <BeforeAfter />
-    </div>
-  </section>
 
   <HomeNcert />
-
-  <TugOfWar />
-
   {/* HOW IT WORKS */}
   <section class="section section--soft">
     <div class="container">
