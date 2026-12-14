@@ -20,6 +20,8 @@ export type Intent = {
   defaults?: Record<string, string | boolean>;
   /** Short label used when linking to this page. */
   linkText: string;
+  /** Optional in-text link to a sibling page, with exact-match anchor, so each page owns its own query. */
+  seeAlso?: { before: string; anchor: string; slug: string; after: string };
 };
 
 export const intents: readonly Intent[] = [
@@ -191,7 +193,7 @@ export const intents: readonly Intent[] = [
     slug: 'remove-black-background-from-pdf',
     lang: 'en-IN',
     title: 'Remove Black Background from PDF – Free Online Remover',
-    h1: 'Remove the black background from a PDF',
+    h1: 'Remove black background from PDF — free, online',
     description:
       'Remove the black background from PDF notes and slides while keeping all text, handwriting and diagrams. Output is white, A4 and print-ready. Free.',
     eyebrow: 'Background removal for notes',
@@ -212,7 +214,19 @@ export const intents: readonly Intent[] = [
           'There is no page limit, no watermark and no signup, and the PDF never leaves your device.',
         ],
       },
+      {
+        h2: 'A PDF black background remover that keeps your notes',
+        body: [
+          'Most “background remover” tools are made for photos and cut away whatever they think is background. A PDF black background remover for notes has to do the opposite: keep every stroke of writing and every diagram, and only turn the black page white. That is what this one does, page by page, for the whole PDF at once.',
+        ],
+      },
     ],
+    seeAlso: {
+      before: 'Background is navy, green or grey rather than black? Use the ',
+      anchor: 'PDF background colour change',
+      slug: 'change-pdf-background-color',
+      after: ' page — it turns any dark background white.',
+    },
     faq: [
       {
         q: 'What is the best free PDF black background remover?',
@@ -242,6 +256,12 @@ export const intents: readonly Intent[] = [
       'Change PDF background colour to white online for printing — black, navy, green or grey pages. Works on phone, A4 output, free, no signup, no upload.',
     eyebrow: 'Any dark background → white',
     linkText: 'Change PDF background colour',
+    seeAlso: {
+      before: 'Only want the black page gone and the writing kept? See how to ',
+      anchor: 'remove black background from PDF',
+      slug: 'remove-black-background-from-pdf',
+      after: ' notes and slides without losing any content.',
+    },
     intro:
       'Navy, charcoal, deep green or pure black — if the background is dark, this converter turns it white and makes the writing dark, so the page prints like normal notes.',
     sections: [

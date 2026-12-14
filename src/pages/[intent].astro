@@ -71,6 +71,9 @@ const related = intents.filter((o) => o.slug !== it.slug && o.lang === it.lang).
           {sec.body.map((para) => <p>{para}</p>)}
         </>
       ))}
+      {it.seeAlso && (
+        <p>{it.seeAlso.before}<a href={url(`/${it.seeAlso.slug}/`)}>{it.seeAlso.anchor}</a>{it.seeAlso.after}</p>
+      )}
 
       <h2>{hi ? 'Kis platform ke notes?' : 'Notes from a specific platform?'}</h2>
       <p class="chips">
