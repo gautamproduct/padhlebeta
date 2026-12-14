@@ -237,7 +237,7 @@ export const intents: readonly Intent[] = [
     slug: 'change-pdf-background-color',
     lang: 'en-IN',
     title: 'Convert PDF Background to White Online – Black to White',
-    h1: 'Convert PDF background to white — black to white, free',
+    h1: 'PDF background colour change — black to white, free',
     description:
       'Change PDF background colour to white online for printing — black, navy, green or grey pages. Works on phone, A4 output, free, no signup, no upload.',
     eyebrow: 'Any dark background → white',
@@ -250,6 +250,13 @@ export const intents: readonly Intent[] = [
         body: [
           '1. Choose your PDF above — it opens on your device, nothing is uploaded. 2. Leave the mode on Auto: every dark page is detected and turned white, and pages that are already white are left alone. 3. Download the new PDF and print it at 100% scale.',
           'On a phone the steps are the same in Chrome or Safari. The whole PDF is processed in one go, so a 200-page module does not have to be done page by page.',
+        ],
+      },
+      {
+        h2: 'A free PDF background changer and white background converter',
+        body: [
+          'This page is a PDF background changer built for one job: a PDF background change from black to white. Drop in a black or dark PDF and you get a PDF with a white background and dark text — so it works as a white background PDF converter, a black PDF to white PDF converter and a PDF black background to white converter in one.',
+          'Everything happens online in your browser, so the PDF background colour change takes a few seconds even on a phone, and the file is never uploaded anywhere.',
         ],
       },
       {
@@ -273,6 +280,14 @@ export const intents: readonly Intent[] = [
       {
         q: 'Can I change a PDF background from black to white on my phone?',
         a: 'Yes. The converter works in Chrome or Safari on Android and iPhone. Pick the PDF from Files or WhatsApp downloads, tap Convert and save the white PDF.',
+      },
+      {
+        q: 'How do I do a PDF background change from black to white?',
+        a: 'Choose the PDF above and press Convert. Every black page gets a white background with dark text, and pages that are already white stay as they are. Download the new PDF — that is the whole PDF background change.',
+      },
+      {
+        q: 'What is the best free PDF white background converter?',
+        a: 'For notes and slides, use a converter that inverts only the dark pages and keeps highlights readable, like the one on this page. It is free, has no watermark or page limit, and works on phone and laptop.',
       },
       {
         q: 'Can I change the background to a colour other than white?',
