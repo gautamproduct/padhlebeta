@@ -57,7 +57,7 @@ import FlagshipBanner from '~/components/FlagshipBanner.astro';
 <BaseLayout
   title={`NCERT Books PDF Download ${SESSION} – Class 9, 10, 11, 12 (Free)`}
   rawTitle
-  description={`Download NCERT books PDF for Class 9, 10, 11 & 12 — all ${totalChapters} chapters, latest ${SESSION} edition. Read online or download free, no login. Physics, Chemistry, Maths, Biology & more.`}
+  description={`Free NCERT books PDF for Class 9, 10, 11 & 12 — all ${totalChapters} chapters, ${SESSION} edition. Read online or download, no login. Physics, Chemistry, Maths, Biology.`}
   ogImage="/og/ncert.png"
   jsonLd={jsonLd}
 >
@@ -66,8 +66,9 @@ import FlagshipBanner from '~/components/FlagshipBanner.astro';
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'NCERT PDF' }]} />
       <header class="hub-head">
         <span class="eyebrow">NCERT · {SESSION} edition</span>
-        <h1>Every NCERT chapter.<br /><span class="hl">Free PDF, one tap.</span></h1>
-        <p>Class 9 to 12, chapter-wise. Read online or download — no login, no ads in your way, no limits.</p>
+        <!-- H1 uses the words people search ("ncert books pdf", "ncert pdf"); Search Console showed the old slogan H1 ranking ~9. -->
+        <h1>NCERT Books PDF<br /><span class="hl">Class 9 to 12, free.</span></h1>
+        <p>Every NCERT chapter, {SESSION} edition. Read online or download — no login, no ads in your way, no limits.</p>
       </header>
 
       <div class="search" role="search">

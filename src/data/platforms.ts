@@ -26,6 +26,14 @@ export type Platform = {
   faq: readonly { q: string; a: string }[];
   /** Optional SERP title override (≤ 60 chars) matching how students actually search. */
   seoTitle?: string;
+  /** Optional meta description override (≤ 158 chars). */
+  seoDescription?: string;
+  /**
+   * Optional answer block for searchers who want something other than printing
+   * (e.g. "class 9 books pdf"): an honest pointer to where it officially lives,
+   * plus free alternatives on this site. Never link to pirated copies.
+   */
+  lookingFor?: { h2: string; body: readonly string[]; links: readonly { label: string; href: string }[] };
 };
 
 export const platforms: readonly Platform[] = [
@@ -309,6 +317,23 @@ export const platforms: readonly Platform[] = [
   },
   {
     slug: 'next-toppers-notes',
+    // Search Console (Dec 2026): most impressions are "next toppers class 9 books pdf",
+    // "class 9 sample paper pdf" and "notes class 10 pdf", so the title names Class 9 & 10.
+    seoTitle: 'Next Toppers Class 9 & 10 Notes PDF – Print in White (Free)',
+    seoDescription:
+      'Next Toppers Class 9 & 10 notes, books and sample paper PDFs: where to find them in the app, and how to print them white on A4 with 60% less ink. Free.',
+    lookingFor: {
+      h2: 'Looking for Next Toppers Class 9 or 10 books, notes or sample papers?',
+      body: [
+        'Next Toppers notes, books and sample papers come from Next Toppers itself — through their app, website or official channels. Padhle Beta does not host or share their material, and copies on random sites are often outdated or incomplete.',
+        'In most coaching apps, lecture notes sit inside each lecture (look for a Notes, PDF or Attachments tab) and books or sample papers are in the batch or store section. Once the PDF is on your phone or laptop, open it in the converter at the top of this page to print it in white.',
+        'Need a free, official textbook alongside it? NCERT books are what Class 9 and 10 board papers are written from, and every chapter is free below.',
+      ],
+      links: [
+        { label: 'NCERT Class 9 books PDF (all subjects)', href: '/ncert-pdf/class-9/' },
+        { label: 'NCERT Class 10 books PDF (all subjects)', href: '/ncert-pdf/class-10/' },
+      ],
+    },
     name: 'Next Toppers',
     fullName: 'Next Toppers',
     aliases: ['Next Toppers', 'Class 10 notes', 'Class 9 notes'],
@@ -326,6 +351,18 @@ export const platforms: readonly Platform[] = [
       {
         q: 'How do I print Class 10 notes cheaply?',
         a: 'Convert dark PDFs to light black & white on this page and print 2 per sheet. Padhle Beta is not affiliated with Next Toppers.',
+      },
+      {
+        q: 'Where can I get Next Toppers Class 9 books PDF?',
+        a: 'From Next Toppers’ own app, website or official channels — they publish their books and notes. Padhle Beta does not host them. For a free official textbook, NCERT Class 9 books are available chapter-wise on this site.',
+      },
+      {
+        q: 'How do I get notes from the Next Toppers app?',
+        a: 'Open the batch, then the lecture — notes are usually attached to the lecture as a PDF (Notes or Attachments). Download it, then open it on this page to turn dark pages white before printing.',
+      },
+      {
+        q: 'How do I print a Next Toppers sample paper PDF?',
+        a: 'Sample papers are usually already white, so print them as they are at 1 per sheet for exam practice. If a paper or its solutions have a dark background, convert them here first.',
       },
     ],
   },

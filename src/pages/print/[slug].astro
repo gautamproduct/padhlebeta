@@ -21,7 +21,7 @@ const pdfLabel = `${label} PDF`;
 const longTitle = `${pdfLabel} – Print White A4 & Save 60% Ink (Free)`;
 const title = p.seoTitle ?? (longTitle.length <= 62 ? longTitle : `${pdfLabel} – Print in White, Save Ink`);
 const longDesc = `Convert ${p.fullName} black-background PDF notes into crisp white, A4 print-ready pages (2 or 4 per sheet). Built for ${p.exams.slice(0, 2).join(' & ')}. Free, zero upload.`;
-const description = longDesc.length <= 158 ? longDesc : `Convert ${p.name} dark PDFs to white, A4 print-ready pages in seconds. Free, no signup, nothing uploaded.`;
+const description = p.seoDescription ?? (longDesc.length <= 158 ? longDesc : `Convert ${p.name} dark PDFs to white, A4 print-ready pages in seconds. Free, no signup, nothing uploaded.`);
 
 const steps = [
   `Download your ${p.name} PDF to your phone or laptop.`,
@@ -103,6 +103,16 @@ const others = platforms.filter((o) => o.slug !== p.slug);
 
   <section class="section section--tight">
     <div class="container prose-wrap">
+      {p.lookingFor && (
+        <>
+          <h2>{p.lookingFor.h2}</h2>
+          {p.lookingFor.body.map((b) => <p>{b}</p>)}
+          <ul role="list">
+            {p.lookingFor.links.map((l) => <li><a href={url(l.href)}>{l.label}</a></li>)}
+          </ul>
+        </>
+      )}
+
       <h2>What you’ll print from {p.name}</h2>
       <div class="materials">
         {p.materials.map((m) => (
