@@ -69,6 +69,32 @@ const faq = [
   },
 ];
 
+// Searchers mostly type "<brand> notes pdf" / "<brand> free notes" (Search Console, Dec 2026).
+// Answer that honestly on every coaching-brand page: where the notes officially live, plus
+// free NCERT books on this site. Pages can override with their own lookingFor.
+const boards = p.exams.some((e) => /Class (9|10)|CBSE Boards/.test(e)) && !p.exams.some((e) => /Class 1[12]|JEE|NEET/.test(e));
+const lookingFor = p.lookingFor ?? (p.slug.endsWith('-notes') ? {
+  h2: `Looking for ${p.name} notes PDF?`,
+  body: [
+    `${p.fullName} notes and study material come from ${p.fullName} itself — usually inside the lecture or batch in their app or website (look for a Notes, PDF or Attachments section). Padhle Beta does not host or share coaching material, and “free notes” uploads elsewhere are often incomplete, outdated or not theirs.`,
+    `Once the PDF is on your phone or laptop, open it in the converter at the top of this page to turn dark pages white and print them on A4.`,
+    boards
+      ? 'Want a free, official textbook alongside? Board papers are written from NCERT, and every chapter is free below.'
+      : p.exams.some((e) => /NEET/.test(e))
+        ? 'Want free, official study material alongside? NEET Biology and JEE Chemistry questions are written closely from NCERT, and every chapter is free below.'
+        : 'Want free, official study material alongside? JEE Chemistry questions are written closely from NCERT, and every chapter is free below.',
+  ],
+  links: boards
+    ? [{ label: 'NCERT Class 9 books PDF', href: '/ncert-pdf/class-9/' }, { label: 'NCERT Class 10 books PDF', href: '/ncert-pdf/class-10/' }]
+    : [{ label: 'NCERT Class 11 books PDF', href: '/ncert-pdf/class-11/' }, { label: 'NCERT Class 12 books PDF', href: '/ncert-pdf/class-12/' }],
+} : undefined);
+if (!p.lookingFor && lookingFor) {
+  faq.splice(1, 0, {
+    q: `Where can I get ${p.name} notes PDF for free?`,
+    a: `From ${p.fullName}’s own app or website — notes are usually attached to each lecture. Padhle Beta does not host them. For free official textbooks, NCERT books are available chapter-wise on this site.`,
+  });
+}
+
 const others = platforms.filter((o) => o.slug !== p.slug);
 ---
 
@@ -103,12 +129,12 @@ const others = platforms.filter((o) => o.slug !== p.slug);
 
   <section class="section section--tight">
     <div class="container prose-wrap">
-      {p.lookingFor && (
+      {lookingFor && (
         <>
-          <h2>{p.lookingFor.h2}</h2>
-          {p.lookingFor.body.map((b) => <p>{b}</p>)}
+          <h2>{lookingFor.h2}</h2>
+          {lookingFor.body.map((b) => <p>{b}</p>)}
           <ul role="list">
-            {p.lookingFor.links.map((l) => <li><a href={url(l.href)}>{l.label}</a></li>)}
+            {lookingFor.links.map((l) => <li><a href={url(l.href)}>{l.label}</a></li>)}
           </ul>
         </>
       )}

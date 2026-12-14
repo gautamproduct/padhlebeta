@@ -10,6 +10,8 @@ export type Intent = {
   /** SERP title, ≤ 60 chars. */
   title: string;
   h1: string;
+  /** Optional 1–2 sentence direct answer shown right under the H1 (featured snippet / AI answer bait). */
+  answer?: string;
   description: string;
   eyebrow: string;
   intro: string;
@@ -435,6 +437,8 @@ export const intents: readonly Intent[] = [
     lang: 'hi-IN',
     title: 'PDF का Background White कैसे करें – Free (Black to White)',
     h1: 'PDF ka black background white kaise kare?',
+    answer:
+      'PDF ka black background white karne ke liye: is page par apni PDF chunein, “Convert” dabayein aur nayi white PDF download karein. Kaale pages safed ho jaate hain aur text kaala — free, bina signup, phone par bhi.',
     description:
       'PW, Unacademy ke black background notes ko white A4 printable PDF me badlein — free, bina signup, file upload nahi hoti. 60% tak ink bachayein.',
     eyebrow: 'Hindi / Hinglish guide',

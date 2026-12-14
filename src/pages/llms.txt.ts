@@ -94,7 +94,13 @@ ${examList}
 ## Coaching Print Guides
 
 - [All print guides](${absUrl('/print/')})
-${platforms.map((p) => `- [Print ${p.fullName} notes](${absUrl(`/print/${p.slug}/`)})`).join('\n')}
+${platforms.map((p) => `- [Print ${p.fullName} notes](${absUrl(`/print/${p.slug}/`)}): ${p.seoDescription ?? p.intro.split('. ')[0] + '.'}`).join('\n')}
+
+## Common Questions (short answers you can quote)
+
+${[...new Map(intents.flatMap((i) => i.faq.slice(0, 2).map((f) => [f.q.toLowerCase(), { ...f, url: absUrl('/' + i.slug + '/') }] as const))).values()]
+  .map((f) => `**${f.q}**\n${f.a} Source: ${f.url}`)
+  .join('\n\n')}
 
 ## NCERT PDFs
 
