@@ -9,7 +9,7 @@ const API: string = (import.meta.env.PUBLIC_PAY_API ?? '').replace(/\/$/, '');
 const GOOGLE_ID: string = import.meta.env.PUBLIC_GOOGLE_CLIENT_ID ?? '';
 export const ENABLED = !!(API && GOOGLE_ID);
 export const FREE_PER_DAY = 3;
-export const PRICE_RUPEES = 29;
+export const PRICE_RUPEES = 30;
 
 const FREE_KEY = 'pb_free_v1';
 const PASS_KEY = 'pb_pass_v2';
@@ -58,6 +58,8 @@ function loadScript(src: string): Promise<void> {
   });
 }
 
+import { paywallStrings } from './paywall-i18n';
+
 const HELP = 'gautamcoder@gmail.com';
 
 async function api<T>(path: string, body: unknown, tries = 1): Promise<T> {
@@ -85,6 +87,7 @@ const CSS = `
 .pbpw__box:focus{outline:none}
 .pbpw__emoji{font-size:30px;line-height:1}
 .pbpw__price{font-size:56px;font-weight:800;line-height:1;margin:8px 0 4px;color:var(--accent,#3554f5);letter-spacing:-.03em}
+.pbpw__per{font-size:.32em;font-weight:700;color:var(--fg-muted,#3a3f52);margin-left:4px;letter-spacing:0}
 .pbpw__rs{font-size:.55em;vertical-align:.45em;margin-right:2px}
 .pbpw__h{font-size:18px;font-weight:700;color:var(--fg-muted,#3a3f52);margin:0 0 10px}
 .pbpw__p{font-size:16px;line-height:1.45;margin:0 0 6px;color:var(--fg,#14161f)}
@@ -108,7 +111,7 @@ function showPill(onUnlocked: () => void) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'pbpw__pill';
-  b.textContent = `🔒 Your PDF is ready · Unlock ₹${PRICE_RUPEES}`;
+  b.textContent = paywallStrings(PRICE_RUPEES, FREE_PER_DAY).pill;
   b.addEventListener('click', () => { b.remove(); showPaywall(onUnlocked); });
   document.body.appendChild(b);
 }
@@ -116,6 +119,7 @@ function showPill(onUnlocked: () => void) {
 /** Show the ₹29 offer; onUnlocked runs once the account has an active pass. */
 export function showPaywall(onUnlocked: () => void) {
   if (document.querySelector('.pbpw')) return;
+  const s = paywallStrings(PRICE_RUPEES, FREE_PER_DAY);
   document.querySelector('.pbpw__pill')?.remove();
   if (!document.getElementById('pbpw-css')) {
     const st = document.createElement('style');
@@ -132,13 +136,13 @@ export function showPaywall(onUnlocked: () => void) {
   wrap.innerHTML = `
     <div class="pbpw__box" tabindex="-1">
       <div class="pbpw__emoji" aria-hidden="true">☕🥟</div>
-      <div class="pbpw__price" id="pbpw-price"><span class="pbpw__rs">₹</span>${PRICE_RUPEES}</div>
-      <div class="pbpw__h" id="pbpw-h">Ek samosa-chai ka kharcha</div>
-      <p class="pbpw__p" id="pbpw-p"><b>Unlimited PDFs · 30 din</b><br>Aaj ke ${FREE_PER_DAY} free PDFs ho gaye.</p>
-      <p class="pbpw__sub">Sirf ₹1/din · UPI, card, sab chalta hai</p>
+      <div class="pbpw__price" id="pbpw-price"><span class="pbpw__rs">₹</span>${PRICE_RUPEES}<span class="pbpw__per">${s.per}</span></div>
+      <div class="pbpw__h" id="pbpw-h">${s.h}</div>
+      <p class="pbpw__p" id="pbpw-p"><b>${s.p1}</b><br>${s.p2}</p>
+      <p class="pbpw__sub">${s.sub}</p>
       <div data-step></div>
       <p class="pbpw__msg" data-msg aria-live="polite"></p>
-      <button type="button" class="pbpw__x" data-close>Abhi nahi</button>
+      <button type="button" class="pbpw__x" data-close>${s.no}</button>
     </div>`;
   const step = wrap.querySelector<HTMLElement>('[data-step]')!;
   const msg = wrap.querySelector<HTMLElement>('[data-msg]')!;
@@ -174,8 +178,8 @@ export function showPaywall(onUnlocked: () => void) {
   };
 
   const showPay = (idToken: string, email: string) => {
-    step.innerHTML = `<button type="button" class="pbpw__btn" data-pay>Pay ₹${PRICE_RUPEES} · UPI / Card</button>
-      <p class="pbpw__fine">No auto-renew · Secured by Razorpay · Paid but not unlocked? Full refund: ${HELP}</p>`;
+    step.innerHTML = `<button type="button" class="pbpw__btn" data-pay>${s.pay}</button>
+      <p class="pbpw__fine">${s.fine} ${HELP}</p>`;
     say(`Signed in as ${email}`);
     const btn = step.querySelector<HTMLButtonElement>('[data-pay]')!;
     btn.focus();
@@ -191,7 +195,7 @@ export function showPaywall(onUnlocked: () => void) {
           amount: o.amount,
           currency: 'INR',
           name: 'PadhleBeta',
-          description: 'Unlimited PDFs · 30 days',
+          description: 'Unlimited PDFs · 1 month',
           prefill: { email },
           theme: { color: '#3554f5' },
           handler: async (r: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
@@ -205,12 +209,12 @@ export function showPaywall(onUnlocked: () => void) {
               say(`Paid ✓ but unlock is slow. Sign in again with the same Google account in a minute — it will unlock. Still stuck? ${HELP} · ID ${r.razorpay_payment_id}`, true);
             }
           },
-          modal: { ondismiss: () => { btn.disabled = false; btn.textContent = `Pay ₹${PRICE_RUPEES} · UPI / Card`; } },
+          modal: { ondismiss: () => { btn.disabled = false; btn.textContent = s.pay; } },
         });
         rzp.open();
       } catch (e) {
         btn.disabled = false;
-        btn.textContent = `Pay ₹${PRICE_RUPEES} · UPI / Card`;
+        btn.textContent = s.pay;
         if ((e as Error).message === 'auth') { close(); showPaywall(onUnlocked); return; } // token expired → sign in again
         say('Could not open payment. Check internet and try again.', true);
       }
@@ -239,8 +243,8 @@ export function showPaywall(onUnlocked: () => void) {
         },
       });
       const dark = document.documentElement.dataset.theme === 'dark';
-      g.renderButton(step.querySelector('[data-g]'), { theme: dark ? 'filled_black' : 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', width: 280 });
-      say('Ek baar sign-in — pass kisi bhi device pe chalega. Already paid? Sign in to restore.');
+      g.renderButton(step.querySelector('[data-g]'), { theme: dark ? 'filled_black' : 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', width: 280, locale: (localStorage.getItem('pb-lang') || 'en') });
+      say(s.sign);
     })
     .catch(() => say('Could not load Google sign-in. Check internet.', true));
 }

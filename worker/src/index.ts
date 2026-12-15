@@ -15,7 +15,7 @@ export interface Env {
   ALLOWED_ORIGINS: string; // comma-separated
 }
 
-const PRICE_PAISE = 2900;
+const PRICE_PAISE = 3000;
 const PASS_MS = 30 * 864e5;
 
 type User = { sub: string; email: string };
