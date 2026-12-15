@@ -146,6 +146,10 @@ const bingToken = import.meta.env.PUBLIC_BING_SITE_VERIFICATION;
     </div>
     <CommandPalette />
     <script>
+      import { claimLinkPayment } from '~/lib/paywall';
+      claimLinkPayment();
+    </script>
+    <script>
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});

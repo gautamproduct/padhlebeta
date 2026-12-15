@@ -41,6 +41,7 @@ jobs:
           # Paywall stays off until both are set (repo Settings → Variables).
           PUBLIC_PAY_API: ${{ vars.PUBLIC_PAY_API }}
           PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.PUBLIC_GOOGLE_CLIENT_ID }}
+          PUBLIC_PAY_LINK: ${{ vars.PUBLIC_PAY_LINK }}
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

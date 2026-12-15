@@ -7,7 +7,11 @@
 
 const API: string = (import.meta.env.PUBLIC_PAY_API ?? '').replace(/\/$/, '');
 const GOOGLE_ID: string = import.meta.env.PUBLIC_GOOGLE_CLIENT_ID ?? '';
-export const ENABLED = !!(API && GOOGLE_ID);
+const PAY_LINK: string = import.meta.env.PUBLIC_PAY_LINK ?? '';
+/** Link mode: no keys, no login. Razorpay Payment Page redirects back with ?razorpay_payment_id=… */
+const LINK_MODE = !!PAY_LINK && !(API && GOOGLE_ID);
+export const ENABLED = !!(API && GOOGLE_ID) || LINK_MODE;
+const PASS_MS = 30 * 864e5;
 export const FREE_PER_DAY = 3;
 export const PRICE_RUPEES = 30;
 
@@ -221,6 +225,19 @@ export function showPaywall(onUnlocked: () => void) {
     });
   };
 
+  if (LINK_MODE) {
+    step.innerHTML = `<a class="pbpw__btn" data-pay href="${PAY_LINK}" target="_blank" rel="noopener" style="text-decoration:none">${s.pay}</a>
+      <p class="pbpw__fine">${s.fine} ${HELP}</p>`;
+    document.body.appendChild(wrap);
+    document.body.style.overflow = 'hidden';
+    step.querySelector<HTMLElement>('[data-pay]')!.focus();
+    // The payment tab lands back on our site and saves the pass; this tab hears it and downloads.
+    const onStore = (e: StorageEvent) => {
+      if (e.key === PASS_KEY && hasPass()) { window.removeEventListener('storage', onStore); unlocked = true; close(); onUnlocked(); }
+    };
+    window.addEventListener('storage', onStore);
+    return;
+  }
   // Step 1: Google sign-in (also restores a pass bought on another device).
   step.innerHTML = `<div class="pbpw__g" data-g></div>`;
   document.body.appendChild(wrap);
@@ -247,4 +264,25 @@ export function showPaywall(onUnlocked: () => void) {
       say(s.sign);
     })
     .catch(() => say('Could not load Google sign-in. Check internet.', true));
+}
+
+/** Called on every page load: a Razorpay Payment Page redirect carries razorpay_payment_id. */
+export function claimLinkPayment() {
+  if (!LINK_MODE) return;
+  const q = new URLSearchParams(location.search);
+  const id = q.get('razorpay_payment_id');
+  const status = q.get('razorpay_payment_link_status') ?? q.get('status') ?? 'paid';
+  if (!id || !/^pay_[A-Za-z0-9]+$/.test(id) || !/paid|captured|success/i.test(status)) return;
+  const cur = read<CachedPass>(PASS_KEY);
+  if (!(cur && cur.email === id)) {
+    write(PASS_KEY, { until: Math.max(Date.now(), cur?.until ?? 0) + PASS_MS, email: id } satisfies CachedPass);
+  }
+  history.replaceState(null, '', location.pathname);
+  const until = new Date(read<CachedPass>(PASS_KEY)!.until).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const b = document.createElement('div');
+  b.setAttribute('role', 'status');
+  b.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:9999;background:#12804a;color:#fff;padding:12px 18px;border-radius:999px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.25)';
+  b.textContent = `✓ Unlimited PDFs unlocked till ${until}. You can close this tab.`;
+  document.body.appendChild(b);
+  setTimeout(() => b.remove(), 8000);
 }
