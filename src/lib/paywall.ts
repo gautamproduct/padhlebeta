@@ -270,9 +270,11 @@ export function showPaywall(onUnlocked: () => void) {
 export function claimLinkPayment() {
   if (!LINK_MODE) return;
   const q = new URLSearchParams(location.search);
-  const id = q.get('razorpay_payment_id');
+  // Razorpay Payment Page redirects to ?pb_paid=1 (it may also append razorpay_payment_id).
+  const rzpId = q.get('razorpay_payment_id');
+  const id = rzpId && /^pay_[A-Za-z0-9]+$/.test(rzpId) ? rzpId : q.get('pb_paid') === '1' ? 'page:' + Date.now() : '';
   const status = q.get('razorpay_payment_link_status') ?? q.get('status') ?? 'paid';
-  if (!id || !/^pay_[A-Za-z0-9]+$/.test(id) || !/paid|captured|success/i.test(status)) return;
+  if (!id || !/paid|captured|success/i.test(status)) return;
   const cur = read<CachedPass>(PASS_KEY);
   if (!(cur && cur.email === id)) {
     write(PASS_KEY, { until: Math.max(Date.now(), cur?.until ?? 0) + PASS_MS, email: id } satisfies CachedPass);
