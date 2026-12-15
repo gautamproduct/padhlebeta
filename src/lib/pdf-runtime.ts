@@ -4,6 +4,8 @@
  * Tools that only need pdf-lib use `getPdfLib()`.
  */
 
+import { allowDownload, showPaywall } from './paywall';
+
 type PdfJs = typeof import('pdfjs-dist');
 type PdfLib = typeof import('pdf-lib');
 
@@ -31,7 +33,12 @@ export async function getPdfLib(): Promise<PdfLib> {
   return pdfLibPromise;
 }
 
-export function downloadBlob(blob: Blob, filename: string) {
+/** Returns false when the paywall blocked it (the file downloads after unlock). */
+export function downloadBlob(blob: Blob, filename: string): boolean {
+  if (!allowDownload(blob)) {
+    showPaywall(() => downloadBlob(blob, filename));
+    return false;
+  }
   // Let the UI offer "Download again" without re-running the tool.
   window.dispatchEvent(new CustomEvent('pb:download', { detail: { blob, filename } }));
   const url = URL.createObjectURL(blob);
@@ -44,6 +51,7 @@ export function downloadBlob(blob: Blob, filename: string) {
     URL.revokeObjectURL(url);
     a.remove();
   }, 0);
+  return true;
 }
 
 export function formatBytes(bytes: number): string {

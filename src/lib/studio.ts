@@ -561,9 +561,11 @@ export function mountStudio(root: HTMLElement) {
       const name = `${(filenameInput.value.trim() || `${baseName}-print-ready`).replace(/[\\/:*?"<>|]+/g, '-').replace(/\.pdf$/i, '')}.pdf`;
       const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' });
       lastDownload = { blob, name };
-      downloadBlob(blob, name);
+      const ok = downloadBlob(blob, name);
       busyText.textContent = '';
-      $('[data-cs-done-msg]').textContent = `${name} has been downloaded. Print it at 100% scale (“Actual size”).`;
+      $('[data-cs-done-msg]').textContent = ok
+        ? `${name} has been downloaded. Print it at 100% scale (“Actual size”).`
+        : `${name} is ready — unlock to download it.`;
       done.hidden = false;
     } catch (err: any) {
       busyText.textContent = /memory|allocation/i.test(String(err?.message)) ? 'Your device ran out of memory. Choose Draft quality in Export, or deselect some pages.' : 'Something went wrong while converting. Try Draft quality, or a different file.';

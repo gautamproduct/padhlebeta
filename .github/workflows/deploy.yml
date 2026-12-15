@@ -38,6 +38,9 @@ jobs:
           # Set them (e.g. https://gautamkumarproduct.github.io + /padhlebeta) to serve from github.io.
           SITE_URL: ${{ vars.SITE_URL }}
           BASE_PATH: ${{ vars.BASE_PATH }}
+          # Paywall stays off until both are set (repo Settings → Variables).
+          PUBLIC_PAY_API: ${{ vars.PUBLIC_PAY_API }}
+          PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.PUBLIC_GOOGLE_CLIENT_ID }}
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

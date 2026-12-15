@@ -1,0 +1,246 @@
+/**
+ * Paywall: 3 free PDFs a day (counted in this browser, no login).
+ * After that: sign in with Google → pay ₹29 (Razorpay) → unlimited PDFs
+ * for 30 days on that Google account, verified by the pay API (worker/).
+ * Gate is OFF unless PUBLIC_PAY_API and PUBLIC_GOOGLE_CLIENT_ID are set.
+ */
+
+const API: string = (import.meta.env.PUBLIC_PAY_API ?? '').replace(/\/$/, '');
+const GOOGLE_ID: string = import.meta.env.PUBLIC_GOOGLE_CLIENT_ID ?? '';
+export const ENABLED = !!(API && GOOGLE_ID);
+export const FREE_PER_DAY = 3;
+export const PRICE_RUPEES = 29;
+
+const FREE_KEY = 'pb_free_v1';
+const PASS_KEY = 'pb_pass_v2';
+
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+};
+function read<T>(k: string): T | null {
+  try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; }
+}
+function write(k: string, v: unknown) {
+  try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ }
+}
+
+type CachedPass = { until: number; email: string };
+export function hasPass(): boolean {
+  const p = read<CachedPass>(PASS_KEY);
+  return !!p && p.until > Date.now();
+}
+function usedToday(): number {
+  const f = read<{ d: string; n: number }>(FREE_KEY);
+  return f && f.d === today() ? f.n : 0;
+}
+
+const counted = new WeakSet<Blob>();
+/** True if this download may go ahead now (counts it against the free quota). */
+export function allowDownload(blob: Blob): boolean {
+  if (!ENABLED || hasPass() || counted.has(blob)) return true;
+  const n = usedToday();
+  if (n >= FREE_PER_DAY) return false;
+  counted.add(blob);
+  write(FREE_KEY, { d: today(), n: n + 1 });
+  return true;
+}
+
+function loadScript(src: string): Promise<void> {
+  return new Promise((res, rej) => {
+    if (document.querySelector(`script[src="${src}"]`) && (src.includes('gsi') ? (window as any).google?.accounts : (window as any).Razorpay)) return res();
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = true;
+    s.onload = () => res();
+    s.onerror = () => { s.remove(); rej(new Error('load ' + src)); };
+    document.head.appendChild(s);
+  });
+}
+
+const HELP = 'gautamcoder@gmail.com';
+
+async function api<T>(path: string, body: unknown, tries = 1): Promise<T> {
+  for (let i = 1; ; i++) {
+    try { return await api1<T>(path, body); }
+    catch (e) {
+      if (i >= tries || (e as Error).message === 'auth') throw e;
+      await new Promise((r) => setTimeout(r, 800 * i));
+    }
+  }
+}
+
+async function api1<T>(path: string, body: unknown): Promise<T> {
+  const r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j as any).error || 'http_' + r.status);
+  return j as T;
+}
+
+const CSS = `
+.pbpw{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(10,12,20,.6);padding:16px;animation:pbpwIn .15s ease-out}
+@keyframes pbpwIn{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.pbpw{animation:none}}
+.pbpw__box{font-family:var(--font-ui,inherit);background:var(--bg-elev,#fff);color:var(--fg,#14161f);border:1px solid var(--border,transparent);max-width:360px;width:100%;border-radius:20px;padding:24px 22px 12px;text-align:center;box-shadow:var(--shadow-xl,0 20px 60px rgba(0,0,0,.3))}
+.pbpw__box:focus{outline:none}
+.pbpw__emoji{font-size:30px;line-height:1}
+.pbpw__price{font-size:56px;font-weight:800;line-height:1;margin:8px 0 4px;color:var(--accent,#3554f5);letter-spacing:-.03em}
+.pbpw__rs{font-size:.55em;vertical-align:.45em;margin-right:2px}
+.pbpw__h{font-size:18px;font-weight:700;color:var(--fg-muted,#3a3f52);margin:0 0 10px}
+.pbpw__p{font-size:16px;line-height:1.45;margin:0 0 6px;color:var(--fg,#14161f)}
+.pbpw__sub{font-size:14px;font-weight:700;color:var(--green-600,#12804a);margin:0 0 16px}
+.pbpw__btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-size:17px;font-weight:800;background:var(--accent,#3554f5);color:var(--accent-fg,#fff);cursor:pointer}
+.pbpw__btn:focus-visible{outline:3px solid var(--accent,#3554f5);outline-offset:2px;border-radius:12px}
+.pbpw__btn:disabled{opacity:.6;cursor:default}
+.pbpw__g{display:flex;justify-content:center;min-height:44px;margin:0 auto 4px}
+.pbpw__fine{font-size:12px;color:var(--fg-subtle,#6b7085);margin:8px 0 0;line-height:1.4}
+.pbpw__pill{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9998;border:0;border-radius:999px;padding:12px 18px;font:inherit;font-weight:800;font-size:15px;background:var(--accent,#3554f5);color:var(--accent-fg,#fff);box-shadow:var(--shadow-xl,0 10px 30px rgba(0,0,0,.25));cursor:pointer}
+.pbpw__msg{font-size:13px;color:var(--fg-subtle,#6b7085);margin:10px 0 0;min-height:1em}
+.pbpw__msg--err{color:#b42318}
+html[data-theme='dark'] .pbpw__msg--err{color:#ff8a80}
+.pbpw__x{background:none;border:0;color:var(--fg-subtle,#6b7085);font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:12px 16px;cursor:pointer}
+.pbpw__x:hover{color:var(--fg,#14161f)}
+`;
+
+/** After closing the offer, keep the processed PDF one tap away. */
+function showPill(onUnlocked: () => void) {
+  document.querySelector('.pbpw__pill')?.remove();
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'pbpw__pill';
+  b.textContent = `🔒 Your PDF is ready · Unlock ₹${PRICE_RUPEES}`;
+  b.addEventListener('click', () => { b.remove(); showPaywall(onUnlocked); });
+  document.body.appendChild(b);
+}
+
+/** Show the ₹29 offer; onUnlocked runs once the account has an active pass. */
+export function showPaywall(onUnlocked: () => void) {
+  if (document.querySelector('.pbpw')) return;
+  document.querySelector('.pbpw__pill')?.remove();
+  if (!document.getElementById('pbpw-css')) {
+    const st = document.createElement('style');
+    st.id = 'pbpw-css';
+    st.textContent = CSS;
+    document.head.appendChild(st);
+  }
+  const wrap = document.createElement('div');
+  wrap.className = 'pbpw';
+  wrap.setAttribute('role', 'dialog');
+  wrap.setAttribute('aria-modal', 'true');
+  wrap.setAttribute('aria-labelledby', 'pbpw-price pbpw-h');
+  wrap.setAttribute('aria-describedby', 'pbpw-p');
+  wrap.innerHTML = `
+    <div class="pbpw__box" tabindex="-1">
+      <div class="pbpw__emoji" aria-hidden="true">☕🥟</div>
+      <div class="pbpw__price" id="pbpw-price"><span class="pbpw__rs">₹</span>${PRICE_RUPEES}</div>
+      <div class="pbpw__h" id="pbpw-h">Ek samosa-chai ka kharcha</div>
+      <p class="pbpw__p" id="pbpw-p"><b>Unlimited PDFs · 30 din</b><br>Aaj ke ${FREE_PER_DAY} free PDFs ho gaye.</p>
+      <p class="pbpw__sub">Sirf ₹1/din · UPI, card, sab chalta hai</p>
+      <div data-step></div>
+      <p class="pbpw__msg" data-msg aria-live="polite"></p>
+      <button type="button" class="pbpw__x" data-close>Abhi nahi</button>
+    </div>`;
+  const step = wrap.querySelector<HTMLElement>('[data-step]')!;
+  const msg = wrap.querySelector<HTMLElement>('[data-msg]')!;
+  const say = (t: string, err = false) => { msg.textContent = t; msg.classList.toggle('pbpw__msg--err', err); };
+  const opener = document.activeElement as HTMLElement | null;
+  const prevOverflow = document.body.style.overflow;
+  let unlocked = false;
+  const close = () => {
+    if (!unlocked) showPill(onUnlocked);
+    wrap.remove();
+    document.removeEventListener('keydown', onKey);
+    document.body.style.overflow = prevOverflow;
+    opener?.focus?.();
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') return close();
+    if (e.key !== 'Tab') return;
+    const f = [...wrap.querySelectorAll<HTMLElement>('button,[href],iframe,[tabindex]:not([tabindex="-1"])')].filter((el) => !(el as HTMLButtonElement).disabled);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  };
+  document.addEventListener('keydown', onKey);
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
+  wrap.querySelector('[data-close]')!.addEventListener('click', close);
+
+  const unlock = (until: number, email: string) => {
+    unlocked = true;
+    write(PASS_KEY, { until, email } satisfies CachedPass);
+    close();
+    onUnlocked();
+  };
+
+  const showPay = (idToken: string, email: string) => {
+    step.innerHTML = `<button type="button" class="pbpw__btn" data-pay>Pay ₹${PRICE_RUPEES} · UPI / Card</button>
+      <p class="pbpw__fine">No auto-renew · Secured by Razorpay · Paid but not unlocked? Full refund: ${HELP}</p>`;
+    say(`Signed in as ${email}`);
+    const btn = step.querySelector<HTMLButtonElement>('[data-pay]')!;
+    btn.focus();
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      btn.textContent = 'Opening…';
+      try {
+        await loadScript('https://checkout.razorpay.com/v1/checkout.js');
+        const o = await api<{ orderId: string; amount: number; keyId: string }>('/api/order', { idToken });
+        const rzp = new (window as any).Razorpay({
+          key: o.keyId,
+          order_id: o.orderId,
+          amount: o.amount,
+          currency: 'INR',
+          name: 'PadhleBeta',
+          description: 'Unlimited PDFs · 30 days',
+          prefill: { email },
+          theme: { color: '#3554f5' },
+          handler: async (r: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
+            say('Payment received — unlocking…');
+            try {
+              const v = await api<{ passUntil: number }>('/api/verify', {
+                idToken, orderId: r.razorpay_order_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature,
+              }, 3);
+              unlock(v.passUntil, email);
+            } catch {
+              say(`Paid ✓ but unlock is slow. Sign in again with the same Google account in a minute — it will unlock. Still stuck? ${HELP} · ID ${r.razorpay_payment_id}`, true);
+            }
+          },
+          modal: { ondismiss: () => { btn.disabled = false; btn.textContent = `Pay ₹${PRICE_RUPEES} · UPI / Card`; } },
+        });
+        rzp.open();
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = `Pay ₹${PRICE_RUPEES} · UPI / Card`;
+        if ((e as Error).message === 'auth') { close(); showPaywall(onUnlocked); return; } // token expired → sign in again
+        say('Could not open payment. Check internet and try again.', true);
+      }
+    });
+  };
+
+  // Step 1: Google sign-in (also restores a pass bought on another device).
+  step.innerHTML = `<div class="pbpw__g" data-g></div>`;
+  document.body.appendChild(wrap);
+  document.body.style.overflow = 'hidden';
+  wrap.querySelector<HTMLElement>('.pbpw__box')!.focus();
+  loadScript('https://accounts.google.com/gsi/client')
+    .then(() => {
+      const g = (window as any).google.accounts.id;
+      g.initialize({
+        client_id: GOOGLE_ID,
+        callback: async ({ credential }: { credential: string }) => {
+          say('Checking your account…');
+          try {
+            const me = await api<{ email: string; passUntil: number }>('/api/me', { idToken: credential });
+            if (me.passUntil > Date.now()) unlock(me.passUntil, me.email);
+            else showPay(credential, me.email);
+          } catch {
+            say('Sign-in failed. Please try again.', true);
+          }
+        },
+      });
+      const dark = document.documentElement.dataset.theme === 'dark';
+      g.renderButton(step.querySelector('[data-g]'), { theme: dark ? 'filled_black' : 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', width: 280 });
+      say('Ek baar sign-in — pass kisi bhi device pe chalega. Already paid? Sign in to restore.');
+    })
+    .catch(() => say('Could not load Google sign-in. Check internet.', true));
+}
