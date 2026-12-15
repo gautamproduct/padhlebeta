@@ -1,0 +1,37 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Breadcrumbs from '~/components/Breadcrumbs.astro';
+import { site } from '~/data/site';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: `${site.name} Refund & Cancellation Policy`,
+  url: site.siteUrl + site.basePath + '/refund-policy/',
+};
+---
+
+<BaseLayout title="Refund & Cancellation Policy" description="PadhleBeta refund and cancellation policy for the ₹30 unlimited PDF pass." jsonLd={jsonLd}>
+  <section class="section">
+    <div class="container">
+      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Refund & Cancellation Policy' }]} />
+      <div class="prose">
+        <span class="eyebrow">Last updated: 15 December 2026</span>
+        <h1>Refund & Cancellation Policy</h1>
+        <p>This policy covers the ₹30 "Unlimited PDFs for 1 month" pass sold on padhlebeta.live.</p>
+        <h2>Cancellation</h2>
+        <p>The pass is a one-time payment with no auto-renew, so there is nothing to cancel. It simply ends after 30 days.</p>
+        <h2>Refunds</h2>
+        <ul>
+          <li><strong>Paid but not unlocked:</strong> if your payment succeeded but unlimited downloads did not unlock, email us within 7 days with your Razorpay payment ID. We will either fix it or refund the full ₹30.</li>
+          <li><strong>Changed your mind:</strong> ask within 24 hours of payment and we refund the full ₹30, no questions asked.</li>
+  <li><strong>Charged twice:</strong> duplicate payments are refunded in full.</li>
+        </ul>
+        <h2>How refunds are paid</h2>
+        <p>Approved refunds go back to the original payment method through Razorpay within 5–7 working days.</p>
+        <h2>Contact</h2>
+        <p>Email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> with your payment ID. We reply within 2 working days.</p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

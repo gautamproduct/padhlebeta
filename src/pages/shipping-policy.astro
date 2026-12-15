@@ -1,0 +1,33 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Breadcrumbs from '~/components/Breadcrumbs.astro';
+import { site } from '~/data/site';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: `${site.name} Shipping & Delivery Policy`,
+  url: site.siteUrl + site.basePath + '/shipping-policy/',
+};
+---
+
+<BaseLayout title="Shipping & Delivery Policy" description="PadhleBeta is a digital service. Nothing is shipped; the unlimited PDF pass is delivered instantly online." jsonLd={jsonLd}>
+  <section class="section">
+    <div class="container">
+      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Shipping & Delivery Policy' }]} />
+      <div class="prose">
+        <span class="eyebrow">Last updated: 15 December 2026</span>
+        <h1>Shipping & Delivery Policy</h1>
+        <p>PadhleBeta sells a digital service only. <strong>No physical goods are shipped.</strong></p>
+        <h2>Delivery</h2>
+        <ul>
+          <li>The ₹30 "Unlimited PDFs for 1 month" pass is delivered instantly online. After a successful payment you are returned to padhlebeta.live and unlimited downloads unlock straight away in that browser.</li>
+          <li>The pass lasts 30 days from the time of payment.</li>
+          <li>Service is available across India, wherever you can open padhlebeta.live.</li>
+        </ul>
+        <h2>Delivery problems</h2>
+        <p>If your pass did not unlock, email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> with your Razorpay payment ID. We will fix it or refund you, as described in our <a href="/refund-policy/">Refund &amp; Cancellation Policy</a>.</p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

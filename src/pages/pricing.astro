@@ -1,0 +1,35 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Breadcrumbs from '~/components/Breadcrumbs.astro';
+import { site } from '~/data/site';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: `${site.name} Pricing`,
+  url: site.siteUrl + site.basePath + '/pricing/',
+};
+---
+
+<BaseLayout title="Pricing" description="PadhleBeta pricing: 3 free PDFs every day, or unlimited PDFs for ₹30 a month. One-time payment, no auto-renew." jsonLd={jsonLd}>
+  <section class="section">
+    <div class="container">
+      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Pricing' }]} />
+      <div class="prose">
+        <span class="eyebrow">Last updated: 15 December 2026</span>
+        <h1>Pricing</h1>
+        <p>Every tool on PadhleBeta works in your browser. Your files never leave your device.</p>
+        <h2>Free: 3 PDFs every day</h2>
+        <p>Download up to 3 processed PDFs a day, free, with no login. The count resets every day.</p>
+        <h2>Unlimited: ₹30 for 1 month</h2>
+        <ul>
+          <li>Unlimited PDF downloads from every tool for 30 days.</li>
+          <li>One-time payment of ₹30 (inclusive of all taxes) by UPI, debit/credit card or netbanking, processed securely by Razorpay.</li>
+          <li>No auto-renew and no subscription. Pay again only if you want another month.</li>
+          <li>Unlocks instantly in the browser you paid from.</li>
+        </ul>
+        <p>See our <a href="/refund-policy/">Refund &amp; Cancellation Policy</a> and <a href="/shipping-policy/">Delivery Policy</a>. Questions? Email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.</p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
