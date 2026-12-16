@@ -6,15 +6,16 @@ import { site } from '~/data/site';
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'AboutPage',
+  about: { '@type': 'EducationalOrganization', name: site.name },
   name: `About ${site.name}`,
   url: site.siteUrl + site.basePath + '/about/',
 };
 ---
 
 <BaseLayout
-  title="About Padhle Beta – Free Dark PDF to White Converter"
+  title="About Padhle Beta – Exam-Prep Study Tools for Indian Students"
   rawTitle
-  description={`Why ${site.name} exists: a free, private way for Indian students to convert black coaching notes to white A4 PDFs and print them cheaply.`}
+  description={`${site.name} is an education platform for JEE, NEET, UPSC, SSC and Board students: print-ready coaching notes, NCERT books, exam-form photo tools and study timers.`}
   jsonLd={jsonLd}
 >
   <section class="section page-hero">
@@ -23,45 +24,42 @@ const jsonLd = {
 
       <div class="prose about">
         <span class="eyebrow">About</span>
-        <h1>Built by a student, for students.</h1>
+        <h1>An exam-prep platform, built for Indian students.</h1>
 
         <p>
-          Padhle Beta started with a simple frustration. Coaching lecture slides are designed for screens —
-          dark backgrounds, white text, slick gradients. They look great in class. They are a disaster
-          when you try to print them.
+          Padhle Beta is an online education platform for students preparing for JEE, NEET, UPSC, SSC,
+          Railways, Banking and Board exams. Everything here exists to help a student study, revise and
+          apply for exams with less cost and less hassle.
         </p>
 
-        <p>
-          One Saturday morning, after burning through a ₹900 ink cartridge printing a 200-page chapter,
-          the project began. The first version was a Python script that converted one PDF at a time.
-          It was ugly, slow, and only worked on a laptop with Python installed.
-        </p>
-
-        <p>
-          This site is the same idea, but done properly: entirely in your browser, no upload, no signup,
-          no install. You drop a file in, you get a printable file back. That is it.
-        </p>
-
-        <h2>What we believe</h2>
-
+        <h2>What students use Padhle Beta for</h2>
         <ul>
-          <li><strong>Free should mean free.</strong> No "first 3 files free", no watermark on output, no upsell wall. The tools on this site will always be free for the things students actually need.</li>
-          <li><strong>Your files are yours.</strong> Every tool runs in your browser. We never see your PDFs, your notes, or your data. We literally could not sell them even if we wanted to.</li>
-          <li><strong>Indian students deserve better tooling.</strong> Most PDF software is built for office workers in North America. We are building for the specific problems of NEET/JEE/Boards students who print coaching notes at home.</li>
+          <li><strong>Study material.</strong> Turn dark coaching lecture PDFs and slides (PW, ALLEN, Unacademy) into white, print-ready A4 notes, and read or download NCERT books.</li>
+          <li><strong>Exam applications.</strong> Resize photos and signatures to the exact size each exam form asks for, and compress documents to the required KB.</li>
+          <li><strong>Study habits.</strong> Focus timer and topic notes for JEE and NEET revision.</li>
         </ul>
 
-        <h2>What's free, and what's coming</h2>
-
+        <h2>Why it started</h2>
         <p>
-          All five core tools are free today and will stay free: dark to light, merge, compress, image to PDF, and extract pages. If the site grows enough to need server-side features (OCR, server-side compression), we may add a paid tier for those specifically. The browser-based tools will not become paid.
+          Coaching slides are made for screens: dark backgrounds and white text. Printing a 200-page chapter
+          can use up a ₹900 ink cartridge. Padhle Beta began as a fix for that, and grew into a set of
+          study tools for exam aspirants.
         </p>
 
-        <h2>How to support</h2>
+        <h2>Free and paid</h2>
+        <p>
+          Every student can convert 3 PDFs a day for free. The optional
+          <a href={`${site.basePath}/pricing/`}>₹30 Study Pass</a> gives unlimited PDFs for a month.
+          See our <a href={`${site.basePath}/refund-policy/`}>refund policy</a>.
+        </p>
 
-        <ul>
-          <li><strong>Share the site</strong> with friends who are also struggling with ink costs. Word of mouth is the only marketing we do.</li>
-          <li><strong>Send feedback.</strong> If a tool is broken, slow, or missing something obvious, we want to know.</li>
-        </ul>
+        <h2>Your files stay private</h2>
+        <p>
+          The tools run inside your browser. Your notes and documents are not uploaded to our servers.
+        </p>
+
+        <h2>Contact</h2>
+        <p>Questions or feedback: <a href={`${site.basePath}/contact/`}>contact us</a>.</p>
       </div>
     </div>
   </section>

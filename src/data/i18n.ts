@@ -66,7 +66,7 @@ export const I18N_DICT: Record<LangCode, Record<string, string>> = {
     'hero.title1': 'Dark PDF notes to white, print-ready A4.',
     'hero.title2': 'Plus every exam form tool.',
     'hero.sub':
-      'Free tools for every Indian exam — right in your browser. No uploads, no login.',
+      'Exam-prep study tools for JEE, NEET, UPSC, SSC & Board students. Print your coaching notes, fill exam forms, read NCERTs.',
     'hero.search': 'Search JEE, NEET, UPSC, Boards, SSC, Railways, Banking, GATE & 35+ tools…',
     'hero.assure1': '🔒 Files never leave your device',
     'hero.assure2': '🎯 JEE · NEET · UPSC · Boards · SSC · Railways · Banking & all exams',
