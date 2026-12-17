@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PadhleBeta Store · Live</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; margin:0; }
+  body { background:#1b1030; color:#fff; font:14px Inter,system-ui,sans-serif; overflow:hidden; }
+  canvas { display:block; width:100vw; height:100vh; }
+  .top { position:fixed; top:14px; left:14px; right:14px; display:flex; gap:10px; align-items:center; pointer-events:none; }
+  .pill { pointer-events:auto; background:rgba(20,10,40,.78); border:2px solid rgba(255,255,255,.14); border-radius:16px; padding:8px 14px; font:800 16px 'Baloo 2'; display:flex; gap:8px; align-items:center; box-shadow:0 6px 0 rgba(0,0,0,.25); }
+  .pill b { font-size:20px; } .gold { color:#ffd25a; } .hot { color:#ff9d4d; }
+  .sp { flex:1 } a { color:#cfc6ff; text-decoration:none; font:700 13px Inter; }
+  .toast { position:fixed; left:50%; top:80px; transform:translate(-50%,-10px) scale(.95); opacity:0; transition:.4s; padding:14px 26px; border-radius:18px; font:800 24px 'Baloo 2'; color:#3a2000; background:#ffd25a; border:3px solid #fff3c4; box-shadow:0 8px 0 #b8860b, 0 0 60px rgba(255,210,90,.6); }
+  .toast.on { opacity:1; transform:translate(-50%,0) scale(1); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top">
+  <div class="pill">🏪 PadhleBeta Store <span style="color:#7dffb0;font-size:12px">● LIVE</span></div>
+  <div class="pill">🧑‍🎓 Inside <b id="h0">0</b></div>
+  <div class="pill hot">💳 At the counter <b id="h1">0</b></div>
+  <div class="pill gold">👑 VIP today <b id="h2">0</b></div>
+  <div class="pill gold">💰 <b id="h3">₹0</b></div>
+  <div class="sp"></div>
+  <div class="pill"><a href="/">Simple view</a></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+// An original cartoon store: students walk in, browse the tool shelves, take a free sample,
+// queue at the Pro counter, and VIPs relax in the lounge. Driven by live anonymous events.
+const cv = document.getElementById('c'), x = cv.getContext('2d');
+let W, H, S;
+function size() { W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; S = Math.min(W / 1600, H / 900); }
+size(); addEventListener('resize', size);
+
+// stations along the shop floor (fractions of width)
+const ST = {
+  door:   { fx:.07, label:'ENTRANCE',        col:'#7b8cff' },
+  shelf:  { fx:.24, label:'TOOL SHELVES',    col:'#4fd0ff' },
+  sample: { fx:.42, label:'FREE PDF',        col:'#3dffc0' },
+  counter:{ fx:.62, label:'PRO COUNTER',     col:'#ff9d4d' },
+  vip:    { fx:.86, label:'VIP LOUNGE',      col:'#ffd25a' },
+};
+const STATION = { land:'door', dl_try:'shelf', logo_try:'shelf', dl_free:'sample', wall:'counter', close:'counter', logo_dl:'counter', signin:'counter', offer:'counter', pay_click:'counter', paid:'vip', unlock:'vip' };
+const RANK = ['door','shelf','sample','counter','vip'];
+const SAY = { land:'Hello! 👋', dl_try:'Hmm, nice tools', logo_try:'Remove logo? 👀', dl_free:'Free PDF! 🎉', wall:'Pro, huh?', close:'Maybe later…', logo_dl:'I want no logo!', signin:'Signing in ✍️', offer:'₹{v}? Sasta! 🤔', pay_click:'Paying ₹{v} 💳', paid:'I\'m VIP 😎', unlock:'Unlimited! 🚀' };
+const SKIN = ['#f1c27d','#e0ac69','#c68642','#8d5524','#ffdbac'], SHIRT = ['#6c7bff','#ff6b8a','#3dd6a0','#ffb84d','#9b6bff','#4fc3ff','#ff8f5a'], HAIR = ['#1b1b1b','#3b2412','#5a3a1a','#222'];
+const floorY = () => H * .78;
+
+const people = new Map(); let coins = [], confetti = [];
+function rnd(id, n) { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % n; }
+function stationX(st, idx) { const base = ST[st].fx * W; const spread = st === 'vip' ? 150 : 110; return Math.max(60 * S, Math.min(W - 60 * S, base + ((idx % 5) - 2) * spread * S * .55 + (Math.floor(idx / 5) % 2) * 30 * S)); }
+
+function drawShop(t) {
+  // wall + floor
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2b1a4d'); g.addColorStop(.75, '#3b2468'); g.addColorStop(.751, '#6b4a2e'); g.addColorStop(1, '#4a321f'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // floor tiles
+  x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 2 * S; for (let i = 0; i < 40; i++) { x.beginPath(); x.moveTo(i * 80 * S, floorY()); x.lineTo(i * 80 * S - 200 * S, H); x.stroke(); }
+  // wall stripes + bunting
+  for (let i = 0; i < 30; i++) { x.fillStyle = i % 2 ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.04)'; x.fillRect(i * W / 30, 0, W / 30, floorY()); }
+  for (let i = 0; i < 26; i++) { const bx = i * W / 25; x.fillStyle = ['#ff6b8a','#ffd25a','#3dd6a0','#6c7bff'][i % 4]; x.beginPath(); x.moveTo(bx, 70 * S); x.lineTo(bx + W / 50, 70 * S + 28 * S + Math.sin(t * 2 + i) * 3 * S); x.lineTo(bx + W / 25, 70 * S); x.fill(); }
+  // shop sign
+  x.save(); x.translate(W / 2, Math.max(140 * S, 120 * devicePixelRatio + 50 * S)); const sw = 560 * S, sh = 80 * S;
+  x.fillStyle = '#ffd25a'; round(-sw / 2, -sh / 2, sw, sh, 18 * S); x.fill(); x.lineWidth = 6 * S; x.strokeStyle = '#fff3c4'; x.stroke();
+  x.fillStyle = '#3a2000'; x.font = `800 ${50 * S}px 'Baloo 2'`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('PADHLEBETA STORE', 0, 4 * S);
+  for (let i = 0; i < 14; i++) { const on = Math.floor(t * 3 + i) % 2; x.fillStyle = on ? '#fff' : '#ffb000'; x.beginPath(); x.arc(-sw / 2 + 20 * S + i * (sw - 40 * S) / 13, -sh / 2 - 10 * S, 5 * S, 0, 7); x.fill(); }
+  x.restore();
+  const fy = floorY();
+  // entrance door
+  { const dx = ST.door.fx * W - 70 * S; x.fillStyle = '#5b3a1e'; x.fillRect(dx, fy - 300 * S, 140 * S, 300 * S); x.fillStyle = '#8fd3ff'; x.globalAlpha = .35; x.fillRect(dx + 18 * S, fy - 280 * S, 104 * S, 150 * S); x.globalAlpha = 1; x.fillStyle = '#ffd25a'; x.beginPath(); x.arc(dx + 120 * S, fy - 140 * S, 7 * S, 0, 7); x.fill(); }
+  // tool shelves
+  { const sx = ST.shelf.fx * W - 150 * S; for (let r = 0; r < 4; r++) { const y = fy - 320 * S + r * 75 * S; x.fillStyle = '#7a5230'; x.fillRect(sx, y + 52 * S, 300 * S, 12 * S);
+      for (let b = 0; b < 7; b++) { x.fillStyle = ['#ff6b8a','#4fc3ff','#3dd6a0','#ffb84d','#9b6bff'][(b + r) % 5]; x.fillRect(sx + 12 * S + b * 41 * S, y + 6 * S + (b % 2) * 8 * S, 30 * S, 46 * S - (b % 2) * 8 * S); x.fillStyle = 'rgba(255,255,255,.6)'; x.fillRect(sx + 16 * S + b * 41 * S, y + 14 * S + (b % 2) * 8 * S, 22 * S, 4 * S); } } }
+  // free sample stand
+  { const fx = ST.sample.fx * W; x.fillStyle = '#2e8f6e'; round(fx - 110 * S, fy - 150 * S, 220 * S, 150 * S, 10 * S); x.fill(); x.fillStyle = '#3dffc0'; round(fx - 130 * S, fy - 170 * S, 260 * S, 30 * S, 8 * S); x.fill();
+    x.fillStyle = '#fff'; for (let i = 0; i < 3; i++) { x.save(); x.translate(fx - 50 * S + i * 50 * S, fy - 200 * S + Math.sin(t * 2 + i) * 4 * S); x.rotate((i - 1) * .15); x.fillRect(-18 * S, -24 * S, 36 * S, 48 * S); x.fillStyle = '#ccc'; for (let l = 0; l < 4; l++) x.fillRect(-12 * S, -14 * S + l * 9 * S, 24 * S, 3 * S); x.fillStyle = '#fff'; x.restore(); }
+    tagBoard(fx, fy - 250 * S, 'FREE · 1 PDF', '#3dffc0'); }
+  // pro counter + cashier + register
+  { const cx = ST.counter.fx * W; x.fillStyle = '#8a4b1f'; round(cx - 170 * S, fy - 140 * S, 340 * S, 140 * S, 12 * S); x.fill(); x.fillStyle = '#ff9d4d'; round(cx - 185 * S, fy - 158 * S, 370 * S, 26 * S, 8 * S); x.fill();
+    // cashier robot (original mascot)
+    const bob = Math.sin(t * 2) * 3 * S; x.fillStyle = '#d8dcff'; round(cx - 30 * S, fy - 260 * S + bob, 60 * S, 70 * S, 16 * S); x.fill(); x.fillStyle = '#1b1030'; round(cx - 22 * S, fy - 248 * S + bob, 44 * S, 26 * S, 8 * S); x.fill();
+    x.fillStyle = '#46ffaa'; x.beginPath(); x.arc(cx - 9 * S, fy - 235 * S + bob, 4 * S, 0, 7); x.arc(cx + 9 * S, fy - 235 * S + bob, 4 * S, 0, 7); x.fill(); x.strokeStyle = '#d8dcff'; x.lineWidth = 3 * S; x.beginPath(); x.moveTo(cx, fy - 260 * S + bob); x.lineTo(cx, fy - 278 * S + bob); x.stroke(); x.fillStyle = '#ff6b8a'; x.beginPath(); x.arc(cx, fy - 282 * S + bob, 6 * S, 0, 7); x.fill();
+    // register
+    x.fillStyle = '#4a4f7a'; round(cx + 60 * S, fy - 215 * S, 90 * S, 60 * S, 8 * S); x.fill(); x.fillStyle = '#46ffaa'; round(cx + 70 * S, fy - 207 * S, 70 * S, 22 * S, 4 * S); x.fill(); x.fillStyle = '#1b1030'; x.font = `800 ${16 * S}px Inter`; x.textAlign = 'center'; x.fillText(`₹${revenue}`, cx + 105 * S, fy - 190 * S);
+    tagBoard(cx, fy - 330 * S, 'PRO · ₹30 / ₹40', '#ff9d4d'); }
+  // VIP lounge: rope, carpet, sofa, chandelier
+  { const vx = ST.vip.fx * W; x.fillStyle = '#7a1030'; x.beginPath(); x.ellipse(vx, fy + 40 * S, 260 * S, 50 * S, 0, 0, 7); x.fill();
+    x.strokeStyle = '#ffd25a'; x.lineWidth = 6 * S; x.beginPath(); x.moveTo(vx - 270 * S, fy - 70 * S); x.quadraticCurveTo(vx - 230 * S, fy - 30 * S, vx - 190 * S, fy - 70 * S); x.stroke(); for (const px of [-270, -190]) { x.fillStyle = '#ffd25a'; x.fillRect(vx + px * S - 5 * S, fy - 80 * S, 10 * S, 80 * S); }
+    x.fillStyle = '#9b1b45'; round(vx - 210 * S, fy - 120 * S, 420 * S, 70 * S, 30 * S); x.fill(); round(vx - 230 * S, fy - 70 * S, 460 * S, 60 * S, 20 * S); x.fill();
+    x.fillStyle = '#ffd25a'; x.beginPath(); x.moveTo(vx, 210 * S); x.lineTo(vx, 250 * S); x.stroke();
+    for (let i = 0; i < 7; i++) { const a = i / 6 * Math.PI; x.fillStyle = `hsl(45,100%,${70 + Math.sin(t * 4 + i) * 15}%)`; x.beginPath(); x.arc(vx + Math.cos(a) * 60 * S, 260 * S + Math.sin(a) * 25 * S, 7 * S, 0, 7); x.fill(); }
+    tagBoard(vx, fy - 330 * S, '👑 VIP LOUNGE', '#ffd25a'); }
+  // station floor labels
+  for (const k in ST) { x.fillStyle = 'rgba(0,0,0,.35)'; x.font = `800 ${18 * S}px Inter`; x.textAlign = 'center'; x.fillText(ST[k].label, ST[k].fx * W, fy + 95 * S); }
+}
+function round(a, b, w, h, r) { x.beginPath(); x.roundRect(a, b, w, h, r); }
+function tagBoard(cx, cy, txt, col) { x.font = `800 ${22 * S}px 'Baloo 2'`; const w = x.measureText(txt).width + 30 * S; x.fillStyle = col; round(cx - w / 2, cy - 20 * S, w, 40 * S, 12 * S); x.fill(); x.fillStyle = '#1b1030'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, cx, cy + 2 * S); x.textBaseline = 'alphabetic'; }
+
+function drawPerson(p, t) {
+  const walking = Math.abs(p.tx - p.x) > 3 * S; const sc = S * 1.05; const sit = p.vip && !walking;
+  const y = floorY() + (p.lane * 18 - 18) * S - (sit ? 55 * S : 0); const sw = walking ? Math.sin(t * 10 + p.ph) : 0; const bob = walking ? Math.abs(sw) * 4 * S : Math.sin(t * 2 + p.ph) * 1.5 * S;
+  x.save(); x.translate(p.x, y - bob); if (p.dir < 0) x.scale(-1, 1);
+  // shadow
+  x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.ellipse(0, bob + 2 * S, 22 * sc, 6 * sc, 0, 0, 7); x.fill();
+  // legs
+  x.strokeStyle = '#2a2550'; x.lineWidth = 9 * sc; x.lineCap = 'round';
+  if (sit) { x.beginPath(); x.moveTo(-6 * sc, -40 * sc); x.lineTo(14 * sc, -38 * sc); x.lineTo(16 * sc, -10 * sc); x.stroke(); }
+  else { x.beginPath(); x.moveTo(-5 * sc, -40 * sc); x.lineTo(-5 * sc + sw * 10 * sc, 0); x.moveTo(5 * sc, -40 * sc); x.lineTo(5 * sc - sw * 10 * sc, 0); x.stroke(); }
+  // body
+  x.fillStyle = p.shirt; round(-16 * sc, -82 * sc, 32 * sc, 46 * sc, 12 * sc); x.fill();
+  // bag strap / VIP sash
+  x.strokeStyle = p.vip ? '#ffd25a' : 'rgba(0,0,0,.25)'; x.lineWidth = 4 * sc; x.beginPath(); x.moveTo(-14 * sc, -80 * sc); x.lineTo(14 * sc, -40 * sc); x.stroke();
+  // arms
+  x.strokeStyle = p.skin; x.lineWidth = 7 * sc; x.beginPath(); x.moveTo(-14 * sc, -74 * sc); x.lineTo(-18 * sc - sw * 6 * sc, -48 * sc); x.moveTo(14 * sc, -74 * sc); x.lineTo(18 * sc + sw * 6 * sc, -48 * sc); x.stroke();
+  if (p.item === 'pdf') { x.fillStyle = '#fff'; x.fillRect(16 * sc, -62 * sc, 16 * sc, 20 * sc); }
+  if (p.item === 'card') { x.fillStyle = '#4fc3ff'; round(16 * sc, -58 * sc, 22 * sc, 14 * sc, 3 * sc); x.fill(); }
+  // head
+  x.fillStyle = p.skin; x.beginPath(); x.arc(0, -100 * sc, 17 * sc, 0, 7); x.fill();
+  x.fillStyle = p.hair; x.beginPath(); x.arc(0, -105 * sc, 17 * sc, Math.PI, 0); x.fill();
+  x.fillStyle = '#1b1030'; x.beginPath(); x.arc(6 * sc, -100 * sc, 2.4 * sc, 0, 7); x.fill();
+  x.strokeStyle = '#1b1030'; x.lineWidth = 2 * sc; x.beginPath(); x.arc(5 * sc, -94 * sc, 5 * sc, .2, 1.4); x.stroke();
+  if (p.vip) { x.font = `${26 * sc}px serif`; x.textAlign = 'center'; x.fillText('👑', 0, -118 * sc); x.font = `${16 * sc}px serif`; x.fillText('😎', 6 * sc, -94 * sc); }
+  x.restore();
+  // hot ring
+  if (p.hot) { const r = (t * 1.2 + p.ph) % 1; x.strokeStyle = `rgba(255,170,60,${1 - r})`; x.lineWidth = 4 * S; x.beginPath(); x.ellipse(p.x, y + 2 * S, (24 + r * 40) * S, (7 + r * 12) * S, 0, 0, 7); x.stroke(); }
+  // name tag
+  x.font = `700 ${13 * S}px Inter`; x.textAlign = 'center'; x.fillStyle = 'rgba(0,0,0,.5)'; const nm = p.label; const nw = x.measureText(nm).width + 12 * S; round(p.x - nw / 2, y - bob + 8 * S, nw, 20 * S, 8 * S); x.fill(); x.fillStyle = '#fff'; x.fillText(nm, p.x, y - bob + 23 * S);
+  // speech bubble
+  if (p.say && (t - p.sayAt < 7 || p.hot)) { x.font = `800 ${17 * S}px 'Baloo 2'`; const tw = x.measureText(p.say).width + 22 * S, bx = p.x - tw / 2, by = y - bob - 175 * S * 1.05 - (p.vip ? 10 * S : 0);
+    x.fillStyle = '#fff'; round(bx, by, tw, 34 * S, 14 * S); x.fill(); x.beginPath(); x.moveTo(p.x - 8 * S, by + 34 * S); x.lineTo(p.x, by + 46 * S); x.lineTo(p.x + 8 * S, by + 34 * S); x.fill(); x.fillStyle = '#1b1030'; x.fillText(p.say, p.x, by + 23 * S); }
+}
+
+let revenue = 0, known = null, t0 = performance.now();
+const now = () => (performance.now() - t0) / 1000;
+async function poll() {
+  try {
+    const d = await (await fetch('/data')).json(); const ms = Date.now(); const keep = new Set(); const count = {};
+    const list = [];
+    for (const p of d.people) {
+      const last = p.ev[p.ev.length - 1]; let best = 0; for (const e of p.ev) best = Math.max(best, RANK.indexOf(STATION[e.e] || 'door'));
+      if (best === 4 || ms - last.ms > 15 * 60e3) continue;
+      list.push({ id:p.id, st:RANK[best], last, hot:last.e === 'offer' || last.e === 'pay_click', price:[...p.ev].reverse().find((e) => e.v && (e.e === 'offer' || e.e === 'pay_click'))?.v, vip:false });
+    }
+    for (const m of d.club) list.push({ id:m.id, st:'vip', last:{ e:'paid', ms:m.ms }, price:m.v, vip:true });
+    for (const it of list) {
+      const idx = count[it.st] = (count[it.st] ?? -1) + 1; let p = people.get(it.id);
+      if (!p) { p = { id:it.id, x:known ? -60 * S : stationX(it.st, idx), lane:rnd(it.id, 3), ph:Math.random() * 6, dir:1, skin:SKIN[rnd(it.id, 5)], shirt:it.vip ? '#ffb000' : SHIRT[rnd(it.id + 'x', 7)], hair:HAIR[rnd(it.id + 'h', 4)] }; people.set(it.id, p); }
+      p.tx = stationX(it.st, idx); p.vip = it.vip; p.hot = it.hot; p.label = it.vip ? 'VIP ' + it.id.slice(1) : 'Student ' + it.id.slice(1);
+      p.item = it.st === 'sample' ? 'pdf' : it.last.e === 'pay_click' ? 'card' : null;
+      if (p.lastEv !== it.last.e + it.last.ms) { p.lastEv = it.last.e + it.last.ms; p.say = (SAY[it.last.e] || '').replace('{v}', it.price || '30'); p.sayAt = (known || it.hot) ? now() : -99; }
+      keep.add(it.id);
+    }
+    for (const [id, p] of people) if (!keep.has(id)) { p.leaving = true; p.tx = -120 * S; }
+    revenue = Math.round(d.revenue || 0);
+    document.getElementById('h0').textContent = list.filter((p) => !p.vip).length;
+    document.getElementById('h1').textContent = list.filter((p) => p.st === 'counter').length;
+    document.getElementById('h2').textContent = d.club.length; document.getElementById('h3').textContent = '₹' + revenue;
+    const ids = new Set(d.club.map((m) => m.id));
+    if (known) for (const m of d.club) if (!known.has(m.id)) kaching(m.v);
+    known = ids;
+  } catch (e) { /* retry next tick */ }
+}
+function kaching(v) {
+  const cx = ST.counter.fx * W + 105 * S, cy = floorY() - 215 * S;
+  for (let i = 0; i < 26; i++) coins.push({ x:cx, y:cy, vx:(Math.random() - .5) * 14 * S, vy:-(6 + Math.random() * 10) * S, r:Math.random() * 6 });
+  for (let i = 0; i < 160; i++) confetti.push({ x:Math.random() * W, y:-Math.random() * H * .3, vy:(2 + Math.random() * 3) * S, c:['#ffd25a','#ff6b8a','#3dffc0','#6c7bff'][i % 4], a:Math.random() * 6 });
+  const t = document.getElementById('toast'); t.textContent = `💰 KA-CHING! New VIP · ₹${v}`; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 7000);
+}
+poll(); setInterval(poll, 10000);
+
+let lastT = now();
+(function frame() {
+  const t = now(); const dt = Math.min(1, t - lastT); lastT = t; drawShop(t);
+  const arr = [...people.values()].sort((a, b) => a.lane - b.lane);
+  for (const p of arr) { const dx = p.tx - p.x; if (Math.abs(dx) > 2 * S) { p.dir = Math.sign(dx); p.x += Math.sign(dx) * Math.min(Math.abs(dx), 220 * S * dt); } else p.dir = p.vip ? 1 : p.dir; drawPerson(p, t); if (p.leaving && p.x < -100 * S) people.delete(p.id); }
+  for (let i = coins.length - 1; i >= 0; i--) { const c = coins[i]; c.vy += .5 * S; c.x += c.vx; c.y += c.vy; x.fillStyle = '#ffd25a'; x.strokeStyle = '#b8860b'; x.lineWidth = 2 * S; x.beginPath(); x.ellipse(c.x, c.y, 9 * S, 9 * S * Math.abs(Math.cos(t * 8 + c.r)), 0, 0, 7); x.fill(); x.stroke(); if (c.y > H) coins.splice(i, 1); }
+  for (let i = confetti.length - 1; i >= 0; i--) { const c = confetti[i]; c.y += c.vy; c.a += .1; x.fillStyle = c.c; x.save(); x.translate(c.x + Math.sin(c.a) * 10 * S, c.y); x.rotate(c.a); x.fillRect(-4 * S, -7 * S, 8 * S, 14 * S); x.restore(); if (c.y > H) confetti.splice(i, 1); }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
