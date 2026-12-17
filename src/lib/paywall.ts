@@ -153,7 +153,7 @@ function showPill(onUnlocked: () => void) {
 }
 
 /** Show the ₹29 offer; onUnlocked runs once the account has an active pass. */
-export function showPaywall(onUnlocked: () => void) {
+export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
   if (document.querySelector('.pbpw')) return;
   const s = paywallStrings(PRICE_RUPEES, FREE_PER_DAY);
   document.querySelector('.pbpw__pill')?.remove();
@@ -274,6 +274,7 @@ export function showPaywall(onUnlocked: () => void) {
     offer.forEach((el) => (el.hidden = true));
     const intro = document.createElement('div');
     intro.innerHTML = `<div class="pbpw__emoji" aria-hidden="true">📄✅</div><div class="pbpw__h" style="font-size:22px;color:var(--fg,#14161f);margin:10px 0 6px">Your PDF is ready</div><p class="pbpw__p" style="margin-bottom:16px">Sign in with Google to download it.<br><b>Your first PDF is free.</b></p>`;
+    if (premiumOnly) intro.innerHTML = `<div class="pbpw__emoji" aria-hidden="true">✨</div><div class="pbpw__h" style="font-size:22px;color:var(--fg,#14161f);margin:10px 0 6px">Logo remover is a Pro feature</div><p class="pbpw__p" style="margin-bottom:16px">Sign in with Google to get PadhleBeta Pro.</p>`;
     wrap.querySelector('.pbpw__box')!.prepend(intro);
     const payStep = (email: string, endsAt: number) => {
       intro.remove();
@@ -324,10 +325,10 @@ export function showPaywall(onUnlocked: () => void) {
             token = credential;
             say('Checking your account…');
             try {
-              const me = await api<{ email: string; passUntil: number; freeUsed: boolean; offerEndsAt?: number }>('/api/me', { idToken: credential }, 2);
+              const me = await api<{ email: string; passUntil: number; freeUsed: boolean; offerEndsAt?: number }>('/api/me', { idToken: credential, wantPay: premiumOnly }, 2);
               const endsAt = me.offerEndsAt ?? 0;
               if (me.passUntil > Date.now()) return unlock(me.passUntil, me.email);
-              if (!me.freeUsed) {
+              if (!me.freeUsed && !premiumOnly) {
                 const f = await api<{ ok: boolean }>('/api/free', { idToken: credential }, 2);
                 if (f.ok) { unlocked = true; serverFreeGrant = true; stop(); close(); onUnlocked(); setTimeout(() => showOfferNudge(me.email, endsAt), 1200); return; }
               }

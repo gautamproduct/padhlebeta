@@ -1,3 +1,4 @@
+import { ENABLED, hasPass, showPaywall } from './paywall';
 /**
  * Converter studio: the interactive dark-notes → printable PDF editor.
  * Markup lives in ConverterStudio.astro; this wires it up.
@@ -453,7 +454,16 @@ export function mountStudio(root: HTMLElement) {
       onChange(!layoutOnly);
     });
   });
-  $<HTMLInputElement>('[data-cs-erase-toggle]').addEventListener('change', (e) => { s.eraseOn = (e.target as HTMLInputElement).checked; onChange(); });
+  $<HTMLInputElement>('[data-cs-erase-toggle]').addEventListener('change', (e) => {
+    const box = e.target as HTMLInputElement;
+    // Logo / watermark remover is a Pro feature: never free.
+    if (box.checked && ENABLED && !hasPass()) {
+      box.checked = false;
+      showPaywall(() => { box.checked = true; s.eraseOn = true; $('[data-cs-erase]').hidden = false; onChange(); }, true);
+      return;
+    }
+    s.eraseOn = box.checked; onChange();
+  });
   $$<HTMLButtonElement>('[data-cs-invert]').forEach((b) => b.addEventListener('click', () => {
     const m = b.dataset.csInvert as Settings['invertMode'];
     if (m === 'custom' && s.invertMode !== 'custom') pages.forEach((q) => (q.invert = invertFor(q)));

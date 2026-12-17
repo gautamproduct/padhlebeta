@@ -117,8 +117,9 @@ export default {
       const freeUsed = !!(await env.PASSES.get('free:' + key));
       // One real 30-minute launch-offer window per account; it never restarts.
       let start = Number(await env.PASSES.get('offer:' + key));
-      if (!start) { start = Date.now(); await env.PASSES.put('offer:' + key, String(start)); }
-      return json({ email, passUntil, freeUsed, offerEndsAt: start + OFFER_MS }, 200, h);
+      // The window starts the first time the price is shown (after the free PDF is used).
+      if (!start && (freeUsed || body.wantPay === true)) { start = Date.now(); await env.PASSES.put('offer:' + key, String(start)); }
+      return json({ email, passUntil, freeUsed, offerEndsAt: start ? start + OFFER_MS : 0 }, 200, h);
     }
 
     if (path === '/api/free') {
