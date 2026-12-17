@@ -130,7 +130,7 @@ const CSS = `
 .pbpw{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(10,12,20,.6);padding:16px;animation:pbpwIn .15s ease-out}
 @keyframes pbpwIn{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.pbpw{animation:none}}
-.pbpw__box{font-family:var(--font-ui,inherit);background:var(--bg-elev,#fff);color:var(--fg,#14161f);border:1px solid var(--border,rgba(0,0,0,.06));max-width:392px;width:100%;max-height:calc(100vh - 32px);overflow:auto;border-radius:24px;padding:0 24px 10px;text-align:center;box-shadow:0 30px 80px rgba(8,10,30,.45)}
+.pbpw__box{font-family:var(--font-ui,inherit);background:var(--bg-elev,#fff);color:var(--fg,#14161f);border:1px solid var(--border,rgba(0,0,0,.06));max-width:392px;width:100%;max-height:calc(100dvh - 32px);overflow:auto;border-radius:24px;padding:0 24px 10px;text-align:center;box-shadow:0 30px 80px rgba(8,10,30,.45)}
 .pbpw__box:focus{outline:none}
 .pbpw__emoji{margin:0 -24px}
 .pbpw__emoji .pbpw__hero{margin:0}
@@ -176,21 +176,21 @@ html[data-theme='dark'] .pbpw__msg--err{color:#ff8a80}
 `;
 
 /** After closing the offer, keep the processed PDF one tap away. */
-function showPill(onUnlocked: () => void) {
+function showPill(onUnlocked: () => void, premiumOnly = false) {
   document.querySelector('.pbpw__pill')?.remove();
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'pbpw__pill';
-  b.textContent = paywallStrings(PRICE_RUPEES, FREE_PER_DAY).pill;
-  b.addEventListener('click', () => { b.remove(); showPaywall(onUnlocked); });
+  b.textContent = premiumOnly ? '★ Unlock PadhleBeta Pro' : '🔒 Your PDF is ready · Unlock Pro';
+  b.addEventListener('click', () => { b.remove(); showPaywall(onUnlocked, premiumOnly); });
   document.body.appendChild(b);
 }
 
 /** Show the ₹29 offer; onUnlocked runs once the account has an active pass. */
 export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
   if (AUTH_MODE && usedToday() >= FREE_PER_DAY) premiumOnly = true;
-  track('wall');
   if (document.querySelector('.pbpw')) return;
+  track('wall');
   const s = paywallStrings(PRICE_RUPEES, FREE_PER_DAY);
   document.querySelector('.pbpw__pill')?.remove();
   if (!document.getElementById('pbpw-css')) {
@@ -203,8 +203,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
   wrap.className = 'pbpw';
   wrap.setAttribute('role', 'dialog');
   wrap.setAttribute('aria-modal', 'true');
-  wrap.setAttribute('aria-labelledby', 'pbpw-price pbpw-h');
-  wrap.setAttribute('aria-describedby', 'pbpw-p');
+  wrap.setAttribute('aria-label', 'PadhleBeta Pro');
   wrap.innerHTML = `
     <div class="pbpw__box" tabindex="-1">
       <div class="pbpw__emoji"><div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Unlimited PDFs. Every tool.</div><div class="pbpw__hs">Your rank won't wait. Neither should your notes.</div></div></div>
@@ -224,7 +223,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
   const prevOverflow = document.body.style.overflow;
   let unlocked = false;
   const close = () => {
-    if (!unlocked) showPill(onUnlocked);
+    if (!unlocked) showPill(onUnlocked, premiumOnly);
     wrap.remove();
     document.removeEventListener('keydown', onKey);
     document.body.style.overflow = prevOverflow;
@@ -312,7 +311,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
     offer.forEach((el) => (el.hidden = true));
     const intro = document.createElement('div');
     intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Your PDF is ready</div><div class="pbpw__hs">Your first PDF is free</div></div><p class="pbpw__p" style="margin:18px 0 14px">Sign in with Google to download it.</p>`;
-    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${usedToday() >= FREE_PER_DAY ? 'You\'ve used your free PDF' : 'Logo remover is a Pro feature'}</div><div class="pbpw__hs">Toppers don&#39;t stop at one PDF. Unlock launch pricing below.</div></div><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul><div class="pbpw__pro">Already Pro? <b>Sign in to unlock</b></div>`;
+    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${usedToday() >= FREE_PER_DAY ? 'You\'ve used your free PDF' : 'Logo remover is a Pro feature'}</div><div class="pbpw__hs">Toppers don&#39;t stop at one PDF. Unlock launch pricing below.</div></div><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul><p class="pbpw__pro">Already Pro? <b>Sign in below to unlock</b></p>`;
     wrap.querySelector('.pbpw__box')!.prepend(intro);
     const payStep = (email: string, endsAt: number, launch = PRICE_RUPEES) => {
       const LAUNCH_LINKS: Record<number, string> = { 30: PAY_LINK, 40: 'https://pages.razorpay.com/padhlebeta-pro-40' };
