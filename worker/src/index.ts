@@ -1,6 +1,6 @@
 /**
  * PadhleBeta pay API — Cloudflare Worker (Google sign-in + Razorpay Payment Page).
- *  POST /api/me       { idToken } → { email, passUntil, freeUsed, offerEndsAt }
+ *  POST /api/me       { idToken } → { email, passUntil, freeUsed }
  *  POST /api/free     { idToken } → { ok, passUntil }   uses the one lifetime free PDF
  *  POST /api/webhook  Razorpay webhook (payment.captured), signed with RAZORPAY_WEBHOOK_SECRET
  * Who: Google ID token. Paid: Razorpay webhook for a ₹30 payment made with that email.
@@ -14,9 +14,7 @@ export interface Env {
   ALLOWED_ORIGINS: string; // comma-separated
 }
 
-const PRICE_PAISE = 3000; // launch offer
-const REGULAR_PAISE = 20000; // regular price
-const OFFER_MS = 30 * 60 * 1000; // launch offer window per account, starts at first sign-in
+const PRICE_PAISE = 3000;
 const PASS_MS = 30 * 864e5;
 
 type Pass = { until: number; payments: string[] };
@@ -88,7 +86,7 @@ async function webhook(req: Request, env: Env): Promise<Response> {
   try { ev = JSON.parse(raw); } catch { return new Response('bad json', { status: 400 }); }
   const p = ev?.payload?.payment?.entity;
   // Only full ₹30 captured payments count (the account also takes other payments).
-  if ((ev.event === 'payment.captured' || ev.event === 'order.paid') && p?.status === 'captured' && (p.amount === PRICE_PAISE || p.amount === REGULAR_PAISE) && p.currency === 'INR') {
+  if ((ev.event === 'payment.captured' || ev.event === 'order.paid') && p?.status === 'captured' && p.amount === PRICE_PAISE && p.currency === 'INR') {
     const key = normEmail(String(p.email ?? ''));
     if (key) await grant(env, key, String(p.id), Number(p.created_at) * 1000 || Date.now());
   }
@@ -115,10 +113,7 @@ export default {
 
     if (path === '/api/me') {
       const freeUsed = !!(await env.PASSES.get('free:' + key));
-      // One real 30-minute launch-offer window per account; it never restarts.
-      let start = Number(await env.PASSES.get('offer:' + key));
-      if (!start) { start = Date.now(); await env.PASSES.put('offer:' + key, String(start)); }
-      return json({ email, passUntil, freeUsed, offerEndsAt: start + OFFER_MS }, 200, h);
+      return json({ email, passUntil, freeUsed }, 200, h);
     }
 
     if (path === '/api/free') {
