@@ -14,12 +14,14 @@ export interface Env {
   ALLOWED_ORIGINS: string; // comma-separated
   EV?: AnalyticsEngineDataset; // funnel events
 }
-const STAGES = new Set(['land', 'dl_try', 'dl_free', 'wall', 'signin', 'offer', 'pay_click', 'unlock', 'logo_try', 'logo_dl', 'close']);
+const STAGES = new Set(['land', 'dl_try', 'dl_free', 'wall', 'signin', 'offer', 'pay_click', 'unlock', 'logo_try', 'logo_dl', 'close', 'save_offer']);
 
 const PRICE_PAISE = 3000; // launch offer, arm A
 /** Price test: each account is put in one launch-price arm for good (50/50). Add arms to test more price points. */
 const ARMS = [30, 40];
-const PAID_PAISE = new Set([...ARMS.map((r) => r * 100), 5000]);
+const SAVE_PAISE = 2000; // one-time ₹20 save offer, shown once when a student closes the price card
+const SAVE_MS = 10 * 60 * 1000;
+const PAID_PAISE = new Set([...ARMS.map((r) => r * 100), 5000, SAVE_PAISE]);
 async function armFor(env: Env, key: string, hint?: unknown): Promise<number> {
   const saved = Number(await env.PASSES.get('ab:' + key));
   if (ARMS.includes(saved)) return saved;
@@ -154,6 +156,14 @@ export default {
       }
       const launchPrice = start ? await armFor(env, key, body.arm) : 0;
       return json({ email, passUntil, freeUsed, offerEndsAt: start ? start + OFFER_MS : 0, launchPrice }, 200, h);
+    }
+
+    if (path === '/api/save') {
+      // One ₹20 offer per account, ever: the 10-minute window starts the first time it is shown.
+      if (passUntil > Date.now()) return json({ endsAt: 0 }, 200, h);
+      let at = Number(await env.PASSES.get('save:' + key));
+      if (!at) { at = Date.now(); await env.PASSES.put('save:' + key, String(at)); }
+      return json({ endsAt: at + SAVE_MS }, 200, h);
     }
 
     if (path === '/api/free') {

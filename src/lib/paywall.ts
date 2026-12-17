@@ -20,6 +20,9 @@ export function track(e: string, v: string | number = '') {
 const PAY_LINK_FULL: string = import.meta.env.PUBLIC_PAY_LINK_FULL ?? '';
 const MARKUP_RUPEES = 200; // struck-through anchor
 const REGULAR_RUPEES = 50; // price after the launch offer
+/** One-time ₹20 offer, shown once per account when a student closes the price card without paying. */
+const SAVE_RUPEES = 20;
+const SAVE_LINK = 'https://pages.razorpay.com/padhlebeta-pro-20';
 const payHref = (link: string, email: string) => `${link}${link.includes('?') ? '&' : '?'}email=${encodeURIComponent(email)}`;
 const mmss = (ms: number) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 const offerOn = (endsAt: number) => !!PAY_LINK_FULL && endsAt > Date.now();
@@ -246,12 +249,21 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
   const opener = document.activeElement as HTMLElement | null;
   const prevOverflow = document.body.style.overflow;
   let unlocked = false;
+  /** Set once the price card is shown; closing then offers ₹20 once (returns false when there is no offer). */
+  let saveOffer: (() => Promise<boolean>) | null = null;
+  let saveTried = false;
   // Phone back button closes the card instead of leaving the tool (and losing the PDF).
   let popped = false;
   const onPop = () => { popped = true; close(); };
   try { history.pushState({ pbpw: 1 }, ''); window.addEventListener('popstate', onPop); } catch { /* ignore */ }
   const close = () => {
     if (!wrap.isConnected) return;
+    if (!unlocked && saveOffer && !saveTried) {
+      saveTried = true;
+      if (popped) { popped = false; try { history.pushState({ pbpw: 1 }, ''); } catch { /* ignore */ } }
+      saveOffer().then((ok) => { if (!ok) close(); }, () => close());
+      return;
+    }
     window.removeEventListener('popstate', onPop);
     if (!popped && history.state?.pbpw) history.back();
     if (!unlocked) track('close');
@@ -398,6 +410,26 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
         <div class="pbpw__trust"><span>🔒 Secured by Razorpay</span><span>UPI · Cards · Netbanking</span></div><p class="pbpw__fine">Unlocks in seconds for <b>${email.replace(/[<>&"]/g, '')}</b> · No auto-renew</p>`;
       step.querySelector<HTMLElement>('[data-pay]')!.addEventListener('click', () => { track('pay_click', offerOn(endsAt) ? launch : REGULAR_RUPEES); say('Waiting for payment… this unlocks by itself.'); });
       step.querySelector<HTMLElement>('[data-pay]')!.focus();
+      saveOffer = async () => {
+        const r = await api<{ endsAt: number }>('/api/save', { idToken: token }, 1);
+        if (!r.endsAt || r.endsAt <= Date.now() || !wrap.isConnected) return false;
+        clearInterval(tick);
+        track('save_offer', SAVE_RUPEES);
+        hEl.textContent = 'Shown only once. Close it and it is gone.';
+        const ht3 = wrap.querySelector<HTMLElement>('.pbpw__emoji .pbpw__hs'); if (ht3) ht3.textContent = 'Wait! A one-time offer, just for you';
+        priceEl.innerHTML = `<s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${launch}</s><span class="pbpw__rs">₹</span>${SAVE_RUPEES}<span class="pbpw__per">${s.per}</span>`;
+        subEl.innerHTML = `<span class="pbpw__dot"></span>Offer ends in <b data-t>${mmss(r.endsAt - Date.now())}</b>`;
+        step.innerHTML = `<a class="pbpw__btn" data-pay href="${payHref(SAVE_LINK, email)}" target="_blank" rel="noopener" style="text-decoration:none">Unlock Pro for ₹${SAVE_RUPEES}</a>
+        <div class="pbpw__trust"><span>🔒 Secured by Razorpay</span><span>UPI · Cards · Netbanking</span></div><p class="pbpw__fine">One-time offer for <b>${email.replace(/[<>&"]/g, '')}</b> · No auto-renew</p>`;
+        step.querySelector<HTMLElement>('[data-pay]')!.addEventListener('click', () => { track('pay_click', SAVE_RUPEES); say('Waiting for payment… this unlocks by itself.'); });
+        step.querySelector<HTMLElement>('[data-pay]')!.focus();
+        const st = window.setInterval(() => {
+          if (!wrap.isConnected) return clearInterval(st);
+          const left = r.endsAt - Date.now(); const t = wrap.querySelector('[data-t]');
+          if (left <= 0) { clearInterval(st); close(); } else if (t) t.textContent = mmss(left);
+        }, 1000);
+        return true;
+      };
       poll = window.setInterval(check, 4000);
       window.addEventListener('focus', check);
     };
