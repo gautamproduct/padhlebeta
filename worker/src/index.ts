@@ -20,9 +20,11 @@ const PRICE_PAISE = 3000; // launch offer, arm A
 /** Price test: each account is put in one launch-price arm for good (50/50). Add arms to test more price points. */
 const ARMS = [30, 40];
 const PAID_PAISE = new Set([...ARMS.map((r) => r * 100), 5000]);
-async function armFor(env: Env, key: string): Promise<number> {
+async function armFor(env: Env, key: string, hint?: unknown): Promise<number> {
   const saved = Number(await env.PASSES.get('ab:' + key));
   if (ARMS.includes(saved)) return saved;
+  // Keep the price the visitor already saw before signing in (browser-assigned arm).
+  if (ARMS.includes(Number(hint))) { await env.PASSES.put('ab:' + key, String(hint)); return Number(hint); }
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pb-price-v1:' + key)));
   const arm = ARMS[h[0] % ARMS.length];
   await env.PASSES.put('ab:' + key, String(arm));
@@ -145,7 +147,7 @@ export default {
       let start = Number(await env.PASSES.get('offer:' + key));
       // The window starts the first time the price is shown (after the free PDF is used).
       if (!start && (freeUsed || body.wantPay === true)) { start = Date.now(); await env.PASSES.put('offer:' + key, String(start)); }
-      const launchPrice = start ? await armFor(env, key) : 0;
+      const launchPrice = start ? await armFor(env, key, body.arm) : 0;
       return json({ email, passUntil, freeUsed, offerEndsAt: start ? start + OFFER_MS : 0, launchPrice }, 200, h);
     }
 
