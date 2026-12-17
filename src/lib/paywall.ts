@@ -81,6 +81,7 @@ let proOnly = false;
 let wallTracked = false;
 let lastCred = '';
 let lastCredAt = 0;
+let oneTapTried = false;
 export function setProOnly(on: boolean) { proOnly = on; }
 /** Launch-price arm for this browser (50/50, sticky), shown before sign-in and confirmed by the server. */
 function browserArm(): number {
@@ -149,7 +150,7 @@ const CSS = `
 .pbpw__box:focus{outline:none}
 .pbpw__emoji{margin:0 -24px}
 .pbpw__emoji .pbpw__hero{margin:0}
-.pbpw [hidden]{display:none!important}
+html[data-theme='dark'] .pbpw__pro{background:rgba(255,255,255,.08);color:rgba(255,255,255,.75)}html[data-theme='dark'] .pbpw__pro b{color:#fff}html[data-theme='dark'] [data-g]{color-scheme:light}.pbpw [hidden]{display:none!important}@media (max-width:640px){.pbpw__pill{bottom:calc(88px + env(safe-area-inset-bottom));font-size:14px;padding:11px 16px}}
 .pbpw__hero{margin:0 -24px;padding:22px 24px 20px;background:radial-gradient(120% 140% at 0% 0%,#4f6bff 0%,#2a2f8f 45%,#0d1030 100%);color:#fff;text-align:left;position:relative;overflow:hidden}
 .pbpw__hero:after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,102,.35),transparent 70%)}
 .pbpw__badge{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:5px 10px;border-radius:999px;background:linear-gradient(90deg,#ffd666,#ffb347);color:#2b1d00}
@@ -182,7 +183,7 @@ html[data-theme='dark'] .pbpw__feat li:before{background:rgba(18,128,74,.25);col
 .pbpw__g{display:flex;justify-content:center;min-height:44px;margin:0 auto 4px}
 .pbpw__trust{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:12px;font-weight:600;color:var(--fg-muted,#3a3f52);margin:12px 0 4px}
 .pbpw__fine{font-size:11.5px;color:var(--fg-subtle,#6b7085);margin:6px 0 0;line-height:1.5}
-.pbpw__pill{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9998;border:0;border-radius:999px;padding:12px 18px;font:inherit;font-weight:800;font-size:15px;background:var(--accent,#3554f5);color:var(--accent-fg,#fff);box-shadow:var(--shadow-xl,0 10px 30px rgba(0,0,0,.25));cursor:pointer}
+.pbpw__pill{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;transform:translateX(-50%);z-index:9998;border:0;border-radius:999px;padding:12px 18px;font:inherit;font-weight:800;font-size:15px;background:var(--accent,#3554f5);color:var(--accent-fg,#fff);box-shadow:var(--shadow-xl,0 10px 30px rgba(0,0,0,.25));cursor:pointer}
 .pbpw__msg{font-size:13px;color:var(--fg-subtle,#6b7085);margin:10px 0 0;min-height:1em}
 .pbpw__msg--err{color:#b42318}
 html[data-theme='dark'] .pbpw__msg--err{color:#ff8a80}
@@ -237,7 +238,14 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
   const opener = document.activeElement as HTMLElement | null;
   const prevOverflow = document.body.style.overflow;
   let unlocked = false;
+  // Phone back button closes the card instead of leaving the tool (and losing the PDF).
+  let popped = false;
+  const onPop = () => { popped = true; close(); };
+  try { history.pushState({ pbpw: 1 }, ''); window.addEventListener('popstate', onPop); } catch { /* ignore */ }
   const close = () => {
+    if (!wrap.isConnected) return;
+    window.removeEventListener('popstate', onPop);
+    if (!popped && history.state?.pbpw) history.back();
     if (!unlocked) track('close');
     if (!unlocked) showPill(onUnlocked, premiumOnly);
     wrap.remove();
@@ -327,7 +335,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
     offer.forEach((el) => (el.hidden = true));
     const intro = document.createElement('div');
     intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Your PDF is ready</div><div class="pbpw__hs">Your first PDF is free</div></div><p class="pbpw__p" style="margin:18px 0 14px">Sign in with Google to download it.</p>`;
-    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${usedToday() >= FREE_PER_DAY ? 'You\'ve used your free PDF' : 'Logo remover is a Pro feature'}</div><div class="pbpw__hs">${usedToday() >= FREE_PER_DAY ? 'Toppers don&#39;t stop at one PDF.' : 'Remove coaching logos &amp; watermarks from every page.'}</div></div><div class="pbpw__price" style="margin-top:18px"><s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s><span class="pbpw__rs">₹</span>${browserArm()}<span class="pbpw__per">/30 days</span></div><p class="pbpw__chai">☕ Less than a samosa &amp; chai · one-time, no auto-renew</p><p class="pbpw__p" style="margin:-4px 0 10px">Launch price for 30 min after sign-in, then ₹${REGULAR_RUPEES}. Sign-in keeps Pro on all your devices.</p><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul><p class="pbpw__pro">Sign in to pay · Already Pro? <b>Sign in to unlock</b></p>`;
+    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${proOnly ? 'Logo remover is a Pro feature' : 'You\'ve used your free PDF'}</div><div class="pbpw__hs">${proOnly ? 'Remove coaching logos &amp; watermarks from every page.' : 'Toppers don&#39;t stop at one PDF.'}</div></div><div class="pbpw__price" style="margin-top:18px"><s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s><span class="pbpw__rs">₹</span>${browserArm()}<span class="pbpw__per">/30 days</span></div><p class="pbpw__chai">☕ Less than a samosa &amp; chai · one-time, no auto-renew</p><p class="pbpw__p" style="margin:-4px 0 10px">Launch price for 30 min after sign-in, then ₹${REGULAR_RUPEES}. Sign-in keeps Pro on all your devices.</p><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul><p class="pbpw__pro">Sign in to pay · Already Pro? <b>Sign in to unlock</b></p>`;
     wrap.querySelector('.pbpw__box')!.prepend(intro);
     const payStep = (email: string, endsAt: number, launch = PRICE_RUPEES) => {
       const LAUNCH_LINKS: Record<number, string> = { 30: PAY_LINK, 40: 'https://pages.razorpay.com/padhlebeta-pro-40' };
@@ -397,7 +405,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
           };
         g.initialize({ client_id: GOOGLE_ID, callback: cb, auto_select: true, cancel_on_tap_outside: false, use_fedcm_for_prompt: true, context: 'signin', itp_support: true });
         // One Tap: shows "Continue as <name>" for students already signed in to Google in this browser.
-        if (!lastCred) { try { g.prompt(); } catch { /* button below still works */ } }
+        if (!lastCred && !oneTapTried) { oneTapTried = true; try { g.prompt(); } catch { /* button below still works */ } }
         // Reopened after "Not now": reuse the recent sign-in instead of asking again.
         if (lastCred && Date.now() - lastCredAt < 50 * 60e3) { void cb({ credential: lastCred }); }
         const dark = document.documentElement.dataset.theme === 'dark';
