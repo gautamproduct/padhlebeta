@@ -4,222 +4,119 @@
 <meta charset="utf-8">
 <title>PadhleBeta Club · Live</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-  :root { --gold:#ffcf5a; --ink:#f4f5ff; --mute:#9aa0c8; --glass:rgba(14,14,34,.42); --edge:rgba(255,255,255,.09); }
+  :root { --ink:#f4f5ff; --mute:#9aa0c8; --edge:rgba(255,255,255,.09); }
   * { box-sizing:border-box; margin:0; }
-  html,body { height:100%; color:var(--ink); font:14px/1.45 Inter,system-ui,sans-serif; overflow:hidden;
-    background: radial-gradient(1200px 700px at 78% 20%, rgba(255,170,60,.16), transparent 60%),
-                radial-gradient(900px 700px at 10% 80%, rgba(90,80,255,.22), transparent 60%),
-                radial-gradient(700px 500px at 45% 45%, rgba(0,220,200,.08), transparent 60%), #03030b; }
-  #gl, #lbl { position:fixed; inset:0; }
-  #lbl { pointer-events:none; }
-  .hud { position:fixed; inset:0; pointer-events:none; display:grid; grid-template-columns:300px 1fr 360px; grid-template-rows:auto 1fr auto; gap:16px; padding:22px; }
-  .g { background:linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.015)); border:1px solid var(--edge); border-radius:22px; backdrop-filter:blur(22px) saturate(140%); -webkit-backdrop-filter:blur(22px) saturate(140%); box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 30px 80px rgba(0,0,0,.45); pointer-events:auto; }
-  header { grid-column:1/-1; display:flex; align-items:center; gap:14px; padding:12px 18px; }
-  .brand { font:700 19px 'Space Grotesk'; letter-spacing:-.3px; }
-  .brand b { background:linear-gradient(90deg,#ffe7a3,#ffb33f); -webkit-background-clip:text; color:transparent; }
-  .chip { font:600 11px Inter; letter-spacing:1.4px; text-transform:uppercase; padding:5px 11px; border-radius:99px; border:1px solid var(--edge); color:var(--mute); }
-  .chip.live { color:#79ffbf; border-color:rgba(70,255,170,.3); background:rgba(70,255,170,.07); display:flex; gap:7px; align-items:center; }
-  .chip.live i { width:7px; height:7px; border-radius:50%; background:#46ffaa; box-shadow:0 0 14px #46ffaa; animation:bl 1.3s infinite; }
-  @keyframes bl { 50% { opacity:.25 } }
-  .sp { flex:1 } .clock { font:500 13px 'Space Grotesk'; color:var(--mute); font-variant-numeric:tabular-nums; }
-  .kpis { grid-row:2; display:flex; flex-direction:column; gap:12px; align-self:start; }
-  .kpi { padding:16px 18px; position:relative; overflow:hidden; }
-  .kpi::before { content:''; position:absolute; inset:0 auto 0 0; width:3px; background:var(--c); box-shadow:0 0 18px var(--c); }
-  .kpi .l { font:600 11px Inter; letter-spacing:1.3px; text-transform:uppercase; color:var(--mute); }
-  .kpi .n { font:700 38px/1.05 'Space Grotesk'; letter-spacing:-1px; margin-top:6px; font-variant-numeric:tabular-nums; }
-  .kpi .s { font-size:12px; color:var(--mute); margin-top:2px; }
-  .kpi.vip { border-color:rgba(255,200,90,.35); background:linear-gradient(160deg, rgba(255,190,70,.14), rgba(255,190,70,.02)); }
-  .kpi.vip .n { background:linear-gradient(90deg,#fff2c4,#ffb33f); -webkit-background-clip:text; color:transparent; filter:drop-shadow(0 0 18px rgba(255,180,60,.45)); }
-  .feed { grid-row:2; grid-column:3; padding:16px 14px; overflow:hidden; display:flex; flex-direction:column; }
-  h3 { font:600 11px Inter; letter-spacing:1.4px; text-transform:uppercase; color:var(--mute); margin:0 4px 10px; }
-  .feed ul { list-style:none; padding:0; overflow:auto; flex:1; scrollbar-width:none; mask-image:linear-gradient(#000 85%, transparent); }
-  .feed li { display:flex; gap:10px; align-items:center; padding:9px 8px; border-radius:12px; font-size:13px; animation:in .6s cubic-bezier(.2,.8,.2,1); }
-  .feed li:hover { background:rgba(255,255,255,.04); }
+  body { min-height:100vh; color:var(--ink); font:15px/1.45 Inter,system-ui,sans-serif; padding:22px 26px 30px;
+    background: radial-gradient(1100px 600px at 85% 0%, rgba(255,170,60,.14), transparent 60%), radial-gradient(900px 700px at 0% 100%, rgba(90,80,255,.18), transparent 60%), #05050f; }
+  .g { background:linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.015)); border:1px solid var(--edge); border-radius:22px; backdrop-filter:blur(20px); box-shadow:inset 0 1px 0 rgba(255,255,255,.07), 0 24px 60px rgba(0,0,0,.4); }
+  header { display:flex; align-items:center; gap:14px; margin-bottom:18px; }
+  .brand { font:700 22px 'Space Grotesk'; } .brand b { background:linear-gradient(90deg,#ffe7a3,#ffb33f); -webkit-background-clip:text; color:transparent; }
+  .live { display:flex; gap:7px; align-items:center; font:600 11px Inter; letter-spacing:1.4px; color:#79ffbf; padding:5px 11px; border-radius:99px; border:1px solid rgba(70,255,170,.3); background:rgba(70,255,170,.07); }
+  .live i { width:7px; height:7px; border-radius:50%; background:#46ffaa; box-shadow:0 0 14px #46ffaa; animation:bl 1.3s infinite; } @keyframes bl { 50% { opacity:.25 } }
+  .sp { flex:1 } .clock { font:500 14px 'Space Grotesk'; color:var(--mute); } a.sw { color:var(--mute); font-size:13px; text-decoration:none; border:1px solid var(--edge); padding:6px 12px; border-radius:99px; } a.sw:hover { color:#fff; }
+  .headline { padding:20px 24px; font:600 20px/1.5 'Space Grotesk'; margin-bottom:18px; }
+  .headline b { font-weight:700; } .headline .gold { color:#ffcf5a; }
+  .money { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:18px; }
+  .m { padding:16px 20px; } .m .l { font:600 11px Inter; letter-spacing:1.3px; text-transform:uppercase; color:var(--mute); } .m .n { font:700 34px 'Space Grotesk'; margin-top:4px; } .m.vip { border-color:rgba(255,200,90,.35); background:linear-gradient(160deg, rgba(255,190,70,.14), rgba(255,190,70,.02)); } .m.vip .n { color:#ffcf5a; }
+  .m .s { font-size:12px; color:var(--mute); }
+  .rooms { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; align-items:stretch; }
+  .room { padding:16px; display:flex; flex-direction:column; min-height:360px; position:relative; }
+  .room::before { content:''; position:absolute; left:16px; right:16px; top:0; height:3px; border-radius:3px; background:var(--c); box-shadow:0 0 16px var(--c); }
+  .room .step { font:600 11px Inter; letter-spacing:1.3px; text-transform:uppercase; color:var(--mute); }
+  .room h2 { font:700 20px 'Space Grotesk'; margin:4px 0 2px; display:flex; align-items:center; gap:8px; }
+  .room .what { font-size:12.5px; color:var(--mute); min-height:36px; }
+  .room .count { font:700 44px/1 'Space Grotesk'; color:var(--c); margin:10px 0 12px; }
+  .room .count small { font:500 13px Inter; color:var(--mute); margin-left:6px; }
+  .room.club { border-color:rgba(255,200,90,.4); background:linear-gradient(170deg, rgba(255,190,70,.16), rgba(255,190,70,.02)); box-shadow:0 0 60px rgba(255,180,60,.15), inset 0 1px 0 rgba(255,255,255,.08); }
+  .people { display:flex; flex-direction:column; gap:7px; overflow:auto; max-height:420px; scrollbar-width:none; }
+  .p { display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:12px; background:rgba(255,255,255,.04); border:1px solid transparent; font-size:13px; animation:in .5s cubic-bezier(.2,.8,.2,1); }
   @keyframes in { from { opacity:0; transform:translateY(-6px) } }
-  .dot { width:9px; height:9px; border-radius:50%; flex:none; }
-  .who { font:700 13px 'Space Grotesk'; } .t { margin-left:auto; color:var(--mute); font-size:11px; white-space:nowrap; }
-  .pg { color:var(--mute); }
-  .feed li > span:nth-child(2) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
-  @media (max-width:1200px) { .hud { grid-template-columns:220px 1fr 270px; padding:12px; gap:10px; } .kpi { padding:10px 14px; } .kpi .n { font-size:26px; } .kpi .s { display:none; } .funnel { gap:8px; } }
-  .funnel { grid-column:1/-1; padding:14px 20px; display:grid; grid-template-columns:repeat(7,1fr); gap:16px; }
-  .funnel h3 { grid-column:1/-1; margin:0; }
-  .st .nm { font-size:11px; color:var(--mute); } .st .v { font:700 22px 'Space Grotesk'; }
-  .bar { height:4px; border-radius:4px; background:rgba(255,255,255,.07); margin:6px 0 4px; overflow:hidden; } .bar i { display:block; height:100%; border-radius:4px; }
-  .st .pc { font-size:11px; color:var(--mute); }
-  /* 3D labels */
-  .tag { font:700 13px 'Space Grotesk'; letter-spacing:.3px; padding:6px 12px; border-radius:99px; background:rgba(8,8,24,.55); border:1px solid var(--c); color:#fff; box-shadow:0 0 24px color-mix(in srgb, var(--c) 45%, transparent); backdrop-filter:blur(8px); white-space:nowrap; text-align:center; }
-  .tag small { display:block; font:500 10px Inter; color:var(--mute); letter-spacing:1px; text-transform:uppercase; }
-  .tag b { display:block; font:700 22px 'Space Grotesk'; color:var(--c); line-height:1.1; }
-  .tag.vip { font-size:16px; padding:10px 18px; background:linear-gradient(160deg, rgba(60,40,0,.7), rgba(20,12,0,.6)); }
-  .tag.vip b { font-size:30px; background:linear-gradient(90deg,#fff2c4,#ffb33f); -webkit-background-clip:text; color:transparent; }
-  .toast { position:fixed; left:50%; top:96px; transform:translate(-50%,-10px); opacity:0; transition:.5s cubic-bezier(.2,.8,.2,1); padding:16px 28px; border-radius:20px; font:700 20px 'Space Grotesk'; color:#1d1400; background:linear-gradient(90deg,#fff0b8,#ffb33f); box-shadow:0 0 90px rgba(255,180,60,.75); pointer-events:none; }
+  .p .av { width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-size:15px; flex:none; background:color-mix(in srgb, var(--c) 22%, transparent); border:1px solid var(--c); }
+  .p .nm { font:700 13px 'Space Grotesk'; } .p .dd { color:var(--mute); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .p .t { margin-left:auto; color:var(--mute); font-size:11px; white-space:nowrap; }
+  .p.hot { border-color:rgba(255,200,90,.6); background:rgba(255,190,70,.1); animation:in .5s, glow 1.4s infinite; } @keyframes glow { 50% { box-shadow:0 0 18px rgba(255,190,70,.45); } }
+  .p.vip { background:rgba(255,200,90,.1); }
+  .empty { color:var(--mute); font-size:12.5px; padding:8px 2px; }
+  .arrow { position:absolute; right:-13px; top:50%; z-index:2; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; background:#11112a; border:1px solid var(--edge); color:var(--mute); font-size:12px; }
+  .conv { font-size:11px; color:var(--mute); margin-top:auto; padding-top:10px; }
+  .toast { position:fixed; left:50%; top:22px; transform:translate(-50%,-10px); opacity:0; transition:.5s; padding:16px 28px; border-radius:20px; font:700 20px 'Space Grotesk'; color:#1d1400; background:linear-gradient(90deg,#fff0b8,#ffb33f); box-shadow:0 0 90px rgba(255,180,60,.75); pointer-events:none; z-index:9; }
   .toast.on { opacity:1; transform:translate(-50%,0); }
-  .err { position:fixed; bottom:8px; left:50%; transform:translateX(-50%); color:#ff9a9a; font-size:12px; }
+  .spot { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:18px; } .box { padding:18px 20px; } .box h3 { font:700 18px "Space Grotesk"; display:flex; gap:10px; align-items:center; } .box h3 span { font:700 13px Inter; padding:2px 10px; border-radius:99px; background:rgba(255,255,255,.08); } .box .sub { font-size:12.5px; color:var(--mute); margin:2px 0 12px; } .box.pay { border-color:rgba(255,140,60,.5); background:linear-gradient(160deg, rgba(255,120,40,.16), rgba(255,120,40,.02)); } .box.vipb { border-color:rgba(255,200,90,.45); background:linear-gradient(160deg, rgba(255,190,70,.16), rgba(255,190,70,.02)); } .box .p { margin-bottom:7px; } @media (max-width:1100px) { .spot { grid-template-columns:1fr; } }
+  .err { color:#ff9a9a; font-size:12px; margin-top:10px; }
+  @media (max-width:1100px) { .rooms { grid-template-columns:1fr 1fr; } .arrow { display:none; } }
 </style>
-<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.164.1/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/" } }</script>
 </head>
 <body>
-<div id="gl"></div><div id="lbl"></div>
-<div class="hud">
-  <header class="g"><div class="brand">PadhleBeta <b>Club</b></div><div class="chip live"><i></i>Live</div><div class="chip">Last 15 min · refreshes every 10s</div><div class="sp"></div><div class="clock" id="clock"></div></header>
-  <div class="kpis">
-    <div class="g kpi" style="--c:#7b8cff"><div class="l">Entry · 0 PDFs</div><div class="n" id="k0">–</div><div class="s">browsing, no PDF yet</div></div>
-    <div class="g kpi" style="--c:#3dffc0"><div class="l">Free lounge · 1 PDF</div><div class="n" id="k1">–</div><div class="s">used their free PDF</div></div>
-    <div class="g kpi" style="--c:#ff9d4d"><div class="l">At the VIP door</div><div class="n" id="k2">–</div><div class="s" id="k2s">Pro card · signed in · saw price</div></div>
-    <div class="g kpi vip" style="--c:#ffcf5a"><div class="l">Premium Club · today</div><div class="n" id="k3">–</div><div class="s" id="k3s">members seated</div></div>
-    <div class="g kpi vip" style="--c:#ffcf5a"><div class="l">Revenue · today</div><div class="n" id="k4">–</div><div class="s">tracked payments</div></div>
-  </div>
-  <div class="g feed"><h3>Live activity</h3><ul id="feed"></ul></div>
-  <div class="g funnel" id="funnel"></div>
+<header><div class="brand">PadhleBeta <b>Club</b></div><div class="live"><i></i>LIVE</div><div class="sp"></div><a class="sw" href="/3d">3D view</a><div class="clock" id="clock"></div></header>
+<div class="g headline" id="headline">Loading…</div>
+<div class="spot">
+  <div class="g box pay"><h3>💳 On the payment screen now <span id="payN"></span></h3><div class="sub">Clicked Pay and opened Razorpay in the last 30 min, not paid yet</div><div id="payList"></div></div>
+  <div class="g box vipb"><h3>👑 VIP members today <span id="vipN"></span></h3><div class="sub">Paid and inside the Premium Club</div><div id="vipList"></div></div>
 </div>
-<div class="toast" id="toast"></div>
+<div class="money">
+  <div class="g m vip"><div class="l">👑 Premium members today</div><div class="n" id="m1">–</div><div class="s">paid since tracking began (12:00)</div></div>
+  <div class="g m vip"><div class="l">💰 Revenue today</div><div class="n" id="m2">–</div><div class="s">tracked payments</div></div>
+  <div class="g m"><div class="l">🎯 Today's conversion</div><div class="n" id="m3">–</div><div class="s" id="m3s">of students who saw the price paid</div></div>
+</div>
+<div class="rooms" id="rooms"></div>
 <div class="err" id="err"></div>
-<script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-
+<div class="toast" id="toast"></div>
+<script>
 const ROOMS = [
-  { key:'entry', name:'Entry',        sub:'0 PDFs',      col:'#7b8cff', ev:['land'],                pos:[-30, 0,  7] },
-  { key:'tools', name:'Using tools',  sub:'0 PDFs',      col:'#4fd0ff', ev:['dl_try','logo_try'],   pos:[-17, 0, -5] },
-  { key:'free',  name:'Free lounge',  sub:'1 free PDF',  col:'#3dffc0', ev:['dl_free'],             pos:[ -4, 0,  7] },
-  { key:'door',  name:'VIP door',     sub:'wants Pro',   col:'#ff9d4d', ev:['wall','close','logo_dl','signin','offer','pay_click'], pos:[ 8, 0, -4] },
-  { key:'club',  name:'Premium Club', sub:'members',     col:'#ffcf5a', ev:['paid','unlock'],       pos:[25, 0,  2] },
+  { key:'entry', icon:'🚪', name:'Just arrived',  what:'Opened the site, hasn\'t downloaded anything yet', col:'#7b8cff', ev:['land','dl_try','logo_try'] },
+  { key:'free',  icon:'📄', name:'Used free PDF', what:'Downloaded their 1 free PDF', col:'#3dffc0', ev:['dl_free'] },
+  { key:'door',  icon:'🔒', name:'Hit the Pro card', what:'Wanted a 2nd PDF or logo remover, saw the Pro card', col:'#b388ff', ev:['wall','close','logo_dl'] },
+  { key:'price', icon:'🔥', name:'Close to paying', what:'Signed in, saw the price or clicked Pay', col:'#ff9d4d', ev:['signin','offer','pay_click'] },
+  { key:'club',  icon:'👑', name:'Premium Club',  what:'Paid today, enjoying unlimited PDFs', col:'#ffcf5a', ev:['paid','unlock'] },
 ];
 const roomOf = (e) => ROOMS.findIndex((r) => r.ev.includes(e));
-const HOT = new Set(['offer','pay_click']);
-const LABEL = { land:'walked in', dl_try:'started a tool', logo_try:'tried logo remover', dl_free:'took the free PDF', wall:'reached the VIP door', close:'stepped back', logo_dl:'wants a logo-free PDF', signin:'signed in at the door', offer:'saw the launch price', pay_click:'is paying now', paid:'joined the Premium Club', unlock:'Pro unlocked' };
-
-// renderer + bloom
-const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; renderer.setClearColor(0x000000, 0);
-document.getElementById('gl').appendChild(renderer.domElement);
-const labels = new CSS2DRenderer(); labels.setSize(innerWidth, innerHeight); document.getElementById('lbl').appendChild(labels.domElement);
-const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x04040e, 0.012);
-const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 500); camera.position.set(-6, 34, 58);
-const controls = new OrbitControls(camera, renderer.domElement); controls.target.set(-1, 0, 0); controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = .22; controls.maxPolarAngle = 1.25; controls.minDistance = 25; controls.maxDistance = 110;
-const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .6, .4, .35); composer.addPass(bloom); composer.addPass(new OutputPass());
-scene.add(new THREE.AmbientLight(0x8a8cff, .35)); const sky = new THREE.DirectionalLight(0xffffff, 1.2); sky.position.set(10, 40, 20); scene.add(sky);
-
-// glossy floor with neon grid
-const floor = new THREE.Mesh(new THREE.CircleGeometry(120, 96), new THREE.MeshStandardMaterial({ color:0x05050f, metalness:.95, roughness:.32, transparent:true, opacity:.92 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.4; scene.add(floor);
-const grid = new THREE.GridHelper(200, 100, 0x2c2a7a, 0x121238); grid.material.transparent = true; grid.material.opacity = .35; grid.position.y = -.38; scene.add(grid);
-// floating dust
-const dust = (() => { const g = new THREE.BufferGeometry(), n = 900, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) p.set([(Math.random() - .5) * 140, Math.random() * 40, (Math.random() - .5) * 100], i * 3); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color:0x9fa8ff, size:.12, transparent:true, opacity:.6 })); scene.add(m); return m; })();
-
-function tag(html, col, cls = '') { const d = document.createElement('div'); d.className = 'tag ' + cls; d.style.setProperty('--c', col); d.innerHTML = html; return new CSS2DObject(d); }
-const P = ROOMS.map((r) => new THREE.Vector3(...r.pos)); const roomTags = [];
-ROOMS.forEach((r, i) => {
-  const c = new THREE.Color(r.col); const club = r.key === 'club'; const rad = club ? 10 : 4.4;
-  // glass hex platform with neon rim
-  const plat = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, .35, club ? 64 : 6), new THREE.MeshPhysicalMaterial({ color:club ? 0x1c1404 : 0x0c0c22, metalness:.4, roughness:.12, transmission:.35, thickness:1, clearcoat:1, emissive:c, emissiveIntensity:club ? .12 : .06 }));
-  plat.position.copy(P[i]); if (!club) plat.rotation.y = Math.PI / 6; scene.add(plat);
-  const rim = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.CylinderGeometry(rad, rad, .35, club ? 64 : 6)), new THREE.LineBasicMaterial({ color:c })); rim.position.copy(P[i]); rim.rotation.y = plat.rotation.y; scene.add(rim);
-  const halo = new THREE.Mesh(new THREE.RingGeometry(rad + .4, rad + .55, club ? 96 : 6), new THREE.MeshBasicMaterial({ color:c, transparent:true, opacity:.55, side:THREE.DoubleSide })); halo.rotation.x = -Math.PI / 2; halo.rotation.z = plat.rotation.y; halo.position.copy(P[i]).setY(.02); scene.add(halo);
-  const t = tag(`<small>${r.sub}</small>${r.name}<b>0</b>`, r.col, club ? 'vip' : ''); t.position.copy(P[i]).setY(club ? 10.5 : 5.6); scene.add(t); roomTags.push(t);
-  if (club) {
-    // golden dome ribs + crown ring + bar table
-    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(P[i].x + Math.cos(a) * 10, 0, P[i].z + Math.sin(a) * 10), new THREE.Vector3(P[i].x + Math.cos(a) * 9, 10, P[i].z + Math.sin(a) * 9), new THREE.Vector3(P[i].x, 9.2, P[i].z));
-      scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 40, .06, 6), new THREE.MeshBasicMaterial({ color:0xffc24b, transparent:true, opacity:.75 }))); }
-    const crown = new THREE.Mesh(new THREE.TorusGeometry(10, .09, 8, 160), new THREE.MeshBasicMaterial({ color:0xffd77a })); crown.rotation.x = Math.PI / 2; crown.position.copy(P[i]).setY(.4); scene.add(crown);
-    const glow = new THREE.PointLight(0xffb84a, 300, 34); glow.position.copy(P[i]).setY(5); scene.add(glow);
-    const bar = new THREE.Mesh(new THREE.TorusGeometry(1.6, .35, 16, 64), new THREE.MeshStandardMaterial({ color:0xffd36a, metalness:1, roughness:.12, emissive:0x553300 })); bar.rotation.x = Math.PI / 2; bar.position.copy(P[i]).setY(1.1); scene.add(bar);
-    const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(.9, 2), new THREE.MeshBasicMaterial({ color:0xfff0b0 })); orb.position.copy(P[i]).setY(3.2); orb.userData.spin = true; scene.add(orb);
-  } else {
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 50, 6), new THREE.MeshBasicMaterial({ color:c, transparent:true, opacity:.18 })); beam.position.copy(P[i]).setY(25); scene.add(beam);
-  }
-});
-// animated walkway (dashes flow toward the club)
-const curve = new THREE.CatmullRomCurve3(P.map((p) => p.clone().setY(.25)));
-const flowTex = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 8; const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, 128, 0); g.addColorStop(0, 'rgba(120,130,255,0)'); g.addColorStop(.5, 'rgba(160,170,255,1)'); g.addColorStop(1, 'rgba(255,200,90,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 8); const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.repeat.set(14, 1); return t; })();
-scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 300, .14, 8), new THREE.MeshBasicMaterial({ map:flowTex, transparent:true })));
-// lounge seats in the club
-const SEATS = 24, seatPos = []; const velvet = new THREE.MeshPhysicalMaterial({ color:0x4a0e22, roughness:.45, sheen:1, sheenColor:new THREE.Color(0xff6a9a), emissive:0x14020a });
-for (let k = 0; k < SEATS; k++) { const ring = k < 12 ? 4.6 : 7.3, a = (k % 12) / 12 * Math.PI * 2 + (k < 12 ? 0 : Math.PI / 12);
-  const x = P[4].x + Math.cos(a) * ring, z = P[4].z + Math.sin(a) * ring; const g = new THREE.Group(); g.position.set(x, .2, z); g.lookAt(P[4].x, .2, P[4].z);
-  const s = new THREE.Mesh(new THREE.CapsuleGeometry(.5, .7, 6, 16), velvet); s.rotation.z = Math.PI / 2; s.position.y = .5; g.add(s);
-  const b = new THREE.Mesh(new THREE.CapsuleGeometry(.35, .9, 6, 16), velvet); b.rotation.z = Math.PI / 2; b.position.set(0, 1.05, -.55); g.add(b);
-  scene.add(g); seatPos.push(new THREE.Vector3(x, 1.55, z)); }
-
-// people
-const people = new Map(); const bodyG = new THREE.CapsuleGeometry(.32, .5, 6, 18); const memberG = new THREE.SphereGeometry(.5, 32, 32);
-function person(id, col, member) {
-  let o = people.get(id); if (o) return o;
-  const c = new THREE.Color(col);
-  const mesh = new THREE.Mesh(member ? memberG : bodyG, new THREE.MeshStandardMaterial({ color:c, emissive:c, emissiveIntensity:2.2, roughness:.2, metalness:member ? .5 : 0 }));
-  mesh.position.copy(P[0]).setY(14); scene.add(mesh);
-  const pulse = new THREE.Mesh(new THREE.RingGeometry(.55, .68, 40), new THREE.MeshBasicMaterial({ color:0xffcf5a, transparent:true, opacity:0, side:THREE.DoubleSide })); pulse.rotation.x = -Math.PI / 2; scene.add(pulse);
-  let crown = null; if (member) { const d = document.createElement('div'); d.textContent = '👑'; d.style.cssText = 'font-size:16px;filter:drop-shadow(0 0 8px #ffbf40)'; crown = new CSS2DObject(d); scene.add(crown); }
-  o = { mesh, pulse, crown, phase:Math.random() * 6, member }; people.set(id, o); return o;
-}
-function spot(room, idx) { const a = idx * 2.399, r = Math.min(.9 + Math.sqrt(idx) * .7, 3.6); return P[room].clone().add(new THREE.Vector3(Math.cos(a) * r, .9, Math.sin(a) * r)); }
-const bursts = [];
-function burst(pos) { const n = 400, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), v = []; for (let i = 0; i < n; i++) { p.set([pos.x, pos.y, pos.z], i * 3); v.push(new THREE.Vector3(Math.random() - .5, Math.random() * 1.4, Math.random() - .5).multiplyScalar(.42)); }
-  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const pts = new THREE.Points(g, new THREE.PointsMaterial({ color:0xffd36a, size:.3, transparent:true })); scene.add(pts); bursts.push({ pts, v, life:1 }); }
-
-// data
+const DOING = { land:'opened the site', dl_try:'using a tool', logo_try:'trying logo remover', dl_free:'got the free PDF', wall:'saw the Pro card', close:'closed the Pro card', logo_dl:'wants logo-free PDF', signin:'signed in', offer:'looking at the price', pay_click:'paying now', paid:'paid', unlock:'Pro unlocked' };
 const $ = (id) => document.getElementById(id);
-const ago = (ms) => { const s = Math.round((Date.now() - ms) / 1000); return s < 60 ? s + 's' : s < 3600 ? Math.round(s / 60) + 'm' : new Date(ms).toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' }); };
-function count(el, to) { const from = Number(el.dataset.v || 0); el.dataset.v = to; const pre = el.dataset.pre || ''; const t0 = performance.now(); const step = (t) => { const k = Math.min(1, (t - t0) / 700); el.textContent = pre + Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
-$('k4').dataset.pre = '₹';
-let first = true; const known = new Set();
+const ago = (ms) => { const s = Math.round((Date.now() - ms) / 1000); return s < 60 ? s + 's ago' : s < 3600 ? Math.round(s / 60) + 'm ago' : new Date(ms).toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' }); };
+const page = (p) => (p || '').split('/').filter(Boolean).pop()?.replace(/-/g, ' ').slice(0, 26) || 'home page';
+let known = null;
 async function poll() {
   try {
     const d = await (await fetch('/data')).json(); $('err').textContent = '';
-    const now = Date.now(); const keep = new Set(), per = ROOMS.map(() => 0), feed = []; let hot = 0;
+    const now = Date.now(); const by = ROOMS.map(() => []);
     for (const p of d.people) {
-      for (const e of p.ev) feed.push({ who:p.id, ...e });
       let room = 0; for (const e of p.ev) room = Math.max(room, roomOf(e.e));
       const last = p.ev[p.ev.length - 1];
       if (room === 4 || now - last.ms > 15 * 60e3) continue;
-      const isHot = room === 3 && p.ev.some((e) => HOT.has(e.e)); if (isHot) hot++;
-      const o = person(p.id, ROOMS[room].col, false); o.target = spot(room, per[room]++); o.hot = isHot;
-      const c = new THREE.Color(isHot ? '#ffcf5a' : ROOMS[room].col); o.mesh.material.color.copy(c); o.mesh.material.emissive.copy(c); keep.add(p.id);
+      const hot = room === 3 && (last.e === 'offer' || last.e === 'pay_click');
+      const price = [...p.ev].reverse().find((e) => e.e === 'offer' || e.e === 'pay_click')?.v;
+      by[room].push({ id:p.id, doing:DOING[last.e] + (price && room === 3 ? ` · ₹${price}` : ''), where:page(p.ev.find((e) => e.p)?.p), ms:last.ms, hot, c:last.c });
     }
-    d.club.forEach((m, i) => { const o = person(m.id, '#ffd77a', true); o.target = seatPos[i % SEATS].clone(); keep.add(m.id); per[4]++;
-      feed.push({ who:m.id, e:'paid', v:m.v, ms:m.ms, p:'' }); if (!known.has(m.id)) { known.add(m.id); if (!first) celebrate(m.id, m.v, o.target); } });
-    for (const [id, o] of people) if (!keep.has(id)) { scene.remove(o.mesh); scene.remove(o.pulse); if (o.crown) scene.remove(o.crown); people.delete(id); }
-    roomTags.forEach((t, i) => { t.element.querySelector('b').textContent = per[i]; });
-    count($('k0'), per[0] + per[1]); count($('k1'), per[2]); count($('k2'), per[3]); count($('k3'), d.club.length); count($('k4'), Math.round(d.revenue || 0));
-    $('k2s').textContent = hot ? `🔥 ${hot} looking at the price right now` : 'Pro card · signed in · saw price';
-    feed.sort((a, b) => b.ms - a.ms);
-    $('feed').innerHTML = feed.slice(0, 50).map((e) => { const r = Math.max(0, roomOf(e.e)); const col = HOT.has(e.e) ? '#ffcf5a' : ROOMS[r].col;
-      const what = (LABEL[e.e] || e.e) + (['offer','pay_click','paid'].includes(e.e) && e.v ? ` · ₹${e.v}` : '');
-      const page = e.p ? ` <span class="pg">· ${e.p.replace(/^\/|\/$/g, '').split('/').filter(Boolean).pop()?.slice(0, 18) || 'home'}</span>` : '';
-      return `<li><span class="dot" style="background:${col};box-shadow:0 0 12px ${col}"></span><span><span class="who">${e.who.startsWith('M') ? '👑 ' + e.who : e.who}</span> ${what}${page}</span><span class="t">${ago(e.ms)}${e.c ? ' · ' + e.c : ''}</span></li>`; }).join('');
-    const T = d.today, steps = [['land','Walked in'],['dl_free','Free PDF · 1'],['wall','VIP door'],['signin','Signed in'],['offer','Saw price'],['pay_click','Paying'],['paid','Club members']], topN = T.land || 1;
-    $('funnel').innerHTML = '<h3>Today · unique students</h3>' + steps.map(([k, n], i) => { const v = T[k] || 0, prev = i ? (T[steps[i - 1][0]] || 0) : v, col = HOT.has(k) ? '#ffcf5a' : ROOMS[Math.max(0, roomOf(k))].col;
-      return `<div class="st"><div class="nm">${n}</div><div class="v">${v}</div><div class="bar"><i style="width:${Math.max(2, v / topN * 100)}%;background:${col};box-shadow:0 0 10px ${col}"></i></div><div class="pc">${i ? (prev ? Math.round(v / prev * 100) + '% of prev' : '–') : 'today'}</div></div>`; }).join('');
-    first = false;
+    const paying = d.people.filter((p) => p.ev.some((e) => e.e === 'pay_click' && now - e.ms < 30 * 60e3) && !p.ev.some((e) => e.e === 'paid' || e.e === 'unlock'))
+      .map((p) => { const pc = [...p.ev].reverse().find((e) => e.e === 'pay_click'); return { id:p.id, ms:pc.ms, v:pc.v, where:page(p.ev.find((e) => e.p)?.p) }; }).sort((a, b) => b.ms - a.ms);
+    const row = (p, av, cls, txt) => `<div class="p ${cls}"><div class="av">${av}</div><div style="min-width:0"><div class="nm">Student ${p.id.slice(1)}</div><div class="dd">${txt}</div></div><div class="t">${ago(p.ms)}</div></div>`;
+    $('payN').textContent = paying.length; $('vipN').textContent = d.club.length;
+    $('payList').innerHTML = paying.length ? paying.map((p) => row(p, '💳', 'hot', `opened ₹${p.v || '?'} payment · ${p.where}`)).join('') : '<div class="empty">Nobody on the payment screen right now</div>';
+    $('vipList').innerHTML = d.club.length ? [...d.club].reverse().map((m) => row(m, '👑', 'vip', `paid ₹${m.v} · unlimited PDFs for 30 days`)).join('') : '<div class="empty">No members yet today</div>';
+    for (const m of d.club) by[4].push({ id:m.id, doing:`paid ₹${m.v}`, where:'unlimited PDFs for 30 days', ms:m.ms, vip:true });
+    by.forEach((l) => l.sort((a, b) => b.ms - a.ms));
+    $('rooms').innerHTML = ROOMS.map((r, i) => `
+      <div class="g room ${r.key === 'club' ? 'club' : ''}" style="--c:${r.col}">
+        <div class="step">Step ${i + 1}</div>
+        <h2>${r.icon} ${r.name}</h2>
+        <div class="what">${r.what}</div>
+        <div class="count">${by[i].length}<small>${r.key === 'club' ? 'today' : 'right now'}</small></div>
+        <div class="people">${by[i].length ? by[i].map((p) => `<div class="p ${p.hot ? 'hot' : ''} ${p.vip ? 'vip' : ''}"><div class="av">${p.vip ? '👑' : p.hot ? '🔥' : '🧑‍🎓'}</div><div style="min-width:0"><div class="nm">Student ${p.id.slice(1)}</div><div class="dd">${p.doing} · ${p.where}</div></div><div class="t">${ago(p.ms)}</div></div>`).join('') : '<div class="empty">Nobody here right now</div>'}</div>
+        ${i < 4 ? '<div class="arrow">→</div>' : ''}
+      </div>`).join('');
+    const hot = by[3].filter((p) => p.hot).length;
+    $('headline').innerHTML = `Right now (last 15 min): <b>${by[0].length}</b> students just arrived, <b>${by[1].length}</b> used their free PDF, <b>${by[2].length}</b> hit the Pro card, and <b class="gold">${by[3].length} are close to paying${hot ? ` (${hot} looking at the price this minute 🔥)` : ''}</b>. <b class="gold">${d.club.length}</b> joined the Premium Club today.`;
+    $('m1').textContent = d.club.length; $('m2').textContent = '₹' + Math.round(d.revenue || 0);
+    const seen = d.today.offer || 0, paid = d.today.paid || 0; $('m3').textContent = seen ? Math.round(paid / seen * 100) + '%' : '–'; $('m3s').textContent = `${paid} paid out of ${seen} who saw the price`;
+    const ids = new Set(d.club.map((m) => m.id));
+    if (known) for (const m of d.club) if (!known.has(m.id)) { const t = $('toast'); t.textContent = `👑 A student just joined the Premium Club · ₹${m.v}`; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 8000); }
+    known = ids;
   } catch (e) { $('err').textContent = 'Reconnecting… ' + e.message; }
 }
-function celebrate(id, v, pos) { burst(pos.clone().setY(3)); const t = $('toast'); t.textContent = `👑 ${id} just joined the Premium Club${v ? ' · ₹' + v : ''}`; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 7000); }
 poll(); setInterval(poll, 10000);
 setInterval(() => { $('clock').textContent = new Date().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit', second:'2-digit' }) + ' IST'; }, 1000);
-
-const clk = new THREE.Clock();
-(function frame() {
-  const t = clk.getElapsedTime(); flowTex.offset.x = -t * .35; dust.rotation.y = t * .01;
-  scene.traverse((o) => { if (o.userData.spin) { o.rotation.y = t * .8; o.rotation.x = t * .3; } });
-  for (const o of people.values()) {
-    if (o.target) { const bob = o.member ? Math.sin(t * 1.4 + o.phase) * .05 : Math.sin(t * 2.2 + o.phase) * .2; o.mesh.position.lerp(o.target.clone().add(new THREE.Vector3(0, bob, 0)), .045); }
-    if (o.crown) o.crown.position.copy(o.mesh.position).add(new THREE.Vector3(0, .95, 0));
-    o.pulse.position.copy(o.mesh.position).setY(.25); const s = 1 + (t * 1.1 + o.phase) % 1 * 2.2; o.pulse.scale.setScalar(o.hot ? s : 1); o.pulse.material.opacity = o.hot ? (1 - (s - 1) / 2.2) : 0;
-    o.mesh.material.emissiveIntensity = o.member ? 1.6 + Math.sin(t * 2 + o.phase) * .4 : o.hot ? 2.6 + Math.sin(t * 7) * 1.2 : 2;
-  }
-  for (let i = bursts.length - 1; i >= 0; i--) { const b = bursts[i], a = b.pts.geometry.attributes.position; for (let k = 0; k < b.v.length; k++) { b.v[k].y -= .013; a.setXYZ(k, a.getX(k) + b.v[k].x, a.getY(k) + b.v[k].y, a.getZ(k) + b.v[k].z); }
-    a.needsUpdate = true; b.life -= .006; b.pts.material.opacity = b.life; if (b.life <= 0) { scene.remove(b.pts); bursts.splice(i, 1); } }
-  controls.update(); composer.render(); labels.render(scene, camera); requestAnimationFrame(frame);
-})();
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); labels.setSize(innerWidth, innerHeight); });
 </script>
 </body>
 </html>

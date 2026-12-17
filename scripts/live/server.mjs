@@ -45,6 +45,6 @@ async function data() {
 createServer(async (req, res) => {
   try {
     if (req.url.startsWith('/data')) { const body = JSON.stringify(await data()); res.writeHead(200, { 'content-type': 'application/json' }); return res.end(body); }
-    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(readFileSync(new URL('./index.html', import.meta.url)));
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(readFileSync(new URL(req.url.startsWith('/3d') ? './club3d.html' : './index.html', import.meta.url)));
   } catch (e) { console.error(e.message); if (!res.headersSent) res.writeHead(500); res.end(String(e.message)); }
 }).listen(4400, '127.0.0.1', () => console.log('Live dashboard: http://localhost:4400'));
