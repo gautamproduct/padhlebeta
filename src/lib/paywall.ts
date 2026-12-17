@@ -10,7 +10,8 @@ const GOOGLE_ID: string = import.meta.env.PUBLIC_GOOGLE_CLIENT_ID ?? '';
 const PAY_LINK: string = import.meta.env.PUBLIC_PAY_LINK ?? '';
 /** Regular-price page (₹200), used once the 30-minute launch offer for this account has ended. */
 const PAY_LINK_FULL: string = import.meta.env.PUBLIC_PAY_LINK_FULL ?? '';
-const REGULAR_RUPEES = 200;
+const MARKUP_RUPEES = 200; // struck-through anchor
+const REGULAR_RUPEES = 50; // price after the launch offer
 const payHref = (link: string, email: string) => `${link}${link.includes('?') ? '&' : '?'}email=${encodeURIComponent(email)}`;
 const mmss = (ms: number) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 const offerOn = (endsAt: number) => !!PAY_LINK_FULL && endsAt > Date.now();
@@ -22,7 +23,7 @@ export function showOfferNudge(email: string, endsAt: number) {
   n.className = 'pbpw__nudge';
   n.setAttribute('role', 'status');
   n.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9998;max-width:min(440px,calc(100vw - 24px));background:var(--bg-elev,#fff);color:var(--fg,#14161f);border:1px solid var(--border,#e3e5ee);border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.2);font:inherit;display:flex;gap:10px;align-items:center';
-  n.innerHTML = `<div style="flex:1;font-size:14px;line-height:1.35"><b>✓ Your free PDF is downloaded.</b><br>Launch offer: PadhleBeta Pro <s style="opacity:.6">₹${REGULAR_RUPEES}</s> <b style="color:var(--accent,#3554f5)">₹${PRICE_RUPEES}</b>/month · ends in <b data-t>${mmss(endsAt - Date.now())}</b></div>
+  n.innerHTML = `<div style="flex:1;font-size:14px;line-height:1.35"><b>✓ Your free PDF is downloaded.</b><br>Launch offer: PadhleBeta Pro <s style="opacity:.6">₹${MARKUP_RUPEES}</s> <b style="color:var(--accent,#3554f5)">₹${PRICE_RUPEES}</b>/month · ends in <b data-t>${mmss(endsAt - Date.now())}</b></div>
     <a href="${payHref(PAY_LINK, email)}" target="_blank" rel="noopener" style="background:var(--accent,#3554f5);color:var(--accent-fg,#fff);border-radius:10px;padding:10px 12px;font-weight:800;text-decoration:none;white-space:nowrap">Get Pro</a>
     <button type="button" aria-label="Close" style="background:none;border:0;font-size:18px;cursor:pointer;color:var(--fg-subtle,#6b7085);min-width:32px;min-height:32px">×</button>`;
   const t = n.querySelector<HTMLElement>('[data-t]')!;
@@ -288,7 +289,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
       const render = () => {
         const on = offerOn(endsAt);
         if (on) {
-          priceEl.innerHTML = `<s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${REGULAR_RUPEES}</s><span class="pbpw__rs">₹</span>${PRICE_RUPEES}<span class="pbpw__per">${s.per}</span>`;
+          priceEl.innerHTML = `<s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s><span class="pbpw__rs">₹</span>${PRICE_RUPEES}<span class="pbpw__per">${s.per}</span>`;
           subEl.innerHTML = `🔥 Launch offer ends in <b data-t>${mmss(endsAt - Date.now())}</b> · then ₹${REGULAR_RUPEES}`;
         } else {
           priceEl.innerHTML = `<span class="pbpw__rs">₹</span>${PRICE_LINK_PRICE()}<span class="pbpw__per">${s.per}</span>`;

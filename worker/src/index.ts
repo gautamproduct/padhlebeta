@@ -15,7 +15,7 @@ export interface Env {
 }
 
 const PRICE_PAISE = 3000; // launch offer
-const REGULAR_PAISE = 20000; // regular price
+const REGULAR_PAISE = 5000; // regular price
 const OFFER_MS = 30 * 60 * 1000; // launch offer window per account, starts at first sign-in
 const PASS_MS = 30 * 864e5;
 
