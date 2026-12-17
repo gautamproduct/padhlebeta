@@ -74,15 +74,21 @@
   .lt td { padding:5px 4px; border-top:1px solid rgba(255,255,255,.05); white-space:nowrap; } .lt td.nm { font-weight:700; }
   .lt td.st { text-align:center; color:rgba(255,255,255,.18); font-weight:800; } .lt td.ok { color:#3dffc0; } .lt td.cur { color:#ffcf5a; font-size:15px; }
   .lt td.pg { color:var(--mute); font-size:11px; } .lt tr.hot td { background:rgba(255,140,60,.08); } .lt tr.vip td { background:rgba(255,200,90,.10); }
-  .rooms { display:grid !important; grid-template-columns:1fr !important; gap:10px; } .box.live { display:none !important; } .fd { columns:2 380px; column-gap:24px; } .fl { break-inside:avoid; }
+  .rooms { display:grid !important; grid-template-columns:1fr !important; gap:10px; } .box.live { display:none !important; } .box.feed { height:100%; min-height:0; } .fd { overflow-y:auto !important; flex:1 1 0; min-height:0; scrollbar-width:thin; }
   .lt { align-self:stretch; width:100%; } .box.live, .box.feed { align-items:stretch; } .lt table { min-width:max-content; } .lt th:first-child { left:0; }
   .box.feed { text-align:left; letter-spacing:normal; font:12.5px/1.4 Inter,system-ui,sans-serif; overflow:hidden; } .box.feed h3 { justify-content:flex-start; }
   .fd { overflow:auto; min-height:0; flex:1; } .fl { padding:5px 4px; border-top:1px solid rgba(255,255,255,.05); color:#d9dcff; } .fl b { color:#fff; } .fl.hot { color:#ffcf5a; }
   .fl .ft { display:inline-block; width:58px; color:var(--mute); font-size:11px; }
+  /* calm: no re-animation on every refresh, no glows */
+  .p, .nx, .fl, .lt tr { animation:none !important; }
+  .g { box-shadow:none !important; backdrop-filter:none !important; }
+  .box.pay, .box.vipb, .box.next, .m.vip { background:rgba(255,255,255,.035) !important; }
+  .nx.top { background:rgba(60,255,170,.07) !important; border-color:rgba(60,255,170,.3) !important; }
+  .live i { animation:none !important; box-shadow:none !important; }
 </style>
 </head>
 <body>
-<header><div class="brand">PadhleBeta <b>Club</b></div><div class="live"><i></i>LIVE</div><div class="sp"></div><a class="sw" href="/3d">3D view</a><div class="clock" id="clock"></div></header>
+<header><div class="brand">PadhleBeta <b>Club</b></div><div class="live"><i></i>LIVE</div><div class="sp"></div><div class="clock" id="clock"></div></header>
 <div class="g headline" id="headline">Loading…</div>
 <div class="g box next"><h3>🎯 Next potential VIPs <span id="nextN"></span></h3><div class="sub">Students most likely to pay next, ranked by how far they got and how recently (last 30 min)</div><div id="nextList"></div></div>
 <div class="spot">
