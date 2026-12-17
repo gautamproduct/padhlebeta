@@ -86,6 +86,13 @@
   .nx.top { background:rgba(60,255,170,.07) !important; border-color:rgba(60,255,170,.3) !important; }
   .live i { animation:none !important; box-shadow:none !important; }
   .fl.payer { color:var(--pc); border-left:3px solid var(--pc); padding-left:8px; background:color-mix(in srgb, var(--pc) 9%, transparent); } .fl.payer b { color:var(--pc); }
+  /* simple layout: live commentary big on the left, money moments on the right */
+  body { grid-template-columns:1.5fr 1fr !important; grid-template-rows:auto auto minmax(0,1fr) minmax(0,1fr) !important;
+    grid-template-areas:"hd hd" "hl money" "rooms spot" "rooms next" !important; }
+  .box.feed { font-size:14px; } .fl { padding:7px 6px; } .box.feed h3 { font-size:17px; }
+  .nx .why, .nx .sc { font-size:11.5px; } .nx { grid-template-columns:26px 1fr 1.4fr 70px !important; } .nx > div:nth-child(4) { display:none; }
+  .headline { display:none !important; }
+  body { grid-template-columns:1.5fr 1fr !important; grid-template-areas:"hd hd" "money money" "rooms spot" "rooms next" !important; }
 </style>
 </head>
 <body>
