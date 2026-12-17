@@ -395,7 +395,9 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
               say('Sign-in failed. Please try again.', true);
             }
           };
-        g.initialize({ client_id: GOOGLE_ID, callback: cb });
+        g.initialize({ client_id: GOOGLE_ID, callback: cb, auto_select: true, cancel_on_tap_outside: false, use_fedcm_for_prompt: true, context: 'signin', itp_support: true });
+        // One Tap: shows "Continue as <name>" for students already signed in to Google in this browser.
+        if (!lastCred) { try { g.prompt(); } catch { /* button below still works */ } }
         // Reopened after "Not now": reuse the recent sign-in instead of asking again.
         if (lastCred && Date.now() - lastCredAt < 50 * 60e3) { void cb({ credential: lastCred }); }
         const dark = document.documentElement.dataset.theme === 'dark';
