@@ -14,7 +14,7 @@ export interface Env {
   ALLOWED_ORIGINS: string; // comma-separated
   EV?: AnalyticsEngineDataset; // funnel events
 }
-const STAGES = new Set(['land', 'dl_try', 'dl_free', 'wall', 'signin', 'offer', 'pay_click', 'unlock', 'logo_try']);
+const STAGES = new Set(['land', 'dl_try', 'dl_free', 'wall', 'signin', 'offer', 'pay_click', 'unlock', 'logo_try', 'logo_dl']);
 
 const PRICE_PAISE = 3000; // launch offer, arm A
 /** Price test: each account is put in one launch-price arm for good (50/50). Add arms to test more price points. */

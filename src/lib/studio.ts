@@ -573,6 +573,7 @@ export function mountStudio(root: HTMLElement) {
       $('[data-cs-done-msg]').textContent = ok
         ? `${name} has been downloaded. Print it at 100% scale (“Actual size”).`
         : `${name} is ready — unlock to download it.`;
+      if (!ok) window.addEventListener('pb:download', () => { $('[data-cs-done-msg]').textContent = `${name} has been downloaded. Print it at 100% scale (“Actual size”).`; }, { once: true });
       done.hidden = false;
     } catch (err: any) {
       busyText.textContent = /memory|allocation/i.test(String(err?.message)) ? 'Your device ran out of memory. Choose Draft quality in Export, or deselect some pages.' : 'Something went wrong while converting. Try Draft quality, or a different file.';

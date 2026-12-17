@@ -78,6 +78,7 @@ let serverFreeGrant = false;
 /** True if this download may go ahead now (counts it against the free quota). */
 /** Set by tools when a Pro-only option (logo remover) is on: that download always needs Pro. */
 let proOnly = false;
+let wallTracked = false;
 export function setProOnly(on: boolean) { proOnly = on; }
 /** Launch-price arm for this browser (50/50, sticky), shown before sign-in and confirmed by the server. */
 function browserArm(): number {
@@ -89,7 +90,7 @@ function browserArm(): number {
 }
 export function allowDownload(blob: Blob): boolean {
   if (!ENABLED || hasPass() || counted.has(blob)) return true;
-  if (AUTH_MODE && proOnly) { track('logo_try'); return false; }
+  if (AUTH_MODE && proOnly) { track('logo_dl'); return false; }
   track('dl_try');
   if (AUTH_MODE) {
     if (usedToday() < FREE_PER_DAY) { track('dl_free'); counted.add(blob); write(FREE_KEY, { n: usedToday() + 1 }); return true; }
@@ -202,7 +203,7 @@ function showPill(onUnlocked: () => void, premiumOnly = false) {
 export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
   if (AUTH_MODE && (usedToday() >= FREE_PER_DAY || proOnly)) premiumOnly = true;
   if (document.querySelector('.pbpw')) return;
-  track('wall');
+  if (!wallTracked) { wallTracked = true; track('wall'); }
   const s = paywallStrings(PRICE_RUPEES, FREE_PER_DAY);
   document.querySelector('.pbpw__pill')?.remove();
   if (!document.getElementById('pbpw-css')) {
@@ -323,7 +324,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
     offer.forEach((el) => (el.hidden = true));
     const intro = document.createElement('div');
     intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Your PDF is ready</div><div class="pbpw__hs">Your first PDF is free</div></div><p class="pbpw__p" style="margin:18px 0 14px">Sign in with Google to download it.</p>`;
-    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${usedToday() >= FREE_PER_DAY ? 'You\'ve used your free PDF' : 'Logo remover is a Pro feature'}</div><div class="pbpw__hs">Toppers don&#39;t stop at one PDF.</div></div><div class="pbpw__price" style="margin-top:18px"><s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s><span class="pbpw__rs">₹</span>${browserArm()}<span class="pbpw__per">/month</span></div><p class="pbpw__chai">☕ Less than a samosa &amp; chai · launch price</p><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul><p class="pbpw__pro">Sign in to pay · Already Pro? <b>Sign in to unlock</b></p>`;
+    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${usedToday() >= FREE_PER_DAY ? 'You\'ve used your free PDF' : 'Logo remover is a Pro feature'}</div><div class="pbpw__hs">${usedToday() >= FREE_PER_DAY ? 'Toppers don&#39;t stop at one PDF.' : 'Remove coaching logos &amp; watermarks from every page.'}</div></div><div class="pbpw__price" style="margin-top:18px"><s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s><span class="pbpw__rs">₹</span>${browserArm()}<span class="pbpw__per">/month</span></div><p class="pbpw__chai">☕ Less than a samosa &amp; chai · launch price</p><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul><p class="pbpw__pro">Sign in to pay · Already Pro? <b>Sign in to unlock</b></p>`;
     wrap.querySelector('.pbpw__box')!.prepend(intro);
     const payStep = (email: string, endsAt: number, launch = PRICE_RUPEES) => {
       const LAUNCH_LINKS: Record<number, string> = { 30: PAY_LINK, 40: 'https://pages.razorpay.com/padhlebeta-pro-40' };
