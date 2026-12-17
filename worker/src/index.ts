@@ -72,9 +72,9 @@ async function getPass(env: Env, key: string): Promise<Pass | null> {
   return (await env.PASSES.get('pass:' + key, 'json')) as Pass | null;
 }
 
-async function grant(env: Env, key: string, paymentId: string, paidAt: number): Promise<Pass> {
+async function grant(env: Env, key: string, paymentId: string, paidAt: number): Promise<Pass | null> {
   const prev = await getPass(env, key);
-  if (prev?.payments.includes(paymentId)) return prev;
+  if (prev?.payments.includes(paymentId)) return null; // already counted
   const start = Math.max(paidAt, prev?.until ?? 0); // renewals stack
   const pass: Pass = { until: start + PASS_MS, payments: [...(prev?.payments ?? []), paymentId].slice(-50) };
   await env.PASSES.put('pass:' + key, JSON.stringify(pass));
@@ -107,8 +107,8 @@ async function webhook(req: Request, env: Env): Promise<Response> {
   if ((ev.event === 'payment.captured' || ev.event === 'order.paid') && p?.status === 'captured' && PAID_PAISE.has(p.amount) && p.currency === 'INR') {
     const key = normEmail(String(p.email ?? ''));
     if (key) {
-      await grant(env, key, String(p.id), Number(p.created_at) * 1000 || Date.now());
-      env.EV?.writeDataPoint({ blobs: ['paid', String(p.amount / 100), (await env.PASSES.get('ab:' + key)) ?? ''], doubles: [p.amount / 100], indexes: [key.slice(0, 32)] });
+      const fresh = await grant(env, key, String(p.id), Number(p.created_at) * 1000 || Date.now());
+      if (fresh && !key.startsWith('qa')) env.EV?.writeDataPoint({ blobs: ['paid', String(p.amount / 100), (await env.PASSES.get('ab:' + key)) ?? ''], doubles: [p.amount / 100], indexes: [key.slice(0, 32)] });
     }
   }
   return new Response('ok');
