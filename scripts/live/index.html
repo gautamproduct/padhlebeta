@@ -85,6 +85,7 @@
   .box.pay, .box.vipb, .box.next, .m.vip { background:rgba(255,255,255,.035) !important; }
   .nx.top { background:rgba(60,255,170,.07) !important; border-color:rgba(60,255,170,.3) !important; }
   .live i { animation:none !important; box-shadow:none !important; }
+  .fl.payer { color:var(--pc); border-left:3px solid var(--pc); padding-left:8px; background:color-mix(in srgb, var(--pc) 9%, transparent); } .fl.payer b { color:var(--pc); }
 </style>
 </head>
 <body>
@@ -157,9 +158,12 @@ async function poll() {
         return { id:p.id, has, reach, ms:last.ms, doing:DOING[last.e] || last.e, price, where:page(p.ev.find((e) => e.p)?.p) }; })
       .sort((a, b) => (b.has[6] ? -1 : 0) - (a.has[6] ? -1 : 0) || b.reach - a.reach || b.ms - a.ms);
     const SAY = { land:'arrived on', dl_try:'is using a tool', logo_try:'is trying the logo remover on', dl_free:'downloaded their free PDF 📄 on', wall:'hit the Pro card 🔒 on', close:'closed the Pro card on', logo_dl:'wants a logo-free PDF on', signin:'signed in with Google 🔑', offer:'is looking at the price 💰', pay_click:'opened the payment page 💳', unlock:'unlocked Pro 👑', paid:'PAID 👑' };
+    // Each payer gets their own colour, so their whole path to paying stands out in the feed.
+    const PAL = ['#ff6b9d','#4dd8ff','#b388ff','#7dff8a','#ffb347','#ff5e5e','#5effd8','#f7e04d'];
+    const payCol = {}; d.people.filter((p) => p.ev.some((e) => e.e === 'paid' || e.e === 'unlock')).forEach((p, i) => { payCol[p.id] = PAL[i % PAL.length]; });
     const feed = d.people.flatMap((p) => p.ev.filter((e) => now - e.ms < 15 * 60e3 && SAY[e.e]).map((e) => ({ id:p.id, e, hot:['offer','pay_click','paid','unlock','signin'].includes(e.e) })))
       .sort((x, y) => y.e.ms - x.e.ms).slice(0, 60)
-      .map(({ id, e, hot }) => `<div class="fl ${hot ? 'hot' : ''}"><span class="ft">${ago(e.ms)}</span><b>Student ${id.slice(1)}</b> ${SAY[e.e]}${/on$/.test(SAY[e.e]) && e.p ? ' ' + page(e.p) : ''}${e.v && ['offer','pay_click','paid'].includes(e.e) ? ' · ₹' + e.v : ''}</div>`).join('');
+      .map(({ id, e, hot }) => `<div class="fl ${hot && !payCol[id] ? 'hot' : ''} ${payCol[id] ? 'payer' : ''}" style="${payCol[id] ? `--pc:${payCol[id]}` : ''}"><span class="ft">${ago(e.ms)}</span><b>${payCol[id] ? '👑 ' : ''}Student ${id.slice(1)}</b> ${SAY[e.e]}${/on$/.test(SAY[e.e]) && e.p ? ' ' + page(e.p) : ''}${e.v && ['offer','pay_click','paid'].includes(e.e) ? ' · ₹' + e.v : ''}</div>`).join('');
     const cnt = STEPS.map((_, i) => live.filter((r) => r.has[i]).length);
     $('rooms').innerHTML = `<div class="g box live"><h3>📋 Live status <span>${live.length}</span></h3><div class="sub">Every student active in the last 15 min (and today's payers), with each step they have reached · furthest step first</div>
       <div class="lt"><table><thead><tr><th>Student</th>${STEPS.map(([ic, nm], i) => `<th>${ic} ${nm}<small>${cnt[i]}</small></th>`).join('')}<th>Now</th><th>Seen</th></tr></thead><tbody>
