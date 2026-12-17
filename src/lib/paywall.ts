@@ -84,6 +84,14 @@ let lastCredAt = 0;
 let oneTapTried = false;
 export function setProOnly(on: boolean) { proOnly = on; }
 /** Launch-price arm for this browser (50/50, sticky), shown before sign-in and confirmed by the server. */
+/** When this browser first saw the launch price; the server starts the account's window from it at sign-in. */
+function firstSeen(): number {
+  try {
+    let t = Number(localStorage.getItem('pb_offer_start'));
+    if (!t || t > Date.now()) { t = Date.now(); localStorage.setItem('pb_offer_start', String(t)); }
+    return t;
+  } catch { return Date.now(); }
+}
 function browserArm(): number {
   try {
     let a = localStorage.getItem('pb_arm');
@@ -164,7 +172,7 @@ html[data-theme='dark'] .pbpw__pro{background:rgba(255,255,255,.08);color:rgba(2
 .pbpw__pro{display:inline-block;font-size:12.5px;color:var(--fg-subtle,#6b7085);background:var(--bg-sunken,#f3f4f8);border-radius:999px;padding:6px 12px;margin:2px 0 14px}
 .pbpw__pro b{color:var(--fg,#14161f);font-weight:700}
 .pbpw__rs{font-size:.55em;align-self:flex-start;margin-top:.12em}
-.pbpw__sub{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#8a4b00;background:#fff4e0;border:1px solid #ffd9a0;border-radius:999px;padding:6px 12px;margin:0 0 16px}
+.pbpw__ftimer{display:flex;width:max-content;margin:0 auto 12px;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#8a4b00;background:#fff4e0;border:1px solid #ffd9a0;border-radius:999px;padding:6px 12px}html[data-theme='dark'] .pbpw__ftimer{color:#ffc978;background:rgba(255,179,71,.12);border-color:rgba(255,179,71,.3)}.pbpw__ftimer b{font-variant-numeric:tabular-nums;font-size:14px}.pbpw__sub{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#8a4b00;background:#fff4e0;border:1px solid #ffd9a0;border-radius:999px;padding:6px 12px;margin:0 0 16px}
 html[data-theme='dark'] .pbpw__sub{color:#ffc978;background:rgba(255,179,71,.12);border-color:rgba(255,179,71,.3)}
 .pbpw__sub b{font-variant-numeric:tabular-nums;font-size:14px}
 .pbpw__then{opacity:.7;font-weight:500}
@@ -335,8 +343,23 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
     offer.forEach((el) => (el.hidden = true));
     const intro = document.createElement('div');
     intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Your PDF is ready</div><div class="pbpw__hs">Your first PDF is free</div></div><p class="pbpw__p" style="margin:18px 0 14px">Sign in with Google to download it.</p>`;
-    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${proOnly ? 'Logo remover is a Pro feature' : 'You\'ve used your free PDF'}</div><div class="pbpw__hs">${proOnly ? 'Remove coaching logos &amp; watermarks from every page.' : 'Toppers don&#39;t stop at one PDF.'}</div></div><div class="pbpw__price" style="margin-top:18px"><s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s><span class="pbpw__rs">₹</span>${browserArm()}<span class="pbpw__per">${s.per}</span></div><p class="pbpw__chai">☕ Less than a samosa &amp; chai · launch price</p><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul><p class="pbpw__pro">Sign in to pay · Already Pro? <b>Sign in to unlock</b></p>`;
+    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${proOnly ? 'Logo remover is a Pro feature' : 'You\'ve used your free PDF'}</div><div class="pbpw__hs">${proOnly ? 'Remove coaching logos &amp; watermarks from every page.' : 'Toppers don&#39;t stop at one PDF.'}</div></div><div class="pbpw__price" style="margin-top:18px"><s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s><span class="pbpw__rs">₹</span><span data-fp>${browserArm()}</span><span class="pbpw__per">${s.per}</span></div><p class="pbpw__chai">☕ Less than a samosa &amp; chai · launch price</p><p class="pbpw__ftimer" data-ft><span class="pbpw__dot"></span>Launch price ends in <b data-ftt>30:00</b></p><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul><p class="pbpw__pro">Sign in to pay · Already Pro? <b>Sign in to unlock</b></p>`;
     wrap.querySelector('.pbpw__box')!.prepend(intro);
+    // First-card countdown (before sign-in). Same window continues after sign-in (server honours firstSeen()).
+    if (premiumOnly) {
+      const ends = firstSeen() + 30 * 60e3;
+      let shown = false; // card is added to the page just after this runs
+      const tick = () => {
+        if (!wrap.isConnected) { if (shown) clearInterval(tid); return; }
+        shown = true;
+        const ft = wrap.querySelector<HTMLElement>('[data-ft]');
+        if (!ft) return;
+        const left = ends - Date.now();
+        if (left <= 0) { ft.hidden = true; const fp = wrap.querySelector('[data-fp]'); if (fp) fp.textContent = String(REGULAR_RUPEES); return clearInterval(tid); }
+        const b = ft.querySelector('[data-ftt]'); if (b) b.textContent = mmss(left);
+      };
+      const tid = setInterval(tick, 1000); tick();
+    }
     const payStep = (email: string, endsAt: number, launch = PRICE_RUPEES) => {
       const LAUNCH_LINKS: Record<number, string> = { 30: PAY_LINK, 40: 'https://pages.razorpay.com/padhlebeta-pro-40' };
       if (!LAUNCH_LINKS[launch]) launch = PRICE_RUPEES;
@@ -390,7 +413,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
             if (credential !== lastCred) { track('signin'); lastCred = credential; lastCredAt = Date.now(); }
             say('Checking your account…');
             try {
-              const me = await api<{ email: string; passUntil: number; freeUsed: boolean; offerEndsAt?: number; launchPrice?: number }>('/api/me', { idToken: credential, wantPay: premiumOnly, arm: browserArm() }, 2);
+              const me = await api<{ email: string; passUntil: number; freeUsed: boolean; offerEndsAt?: number; launchPrice?: number }>('/api/me', { idToken: credential, wantPay: premiumOnly, arm: browserArm(), offerStart: firstSeen() }, 2);
               const endsAt = me.offerEndsAt ?? 0;
               if (me.passUntil > Date.now()) return unlock(me.passUntil, me.email);
               if (!me.freeUsed && !premiumOnly) {

@@ -146,7 +146,12 @@ export default {
       // One real 30-minute launch-offer window per account; it never restarts.
       let start = Number(await env.PASSES.get('offer:' + key));
       // The window starts the first time the price is shown (after the free PDF is used).
-      if (!start && (freeUsed || body.wantPay === true)) { start = Date.now(); await env.PASSES.put('offer:' + key, String(start)); }
+      if (!start && (freeUsed || body.wantPay === true)) {
+        // Continue the countdown the student already saw before sign-in (never later than now, at most 1 day back).
+        const now = Date.now(), hint = Number(body.offerStart);
+        start = hint > now - 86400000 && hint <= now ? hint : now;
+        await env.PASSES.put('offer:' + key, String(start));
+      }
       const launchPrice = start ? await armFor(env, key, body.arm) : 0;
       return json({ email, passUntil, freeUsed, offerEndsAt: start ? start + OFFER_MS : 0, launchPrice }, 200, h);
     }
