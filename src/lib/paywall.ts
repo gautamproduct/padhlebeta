@@ -345,7 +345,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
       }, 1000);
       const href = payHref(link(), email);
       step.innerHTML = `<a class="pbpw__btn" data-pay href="${href}" target="_blank" rel="noopener" style="text-decoration:none">${payLabel()}</a>
-        <div class="pbpw__trust"><span>🔒 Secured by Razorpay</span><span>UPI · Cards · Netbanking</span></div><p class="pbpw__fine">Unlocks on <b>${email.replace(/[<>&"]/g, '')}</b> in seconds · No auto-renew<br>Help: ${HELP}</p>`;
+        <div class="pbpw__trust"><span>🔒 Secured by Razorpay</span><span>UPI · Cards · Netbanking</span></div><p class="pbpw__fine">Unlocks in seconds for <b>${email.replace(/[<>&"]/g, '')}</b> · No auto-renew</p>`;
       step.querySelector<HTMLElement>('[data-pay]')!.addEventListener('click', () => { track('pay_click', offerOn(endsAt) ? launch : REGULAR_RUPEES); say('Waiting for payment… this unlocks by itself.'); });
       step.querySelector<HTMLElement>('[data-pay]')!.focus();
       poll = window.setInterval(check, 4000);
@@ -372,7 +372,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
                 const f = await api<{ ok: boolean }>('/api/free', { idToken: credential }, 2);
                 if (f.ok) { unlocked = true; serverFreeGrant = true; stop(); close(); onUnlocked(); setTimeout(() => showOfferNudge(me.email, endsAt), 1200); return; }
               }
-              say(`Signed in as ${me.email}`);
+              say('');
               payStep(me.email, endsAt, me.launchPrice || PRICE_RUPEES);
             } catch {
               say('Sign-in failed. Please try again.', true);
