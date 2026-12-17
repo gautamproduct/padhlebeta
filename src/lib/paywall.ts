@@ -79,6 +79,8 @@ let serverFreeGrant = false;
 /** Set by tools when a Pro-only option (logo remover) is on: that download always needs Pro. */
 let proOnly = false;
 let wallTracked = false;
+let lastCred = '';
+let lastCredAt = 0;
 export function setProOnly(on: boolean) { proOnly = on; }
 /** Launch-price arm for this browser (50/50, sticky), shown before sign-in and confirmed by the server. */
 function browserArm(): number {
@@ -374,11 +376,9 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
     loadScript('https://accounts.google.com/gsi/client')
       .then(() => {
         const g = (window as any).google.accounts.id;
-        g.initialize({
-          client_id: GOOGLE_ID,
-          callback: async ({ credential }: { credential: string }) => {
+        const cb = async ({ credential }: { credential: string }) => {
             token = credential;
-            track('signin');
+            if (credential !== lastCred) { track('signin'); lastCred = credential; lastCredAt = Date.now(); }
             say('Checking your account…');
             try {
               const me = await api<{ email: string; passUntil: number; freeUsed: boolean; offerEndsAt?: number; launchPrice?: number }>('/api/me', { idToken: credential, wantPay: premiumOnly, arm: browserArm() }, 2);
@@ -386,15 +386,17 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
               if (me.passUntil > Date.now()) return unlock(me.passUntil, me.email);
               if (!me.freeUsed && !premiumOnly) {
                 const f = await api<{ ok: boolean }>('/api/free', { idToken: credential }, 2);
-                if (f.ok) { unlocked = true; serverFreeGrant = true; stop(); close(); onUnlocked(); setTimeout(() => showOfferNudge(me.email, endsAt), 1200); return; }
+                if (f.ok) { unlocked = true; serverFreeGrant = true; stop(); close(); onUnlocked(); return; }
               }
               say('');
               payStep(me.email, endsAt, me.launchPrice || PRICE_RUPEES);
             } catch {
               say('Sign-in failed. Please try again.', true);
             }
-          },
-        });
+          };
+        g.initialize({ client_id: GOOGLE_ID, callback: cb });
+        // Reopened after "Not now": reuse the recent sign-in instead of asking again.
+        if (lastCred && Date.now() - lastCredAt < 50 * 60e3) { void cb({ credential: lastCred }); }
         const dark = document.documentElement.dataset.theme === 'dark';
         g.renderButton(step.querySelector('[data-g]'), { theme: dark ? 'filled_black' : 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', width: 280, locale: (localStorage.getItem('pb-lang') || 'en') });
         say('');
