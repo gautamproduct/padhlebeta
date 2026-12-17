@@ -62,7 +62,7 @@ export const I18N_DICT: Record<LangCode, Record<string, string>> = {
     'cat.all': 'All tools',
     'hdr.tagline': "Free Competitive Exam Toolkit",
     'hdr.cta': 'Dark → White',
-    'hero.pill': '1 free PDF a day · Browser-local · Works offline · Zero uploads',
+    'hero.pill': 'First PDF free · Browser-local · Works offline · Zero uploads',
     'hero.title1': 'Dark PDF notes to white, print-ready A4.',
     'hero.title2': 'Plus every exam form tool.',
     'hero.sub':

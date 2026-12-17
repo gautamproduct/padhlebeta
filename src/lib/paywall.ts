@@ -1,5 +1,5 @@
 /**
- * Paywall: 1 free PDF a day (counted in this browser, no login).
+ * Paywall: 1 free PDF per browser (lifetime) (counted in this browser, no login).
  * After that: sign in with Google → pay ₹29 (Razorpay) → unlimited PDFs
  * for 30 days on that Google account, verified by the pay API (worker/).
  * Gate is OFF unless PUBLIC_PAY_API and PUBLIC_GOOGLE_CLIENT_ID are set.
@@ -15,7 +15,7 @@ const PASS_MS = 30 * 864e5;
 export const FREE_PER_DAY = 1;
 export const PRICE_RUPEES = 30;
 
-const FREE_KEY = 'pb_free_v1';
+const FREE_KEY = 'pb_free_life_v1';
 const PASS_KEY = 'pb_pass_v2';
 
 const today = () => {
@@ -34,9 +34,9 @@ export function hasPass(): boolean {
   const p = read<CachedPass>(PASS_KEY);
   return !!p && p.until > Date.now();
 }
+/** Lifetime count of successful (actually delivered) downloads in this browser. */
 function usedToday(): number {
-  const f = read<{ d: string; n: number }>(FREE_KEY);
-  return f && f.d === today() ? f.n : 0;
+  return read<{ n: number }>(FREE_KEY)?.n ?? 0;
 }
 
 const counted = new WeakSet<Blob>();
@@ -46,7 +46,7 @@ export function allowDownload(blob: Blob): boolean {
   const n = usedToday();
   if (n >= FREE_PER_DAY) return false;
   counted.add(blob);
-  write(FREE_KEY, { d: today(), n: n + 1 });
+  write(FREE_KEY, { n: n + 1 });
   return true;
 }
 
