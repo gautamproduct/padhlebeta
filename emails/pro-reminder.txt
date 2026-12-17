@@ -1,0 +1,21 @@
+Subject: Your PDFs are waiting 📄
+
+Hi!
+
+You converted your notes on PadhleBeta but didn't unlock Pro.
+
+PadhleBeta Pro, ₹30/month (was ₹200). Less than a samosa & chai. One-time, no auto-renew.
+- Unlimited PDF downloads for 30 days
+- Logo & watermark remover
+- Print-ready white A4, saves up to 60% ink
+- Every exam-form tool, on all your devices
+
+Unlock Pro for ₹30: {{pay_url}}
+Pay with this same email and Pro unlocks in seconds.
+
+Don't let ₹30 stand between you and your dream college.
+
+— Team PadhleBeta
+
+You're getting this because you signed in to padhlebeta.live with Google. Questions? Just reply.
+Unsubscribe: {{unsubscribe_url}}
