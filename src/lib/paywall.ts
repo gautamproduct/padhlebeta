@@ -10,6 +10,8 @@ const GOOGLE_ID: string = import.meta.env.PUBLIC_GOOGLE_CLIENT_ID ?? '';
 const PAY_LINK: string = import.meta.env.PUBLIC_PAY_LINK ?? '';
 /** Link mode: no keys, no login. Razorpay Payment Page redirects back with ?razorpay_payment_id=… */
 const LINK_MODE = !!PAY_LINK && !(API && GOOGLE_ID);
+/** Auth mode: Google sign-in, server-counted free PDF, Payment Page + webhook unlocks the account. */
+const AUTH_MODE = !!(API && GOOGLE_ID && PAY_LINK);
 export const ENABLED = !!(API && GOOGLE_ID) || LINK_MODE;
 const PASS_MS = 30 * 864e5;
 export const FREE_PER_DAY = 1;
@@ -40,9 +42,17 @@ function usedToday(): number {
 }
 
 const counted = new WeakSet<Blob>();
+/** Auth mode: the server approved one free download; the next download uses it. */
+let serverFreeGrant = false;
 /** True if this download may go ahead now (counts it against the free quota). */
 export function allowDownload(blob: Blob): boolean {
   if (!ENABLED || hasPass() || counted.has(blob)) return true;
+  if (AUTH_MODE) {
+    if (!serverFreeGrant) return false;
+    serverFreeGrant = false;
+    counted.add(blob);
+    return true;
+  }
   const n = usedToday();
   if (n >= FREE_PER_DAY) return false;
   counted.add(blob);
@@ -225,6 +235,70 @@ export function showPaywall(onUnlocked: () => void) {
     });
   };
 
+  if (AUTH_MODE) {
+    let token = '';
+    let poll = 0;
+    const stop = () => { clearInterval(poll); window.removeEventListener('focus', check); };
+    const check = async () => {
+      if (!wrap.isConnected) return stop();
+      if (!token || unlocked) return;
+      try {
+        const me = await api<{ email: string; passUntil: number }>('/api/me', { idToken: token });
+        if (me.passUntil > Date.now()) { stop(); unlock(me.passUntil, me.email); }
+      } catch { /* keep waiting */ }
+    };
+    // Before sign-in: a simple "your PDF is ready" screen; the price shows only if the free PDF is used.
+    const offer = [...wrap.querySelectorAll<HTMLElement>('.pbpw__emoji,.pbpw__price,.pbpw__h,.pbpw__p,.pbpw__sub')];
+    offer.forEach((el) => (el.hidden = true));
+    const intro = document.createElement('div');
+    intro.innerHTML = `<div class="pbpw__emoji" aria-hidden="true">📄✅</div><div class="pbpw__h" style="font-size:22px;color:var(--fg,#14161f);margin:10px 0 6px">Your PDF is ready</div><p class="pbpw__p" style="margin-bottom:16px">Sign in with Google to download it.<br><b>Your first PDF is free.</b></p>`;
+    wrap.querySelector('.pbpw__box')!.prepend(intro);
+    const payStep = (email: string) => {
+      intro.remove();
+      offer.forEach((el) => (el.hidden = false));
+      const sep = PAY_LINK.includes('?') ? '&' : '?';
+      const href = `${PAY_LINK}${sep}email=${encodeURIComponent(email)}`;
+      step.innerHTML = `<a class="pbpw__btn" data-pay href="${href}" target="_blank" rel="noopener" style="text-decoration:none">${s.pay}</a>
+        <p class="pbpw__fine">Pay with this same email: <b>${email.replace(/[<>&"]/g, '')}</b><br>${s.fine} ${HELP}</p>`;
+      step.querySelector<HTMLElement>('[data-pay]')!.addEventListener('click', () => say('Waiting for payment… this unlocks by itself.'));
+      step.querySelector<HTMLElement>('[data-pay]')!.focus();
+      poll = window.setInterval(check, 4000);
+      window.addEventListener('focus', check);
+    };
+    step.innerHTML = `<div class="pbpw__g" data-g></div>`;
+    document.body.appendChild(wrap);
+    document.body.style.overflow = 'hidden';
+    wrap.querySelector<HTMLElement>('.pbpw__box')!.focus();
+    loadScript('https://accounts.google.com/gsi/client')
+      .then(() => {
+        const g = (window as any).google.accounts.id;
+        g.initialize({
+          client_id: GOOGLE_ID,
+          callback: async ({ credential }: { credential: string }) => {
+            token = credential;
+            say('Checking your account…');
+            try {
+              const me = await api<{ email: string; passUntil: number; freeUsed: boolean }>('/api/me', { idToken: credential }, 2);
+              if (me.passUntil > Date.now()) return unlock(me.passUntil, me.email);
+              if (!me.freeUsed) {
+                const f = await api<{ ok: boolean }>('/api/free', { idToken: credential }, 2);
+                if (f.ok) { unlocked = true; serverFreeGrant = true; stop(); close(); onUnlocked(); return; }
+              }
+              say(`Signed in as ${me.email}`);
+              payStep(me.email);
+            } catch {
+              say('Sign-in failed. Please try again.', true);
+            }
+          },
+        });
+        const dark = document.documentElement.dataset.theme === 'dark';
+        g.renderButton(step.querySelector('[data-g]'), { theme: dark ? 'filled_black' : 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', width: 280, locale: (localStorage.getItem('pb-lang') || 'en') });
+        say('');
+      })
+      .catch(() => say('Could not load Google sign-in. Check internet.', true));
+    return;
+  }
+
   if (LINK_MODE) {
     step.innerHTML = `<a class="pbpw__btn" data-pay href="${PAY_LINK}" target="_blank" rel="noopener" style="text-decoration:none">${s.pay}</a>
       <p class="pbpw__fine">${s.fine} ${HELP}</p>`;
@@ -268,8 +342,18 @@ export function showPaywall(onUnlocked: () => void) {
 
 /** Called on every page load: a Razorpay Payment Page redirect carries razorpay_payment_id. */
 export function claimLinkPayment() {
-  if (!LINK_MODE) return;
   const q = new URLSearchParams(location.search);
+  if (AUTH_MODE && q.get('pb_paid') === '1') {
+    history.replaceState(null, '', location.pathname);
+    const t = document.createElement('div');
+    t.setAttribute('role', 'status');
+    t.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:9999;background:#12804a;color:#fff;padding:12px 18px;border-radius:999px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.25)';
+    t.textContent = '✓ Payment received. Go back to your PDF tab — it unlocks in a few seconds.';
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 9000);
+    return;
+  }
+  if (!LINK_MODE) return;
   // Razorpay Payment Page redirects to ?pb_paid=1 (it may also append razorpay_payment_id).
   const rzpId = q.get('razorpay_payment_id');
   const id = rzpId && /^pay_[A-Za-z0-9]+$/.test(rzpId) ? rzpId : q.get('pb_paid') === '1' ? 'page:' + Date.now() : '';

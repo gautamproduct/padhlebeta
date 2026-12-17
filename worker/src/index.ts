@@ -1,25 +1,31 @@
 /**
- * PadhleBeta pay API — Cloudflare Worker.
- *  POST /api/me      { idToken }                         → { email, passUntil }
- *  POST /api/order   { idToken }                         → { orderId, amount, keyId }
- *  POST /api/verify  { idToken, orderId, paymentId, signature } → { passUntil }
- * Google sign-in proves who the student is; Razorpay signature + order
- * status prove the payment. Passes live in KV, keyed by Google account.
+ * PadhleBeta pay API — Cloudflare Worker (Google sign-in + Razorpay Payment Page).
+ *  POST /api/me       { idToken } → { email, passUntil, freeUsed }
+ *  POST /api/free     { idToken } → { ok, passUntil }   uses the one lifetime free PDF
+ *  POST /api/webhook  Razorpay webhook (payment.captured), signed with RAZORPAY_WEBHOOK_SECRET
+ * Who: Google ID token. Paid: Razorpay webhook for a ₹30 payment made with that email.
+ * KV keys (by normalised email): pass:<email> → Pass, free:<email> → "1".
  */
 
 export interface Env {
   PASSES: KVNamespace;
   GOOGLE_CLIENT_ID: string;
-  RAZORPAY_KEY_ID: string;
-  RAZORPAY_KEY_SECRET: string; // wrangler secret
+  RAZORPAY_WEBHOOK_SECRET: string; // wrangler secret
   ALLOWED_ORIGINS: string; // comma-separated
 }
 
 const PRICE_PAISE = 3000;
 const PASS_MS = 30 * 864e5;
 
-type User = { sub: string; email: string };
 type Pass = { until: number; payments: string[] };
+
+/** Gmail ignores dots and +tags; lower-case everything so Google and the payment form match. */
+export function normEmail(e: string): string {
+  const [u, d] = e.trim().toLowerCase().split('@');
+  if (!u || !d) return '';
+  if (d === 'gmail.com' || d === 'googlemail.com') return u.split('+')[0].replace(/\./g, '') + '@gmail.com';
+  return u + '@' + d;
+}
 
 function cors(env: Env, origin: string | null): Record<string, string> {
   const ok = origin && env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).includes(origin);
@@ -34,47 +40,29 @@ function cors(env: Env, origin: string | null): Record<string, string> {
 const json = (body: unknown, status: number, h: Record<string, string>) =>
   new Response(JSON.stringify(body), { status, headers: { ...h, 'Content-Type': 'application/json' } });
 
-async function googleUser(idToken: unknown, env: Env): Promise<User | null> {
+async function googleEmail(idToken: unknown, env: Env): Promise<string | null> {
   if (typeof idToken !== 'string' || idToken.length > 4096) return null;
   const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken));
   if (!r.ok) return null;
   const t = (await r.json()) as Record<string, string>;
   const issOk = t.iss === 'accounts.google.com' || t.iss === 'https://accounts.google.com';
   if (t.aud !== env.GOOGLE_CLIENT_ID || !issOk || Number(t.exp) * 1000 < Date.now()) return null;
-  if (t.email_verified !== 'true') return null;
-  return { sub: t.sub, email: t.email };
+  if (t.email_verified !== 'true' || !t.email) return null;
+  return t.email;
 }
 
-async function getPass(env: Env, sub: string): Promise<Pass | null> {
-  return (await env.PASSES.get('pass:' + sub, 'json')) as Pass | null;
+async function getPass(env: Env, key: string): Promise<Pass | null> {
+  return (await env.PASSES.get('pass:' + key, 'json')) as Pass | null;
 }
 
-async function grant(env: Env, sub: string, paymentId: string, paidAt: number): Promise<Pass> {
-  const prev = await getPass(env, sub);
+async function grant(env: Env, key: string, paymentId: string, paidAt: number): Promise<Pass> {
+  const prev = await getPass(env, key);
   if (prev?.payments.includes(paymentId)) return prev;
   const start = Math.max(paidAt, prev?.until ?? 0); // renewals stack
   const pass: Pass = { until: start + PASS_MS, payments: [...(prev?.payments ?? []), paymentId].slice(-50) };
-  await env.PASSES.put('pass:' + sub, JSON.stringify(pass));
+  await env.PASSES.put('pass:' + key, JSON.stringify(pass));
   return pass;
 }
-
-/** Self-heal: student paid but /verify never ran (tab closed, network). Find their paid orders. */
-async function recover(env: Env, sub: string): Promise<Pass | null> {
-  const r = await fetch('https://api.razorpay.com/v1/orders?count=20&receipt=' + encodeURIComponent(('pb_' + sub).slice(0, 40)), {
-    headers: { Authorization: rzpAuth(env) },
-  });
-  if (!r.ok) return null;
-  const { items = [] } = (await r.json()) as { items?: { id: string; status: string; amount: number; created_at: number; notes?: Record<string, string> }[] };
-  let pass: Pass | null = null;
-  for (const o of items.sort((a, b) => a.created_at - b.created_at)) {
-    if (o.status !== 'paid' || o.amount !== PRICE_PAISE || o.notes?.sub !== sub) continue;
-    if (o.created_at * 1000 + PASS_MS < Date.now()) continue;
-    pass = await grant(env, sub, 'order:' + o.id, o.created_at * 1000);
-  }
-  return pass;
-}
-
-const rzpAuth = (env: Env) => 'Basic ' + btoa(env.RAZORPAY_KEY_ID + ':' + env.RAZORPAY_KEY_SECRET);
 
 async function hmacHex(secret: string, msg: string): Promise<string> {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -89,8 +77,27 @@ function safeEq(a: string, b: string): boolean {
   return d === 0;
 }
 
+async function webhook(req: Request, env: Env): Promise<Response> {
+  const raw = await req.text();
+  const sig = req.headers.get('X-Razorpay-Signature') ?? '';
+  if (!env.RAZORPAY_WEBHOOK_SECRET || !safeEq(await hmacHex(env.RAZORPAY_WEBHOOK_SECRET, raw), sig))
+    return new Response('bad signature', { status: 400 });
+  let ev: any;
+  try { ev = JSON.parse(raw); } catch { return new Response('bad json', { status: 400 }); }
+  const p = ev?.payload?.payment?.entity;
+  // Only full ₹30 captured payments count (the account also takes other payments).
+  if ((ev.event === 'payment.captured' || ev.event === 'order.paid') && p?.status === 'captured' && p.amount === PRICE_PAISE && p.currency === 'INR') {
+    const key = normEmail(String(p.email ?? ''));
+    if (key) await grant(env, key, String(p.id), Number(p.created_at) * 1000 || Date.now());
+  }
+  return new Response('ok');
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
+    const path = new URL(req.url).pathname;
+    if (path === '/api/webhook' && req.method === 'POST') return webhook(req, env);
+
     const h = cors(env, req.headers.get('Origin'));
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
     if (req.method !== 'POST') return json({ error: 'method' }, 405, h);
@@ -98,53 +105,22 @@ export default {
     let body: Record<string, unknown>;
     try { body = await req.json(); } catch { return json({ error: 'bad_json' }, 400, h); }
 
-    const user = await googleUser(body.idToken, env);
-    if (!user) return json({ error: 'auth' }, 401, h);
-    const path = new URL(req.url).pathname;
+    const email = await googleEmail(body.idToken, env);
+    if (!email) return json({ error: 'auth' }, 401, h);
+    const key = normEmail(email);
+    const pass = await getPass(env, key);
+    const passUntil = pass?.until ?? 0;
 
     if (path === '/api/me') {
-      let p = await getPass(env, user.sub);
-      if (!p || p.until < Date.now()) p = (await recover(env, user.sub)) ?? p;
-      return json({ email: user.email, passUntil: p?.until ?? 0 }, 200, h);
+      const freeUsed = !!(await env.PASSES.get('free:' + key));
+      return json({ email, passUntil, freeUsed }, 200, h);
     }
 
-    if (path === '/api/order') {
-      const r = await fetch('https://api.razorpay.com/v1/orders', {
-        method: 'POST',
-        headers: { Authorization: rzpAuth(env), 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          amount: PRICE_PAISE,
-          currency: 'INR',
-          receipt: ('pb_' + user.sub).slice(0, 40),
-          notes: { product: 'padhlebeta_unlimited_30d', sub: user.sub, email: user.email },
-        }),
-      });
-      if (!r.ok) return json({ error: 'order' }, 502, h);
-      const o = (await r.json()) as { id: string };
-      return json({ orderId: o.id, amount: PRICE_PAISE, keyId: env.RAZORPAY_KEY_ID, email: user.email }, 200, h);
-    }
-
-    if (path === '/api/verify') {
-      const { orderId, paymentId, signature } = body as Record<string, string>;
-      if (![orderId, paymentId, signature].every((s) => typeof s === 'string' && s.length < 100))
-        return json({ error: 'bad_input' }, 400, h);
-      const expected = await hmacHex(env.RAZORPAY_KEY_SECRET, orderId + '|' + paymentId);
-      if (!safeEq(expected, signature)) return json({ error: 'signature' }, 400, h);
-
-      // Confirm with Razorpay: order belongs to this user, right amount, captured payment.
-      const r = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, {
-        headers: { Authorization: rzpAuth(env) },
-      });
-      if (!r.ok) return json({ error: 'payment_lookup' }, 502, h);
-      const p = (await r.json()) as { order_id: string; amount: number; status: string; notes?: Record<string, string> };
-      const o = (await (await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(orderId)}`, {
-        headers: { Authorization: rzpAuth(env) },
-      })).json()) as { notes?: Record<string, string> };
-      if (p.order_id !== orderId || p.amount !== PRICE_PAISE || p.status !== 'captured' || o.notes?.sub !== user.sub)
-        return json({ error: 'payment_invalid' }, 400, h);
-
-      const pass = await grant(env, user.sub, 'order:' + orderId, Date.now());
-      return json({ passUntil: pass.until }, 200, h);
+    if (path === '/api/free') {
+      if (passUntil > Date.now()) return json({ ok: true, passUntil }, 200, h);
+      if (await env.PASSES.get('free:' + key)) return json({ ok: false, passUntil }, 200, h);
+      await env.PASSES.put('free:' + key, String(Date.now()));
+      return json({ ok: true, passUntil }, 200, h);
     }
 
     return json({ error: 'not_found' }, 404, h);

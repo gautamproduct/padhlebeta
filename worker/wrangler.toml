@@ -4,11 +4,10 @@ compatibility_date = "2026-12-01"
 
 [vars]
 ALLOWED_ORIGINS = "https://padhlebeta.live,https://www.padhlebeta.live,http://localhost:4321"
-# Fill these two (public values, safe to commit):
-GOOGLE_CLIENT_ID = ""
-RAZORPAY_KEY_ID = ""
-# Secret — never commit. Set with:  npx wrangler secret put RAZORPAY_KEY_SECRET
+# Public value, safe to commit:
+GOOGLE_CLIENT_ID = "455567174867-jh8ghervl4s713cvo7ioqn0nhfbmssa5.apps.googleusercontent.com"
+# Secret — never commit. Set with:  npx wrangler secret put RAZORPAY_WEBHOOK_SECRET
 
 [[kv_namespaces]]
 binding = "PASSES"
-id = "REPLACE_WITH_KV_ID" # from: npx wrangler kv namespace create PASSES
+id = "0532f9d0c3c24d289b707ee35cd3cc8e" # from: npx wrangler kv namespace create PASSES
