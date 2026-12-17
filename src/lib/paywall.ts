@@ -353,7 +353,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
         const on = offerOn(endsAt);
         if (on) {
           priceEl.innerHTML = `${strike}<span class="pbpw__rs">₹</span>${launch}<span class="pbpw__per">${s.per}</span>`;
-          subEl.innerHTML = `<span class="pbpw__dot"></span>Launch price ends in <b data-t>${mmss(endsAt - Date.now())}</b><span class="pbpw__then">then ₹${REGULAR_RUPEES}</span>`;
+          subEl.innerHTML = `<span class="pbpw__dot"></span>Launch price ends in <b data-t>${mmss(endsAt - Date.now())}</b>`;
         } else {
           priceEl.innerHTML = `${strike}<span class="pbpw__rs">₹</span>${PRICE_LINK_PRICE()}<span class="pbpw__per">${s.per}</span>`;
           subEl.textContent = 'One-time payment · No auto-renew';
