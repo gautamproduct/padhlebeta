@@ -1,4 +1,4 @@
-import { ENABLED, hasPass, showPaywall, track } from './paywall';
+import { ENABLED, hasPass, setProOnly, track } from './paywall';
 /**
  * Converter studio: the interactive dark-notes → printable PDF editor.
  * Markup lives in ConverterStudio.astro; this wires it up.
@@ -415,7 +415,7 @@ export function mountStudio(root: HTMLElement) {
       const out = wsEl.querySelector(`[data-cs-out="${key}"]`);
       if (out) out.textContent = key === 'margin' || key === 'gap' ? `${s[key]} mm` : `${s[key]}%`;
     });
-    $<HTMLInputElement>('[data-cs-erase-toggle]').checked = s.eraseOn;
+    $<HTMLInputElement>('[data-cs-erase-toggle]').checked = s.eraseOn; setProOnly(s.eraseOn);
     $('[data-cs-erase]').hidden = !s.eraseOn;
     const notes: Record<Settings['invertMode'], string> = {
       auto: 'Only dark pages are inverted. White pages stay as they are.',
@@ -456,13 +456,9 @@ export function mountStudio(root: HTMLElement) {
   });
   $<HTMLInputElement>('[data-cs-erase-toggle]').addEventListener('change', (e) => {
     const box = e.target as HTMLInputElement;
-    // Logo / watermark remover is a Pro feature: never free.
-    if (box.checked && ENABLED && !hasPass()) {
-      track('logo_try');
-      box.checked = false;
-      showPaywall(() => { box.checked = true; s.eraseOn = true; $('[data-cs-erase]').hidden = false; onChange(); }, true);
-      return;
-    }
+    // Free to try and preview; downloading a logo-removed PDF needs Pro.
+    if (box.checked && ENABLED && !hasPass()) track('logo_try');
+    setProOnly(box.checked);
     s.eraseOn = box.checked; onChange();
   });
   $$<HTMLButtonElement>('[data-cs-invert]').forEach((b) => b.addEventListener('click', () => {

@@ -94,6 +94,7 @@ function safeEq(a: string, b: string): boolean {
 
 async function webhook(req: Request, env: Env): Promise<Response> {
   const raw = await req.text();
+  if (raw.length > 100_000) return new Response('too large', { status: 413 });
   const sig = req.headers.get('X-Razorpay-Signature') ?? '';
   if (!env.RAZORPAY_WEBHOOK_SECRET || !safeEq(await hmacHex(env.RAZORPAY_WEBHOOK_SECRET, raw), sig))
     return new Response('bad signature', { status: 400 });
@@ -121,8 +122,9 @@ export default {
     // Anonymous funnel events: { e: stage, a: anon id, p: page path, v: price arm }.
     if (path === '/api/ev' && req.method === 'POST') {
       try {
-        const b = JSON.parse(await req.text());
-        if (STAGES.has(b.e)) env.EV?.writeDataPoint({ blobs: [b.e, String(b.v ?? ''), String(b.p ?? '').slice(0, 120), String(req.headers.get('cf-ipcountry') ?? '')], doubles: [1], indexes: [String(b.a ?? '').slice(0, 32)] });
+        const raw = await req.text(); if (raw.length > 2000) return new Response(null, { status: 413, headers: h });
+        const b = JSON.parse(raw);
+        if (STAGES.has(b.e) && b.e !== 'paid') env.EV?.writeDataPoint({ blobs: [b.e, String(b.v ?? ''), String(b.p ?? '').slice(0, 120), String(req.headers.get('cf-ipcountry') ?? '')], doubles: [1], indexes: [String(b.a ?? '').slice(0, 32)] });
       } catch { /* ignore */ }
       return new Response(null, { status: 204, headers: h });
     }

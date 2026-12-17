@@ -76,8 +76,12 @@ const counted = new WeakSet<Blob>();
 /** Auth mode: the server approved one free download; the next download uses it. */
 let serverFreeGrant = false;
 /** True if this download may go ahead now (counts it against the free quota). */
+/** Set by tools when a Pro-only option (logo remover) is on: that download always needs Pro. */
+let proOnly = false;
+export function setProOnly(on: boolean) { proOnly = on; }
 export function allowDownload(blob: Blob): boolean {
   if (!ENABLED || hasPass() || counted.has(blob)) return true;
+  if (AUTH_MODE && proOnly) { track('logo_try'); return false; }
   track('dl_try');
   if (AUTH_MODE) {
     if (usedToday() < FREE_PER_DAY) { track('dl_free'); counted.add(blob); write(FREE_KEY, { n: usedToday() + 1 }); return true; }
@@ -188,7 +192,7 @@ function showPill(onUnlocked: () => void, premiumOnly = false) {
 
 /** Show the ₹29 offer; onUnlocked runs once the account has an active pass. */
 export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
-  if (AUTH_MODE && usedToday() >= FREE_PER_DAY) premiumOnly = true;
+  if (AUTH_MODE && (usedToday() >= FREE_PER_DAY || proOnly)) premiumOnly = true;
   if (document.querySelector('.pbpw')) return;
   track('wall');
   const s = paywallStrings(PRICE_RUPEES, FREE_PER_DAY);
