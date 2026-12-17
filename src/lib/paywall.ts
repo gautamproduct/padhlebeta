@@ -121,20 +121,40 @@ const CSS = `
 .pbpw{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(10,12,20,.6);padding:16px;animation:pbpwIn .15s ease-out}
 @keyframes pbpwIn{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.pbpw{animation:none}}
-.pbpw__box{font-family:var(--font-ui,inherit);background:var(--bg-elev,#fff);color:var(--fg,#14161f);border:1px solid var(--border,transparent);max-width:360px;width:100%;border-radius:20px;padding:24px 22px 12px;text-align:center;box-shadow:var(--shadow-xl,0 20px 60px rgba(0,0,0,.3))}
+.pbpw__box{font-family:var(--font-ui,inherit);background:var(--bg-elev,#fff);color:var(--fg,#14161f);border:1px solid var(--border,rgba(0,0,0,.06));max-width:392px;width:100%;max-height:calc(100vh - 32px);overflow:auto;border-radius:24px;padding:0 24px 10px;text-align:center;box-shadow:0 30px 80px rgba(8,10,30,.45)}
 .pbpw__box:focus{outline:none}
-.pbpw__emoji{font-size:30px;line-height:1}
-.pbpw__price{font-size:56px;font-weight:800;line-height:1;margin:8px 0 4px;color:var(--accent,#3554f5);letter-spacing:-.03em}
-.pbpw__per{font-size:.32em;font-weight:700;color:var(--fg-muted,#3a3f52);margin-left:4px;letter-spacing:0}
-.pbpw__rs{font-size:.55em;vertical-align:.45em;margin-right:2px}
-.pbpw__h{font-size:18px;font-weight:700;color:var(--fg-muted,#3a3f52);margin:0 0 10px}
-.pbpw__p{font-size:16px;line-height:1.45;margin:0 0 6px;color:var(--fg,#14161f)}
-.pbpw__sub{font-size:14px;font-weight:700;color:var(--green-600,#12804a);margin:0 0 16px}
-.pbpw__btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-size:17px;font-weight:800;background:var(--accent,#3554f5);color:var(--accent-fg,#fff);cursor:pointer}
-.pbpw__btn:focus-visible{outline:3px solid var(--accent,#3554f5);outline-offset:2px;border-radius:12px}
+.pbpw__emoji{margin:0 -24px}
+.pbpw__emoji .pbpw__hero{margin:0}
+.pbpw [hidden]{display:none!important}
+.pbpw__hero{margin:0 -24px;padding:22px 24px 20px;background:radial-gradient(120% 140% at 0% 0%,#4f6bff 0%,#2a2f8f 45%,#0d1030 100%);color:#fff;text-align:left;position:relative;overflow:hidden}
+.pbpw__hero:after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,102,.35),transparent 70%)}
+.pbpw__badge{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:5px 10px;border-radius:999px;background:linear-gradient(90deg,#ffd666,#ffb347);color:#2b1d00}
+.pbpw__ht{font-size:22px;font-weight:800;line-height:1.2;margin:12px 0 4px;letter-spacing:-.01em}
+.pbpw__hs{font-size:13.5px;opacity:.82}
+.pbpw__hs s{opacity:.7}
+.pbpw__price{font-size:52px;font-weight:800;line-height:1;margin:22px 0 8px;color:var(--fg,#14161f);letter-spacing:-.03em;display:flex;align-items:baseline;justify-content:center;gap:2px}
+.pbpw__price s{color:var(--fg-subtle,#8a8fa3)}
+.pbpw__per{font-size:.3em;font-weight:600;color:var(--fg-subtle,#6b7085);margin-left:4px;letter-spacing:0}
+.pbpw__rs{font-size:.55em;align-self:flex-start;margin-top:.12em}
+.pbpw__sub{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#8a4b00;background:#fff4e0;border:1px solid #ffd9a0;border-radius:999px;padding:6px 12px;margin:0 0 16px}
+html[data-theme='dark'] .pbpw__sub{color:#ffc978;background:rgba(255,179,71,.12);border-color:rgba(255,179,71,.3)}
+.pbpw__sub b{font-variant-numeric:tabular-nums;font-size:14px}
+.pbpw__then{opacity:.7;font-weight:500}
+.pbpw__dot{width:8px;height:8px;border-radius:50%;background:#ff7a1a;box-shadow:0 0 0 0 rgba(255,122,26,.6);animation:pbpwPulse 1.6s infinite}
+@keyframes pbpwPulse{70%{box-shadow:0 0 0 8px rgba(255,122,26,0)}100%{box-shadow:0 0 0 0 rgba(255,122,26,0)}}
+.pbpw__h{margin:0 0 6px}
+.pbpw__feat{list-style:none;padding:0;margin:14px 0 10px;text-align:left;display:grid;gap:9px}
+.pbpw__feat li{position:relative;padding-left:28px;font-size:14.5px;line-height:1.35;color:var(--fg,#14161f)}
+.pbpw__feat li:before{content:"✓";position:absolute;left:0;top:0;width:19px;height:19px;border-radius:50%;background:#e7f7ee;color:#12804a;font-size:12px;font-weight:900;display:grid;place-items:center}
+html[data-theme='dark'] .pbpw__feat li:before{background:rgba(18,128,74,.25);color:#5be19a}
+.pbpw__p{font-size:13px;line-height:1.45;margin:0 0 12px;color:var(--fg-subtle,#6b7085)}
+.pbpw__btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font:inherit;font-size:17px;font-weight:800;background:linear-gradient(180deg,#4a63ff,#2f45e0);color:#fff;cursor:pointer;box-shadow:0 8px 20px rgba(53,84,245,.35),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .1s}
+.pbpw__btn:hover{transform:translateY(-1px)}
+.pbpw__btn:focus-visible{outline:3px solid var(--accent,#3554f5);outline-offset:2px}
 .pbpw__btn:disabled{opacity:.6;cursor:default}
 .pbpw__g{display:flex;justify-content:center;min-height:44px;margin:0 auto 4px}
-.pbpw__fine{font-size:12px;color:var(--fg-subtle,#6b7085);margin:8px 0 0;line-height:1.4}
+.pbpw__trust{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:12px;font-weight:600;color:var(--fg-muted,#3a3f52);margin:12px 0 4px}
+.pbpw__fine{font-size:11.5px;color:var(--fg-subtle,#6b7085);margin:6px 0 0;line-height:1.5}
 .pbpw__pill{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9998;border:0;border-radius:999px;padding:12px 18px;font:inherit;font-weight:800;font-size:15px;background:var(--accent,#3554f5);color:var(--accent-fg,#fff);box-shadow:var(--shadow-xl,0 10px 30px rgba(0,0,0,.25));cursor:pointer}
 .pbpw__msg{font-size:13px;color:var(--fg-subtle,#6b7085);margin:10px 0 0;min-height:1em}
 .pbpw__msg--err{color:#b42318}
@@ -174,11 +194,11 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
   wrap.setAttribute('aria-describedby', 'pbpw-p');
   wrap.innerHTML = `
     <div class="pbpw__box" tabindex="-1">
-      <div class="pbpw__emoji" aria-hidden="true">☕</div>
+      <div class="pbpw__emoji"><div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Unlimited PDFs. Every tool.</div><div class="pbpw__hs">Built for JEE, NEET, UPSC &amp; board students</div></div></div>
       <div class="pbpw__price" id="pbpw-price"><span class="pbpw__rs">₹</span>${PRICE_RUPEES}<span class="pbpw__per">${s.per}</span></div>
-      <div class="pbpw__h" id="pbpw-h">${s.h}</div>
-      <p class="pbpw__p" id="pbpw-p"><b>${s.p1}</b><br>${s.p2}</p>
       <p class="pbpw__sub">${s.sub}</p>
+      <div class="pbpw__h" id="pbpw-h"><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul></div>
+      <p class="pbpw__p" id="pbpw-p">${s.p2}</p>
       <div data-step></div>
       <p class="pbpw__msg" data-msg aria-live="polite"></p>
       <button type="button" class="pbpw__x" data-close>${s.no}</button>
@@ -276,8 +296,8 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
     const offer = [...wrap.querySelectorAll<HTMLElement>('.pbpw__emoji,.pbpw__price,.pbpw__h,.pbpw__p,.pbpw__sub')];
     offer.forEach((el) => (el.hidden = true));
     const intro = document.createElement('div');
-    intro.innerHTML = `<div class="pbpw__emoji" aria-hidden="true">📄✅</div><div class="pbpw__h" style="font-size:22px;color:var(--fg,#14161f);margin:10px 0 6px">Your PDF is ready</div><p class="pbpw__p" style="margin-bottom:16px">Sign in with Google to download it.<br><b>Your first PDF is free.</b></p>`;
-    if (premiumOnly) intro.innerHTML = `<div class="pbpw__emoji" aria-hidden="true">✨</div><div class="pbpw__h" style="font-size:22px;color:var(--fg,#14161f);margin:10px 0 6px">${usedToday() >= FREE_PER_DAY ? 'You\'ve used your free PDF' : 'Logo remover is a Pro feature'}</div><p class="pbpw__p" style="margin-bottom:16px"><b>Launch offer: <s>₹200</s> ₹30</b> for unlimited PDFs.<br>Sign in with Google to get PadhleBeta Pro.</p>`;
+    intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Your PDF is ready</div><div class="pbpw__hs">Your first PDF is free</div></div><p class="pbpw__p" style="margin:18px 0 14px">Sign in with Google to download it.</p>`;
+    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${usedToday() >= FREE_PER_DAY ? 'You\'ve used your free PDF' : 'Logo remover is a Pro feature'}</div><div class="pbpw__hs">Launch offer <s>₹200</s> <b>₹30</b> · unlimited PDFs</div></div><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul><p class="pbpw__p" style="margin:4px 0 12px">Sign in with Google to continue.</p>`;
     wrap.querySelector('.pbpw__box')!.prepend(intro);
     const payStep = (email: string, endsAt: number) => {
       intro.remove();
@@ -290,11 +310,10 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
         const on = offerOn(endsAt);
         if (on) {
           priceEl.innerHTML = `<s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s><span class="pbpw__rs">₹</span>${PRICE_RUPEES}<span class="pbpw__per">${s.per}</span>`;
-          subEl.innerHTML = `🔥 Launch offer ends in <b data-t>${mmss(endsAt - Date.now())}</b> · then ₹${REGULAR_RUPEES}`;
+          subEl.innerHTML = `<span class="pbpw__dot"></span>Launch price ends in <b data-t>${mmss(endsAt - Date.now())}</b><span class="pbpw__then">then ₹${REGULAR_RUPEES}</span>`;
         } else {
           priceEl.innerHTML = `<span class="pbpw__rs">₹</span>${PRICE_LINK_PRICE()}<span class="pbpw__per">${s.per}</span>`;
-          subEl.textContent = 'Pay by UPI or card';
-          hEl.hidden = true;
+          subEl.textContent = 'One-time payment · No auto-renew';
         }
         return on;
       };
@@ -309,7 +328,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
       }, 1000);
       const href = payHref(link(), email);
       step.innerHTML = `<a class="pbpw__btn" data-pay href="${href}" target="_blank" rel="noopener" style="text-decoration:none">${payLabel()}</a>
-        <p class="pbpw__fine">Pay with this same email: <b>${email.replace(/[<>&"]/g, '')}</b><br>${s.fine} ${HELP}</p>`;
+        <div class="pbpw__trust"><span>🔒 Secured by Razorpay</span><span>UPI · Cards · Netbanking</span></div><p class="pbpw__fine">Unlocks on <b>${email.replace(/[<>&"]/g, '')}</b> in seconds · No auto-renew<br>Help: ${HELP}</p>`;
       step.querySelector<HTMLElement>('[data-pay]')!.addEventListener('click', () => say('Waiting for payment… this unlocks by itself.'));
       step.querySelector<HTMLElement>('[data-pay]')!.focus();
       poll = window.setInterval(check, 4000);
