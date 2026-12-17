@@ -297,9 +297,12 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
     offer.forEach((el) => (el.hidden = true));
     const intro = document.createElement('div');
     intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Your PDF is ready</div><div class="pbpw__hs">Your first PDF is free</div></div><p class="pbpw__p" style="margin:18px 0 14px">Sign in with Google to download it.</p>`;
-    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${usedToday() >= FREE_PER_DAY ? 'You\'ve used your free PDF' : 'Logo remover is a Pro feature'}</div><div class="pbpw__hs">Launch offer <s>₹200</s> <b>₹30</b> · unlimited PDFs</div></div><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul><p class="pbpw__p" style="margin:4px 0 12px">Sign in with Google to continue.</p>`;
+    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${usedToday() >= FREE_PER_DAY ? 'You\'ve used your free PDF' : 'Logo remover is a Pro feature'}</div><div class="pbpw__hs">Launch offer <s>₹200</s> · unlimited PDFs</div></div><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul><p class="pbpw__p" style="margin:4px 0 12px">Sign in with Google to continue.</p>`;
     wrap.querySelector('.pbpw__box')!.prepend(intro);
-    const payStep = (email: string, endsAt: number) => {
+    const payStep = (email: string, endsAt: number, launch = PRICE_RUPEES) => {
+      const LAUNCH_LINKS: Record<number, string> = { 30: PAY_LINK, 40: 'https://pages.razorpay.com/padhlebeta-pro-40' };
+      if (!LAUNCH_LINKS[launch]) launch = PRICE_RUPEES;
+      const strike = `<s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s>`;
       intro.remove();
       offer.forEach((el) => (el.hidden = false));
       const priceEl = wrap.querySelector<HTMLElement>('.pbpw__price')!;
@@ -309,17 +312,17 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
       const render = () => {
         const on = offerOn(endsAt);
         if (on) {
-          priceEl.innerHTML = `<s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s><span class="pbpw__rs">₹</span>${PRICE_RUPEES}<span class="pbpw__per">${s.per}</span>`;
+          priceEl.innerHTML = `${strike}<span class="pbpw__rs">₹</span>${launch}<span class="pbpw__per">${s.per}</span>`;
           subEl.innerHTML = `<span class="pbpw__dot"></span>Launch price ends in <b data-t>${mmss(endsAt - Date.now())}</b><span class="pbpw__then">then ₹${REGULAR_RUPEES}</span>`;
         } else {
-          priceEl.innerHTML = `<span class="pbpw__rs">₹</span>${PRICE_LINK_PRICE()}<span class="pbpw__per">${s.per}</span>`;
+          priceEl.innerHTML = `${strike}<span class="pbpw__rs">₹</span>${PRICE_LINK_PRICE()}<span class="pbpw__per">${s.per}</span>`;
           subEl.textContent = 'One-time payment · No auto-renew';
         }
         return on;
       };
-      const PRICE_LINK_PRICE = () => (PAY_LINK_FULL ? REGULAR_RUPEES : PRICE_RUPEES);
-      const link = () => (offerOn(endsAt) || !PAY_LINK_FULL ? PAY_LINK : PAY_LINK_FULL);
-      const payLabel = () => s.pay.replace(String(PRICE_RUPEES), String(offerOn(endsAt) || !PAY_LINK_FULL ? PRICE_RUPEES : REGULAR_RUPEES));
+      const PRICE_LINK_PRICE = () => (PAY_LINK_FULL ? REGULAR_RUPEES : launch);
+      const link = () => (offerOn(endsAt) || !PAY_LINK_FULL ? LAUNCH_LINKS[launch] : PAY_LINK_FULL);
+      const payLabel = () => s.pay.replace(String(PRICE_RUPEES), String(offerOn(endsAt) || !PAY_LINK_FULL ? launch : REGULAR_RUPEES));
       if (render()) tick = window.setInterval(() => {
         if (!wrap.isConnected) return clearInterval(tick);
         const t = wrap.querySelector('[data-t]');
@@ -347,7 +350,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
             token = credential;
             say('Checking your account…');
             try {
-              const me = await api<{ email: string; passUntil: number; freeUsed: boolean; offerEndsAt?: number }>('/api/me', { idToken: credential, wantPay: premiumOnly }, 2);
+              const me = await api<{ email: string; passUntil: number; freeUsed: boolean; offerEndsAt?: number; launchPrice?: number }>('/api/me', { idToken: credential, wantPay: premiumOnly }, 2);
               const endsAt = me.offerEndsAt ?? 0;
               if (me.passUntil > Date.now()) return unlock(me.passUntil, me.email);
               if (!me.freeUsed && !premiumOnly) {
@@ -355,7 +358,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
                 if (f.ok) { unlocked = true; serverFreeGrant = true; stop(); close(); onUnlocked(); setTimeout(() => showOfferNudge(me.email, endsAt), 1200); return; }
               }
               say(`Signed in as ${me.email}`);
-              payStep(me.email, endsAt);
+              payStep(me.email, endsAt, me.launchPrice || PRICE_RUPEES);
             } catch {
               say('Sign-in failed. Please try again.', true);
             }

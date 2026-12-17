@@ -14,7 +14,18 @@ export interface Env {
   ALLOWED_ORIGINS: string; // comma-separated
 }
 
-const PRICE_PAISE = 3000; // launch offer
+const PRICE_PAISE = 3000; // launch offer, arm A
+/** Price test: each account is put in one launch-price arm for good (50/50). Add arms to test more price points. */
+const ARMS = [30, 40];
+const PAID_PAISE = new Set([...ARMS.map((r) => r * 100), 5000]);
+async function armFor(env: Env, key: string): Promise<number> {
+  const saved = Number(await env.PASSES.get('ab:' + key));
+  if (ARMS.includes(saved)) return saved;
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pb-price-v1:' + key)));
+  const arm = ARMS[h[0] % ARMS.length];
+  await env.PASSES.put('ab:' + key, String(arm));
+  return arm;
+}
 const REGULAR_PAISE = 5000; // regular price
 const OFFER_MS = 30 * 60 * 1000; // launch offer window per account, starts at first sign-in
 const PASS_MS = 30 * 864e5;
@@ -88,7 +99,7 @@ async function webhook(req: Request, env: Env): Promise<Response> {
   try { ev = JSON.parse(raw); } catch { return new Response('bad json', { status: 400 }); }
   const p = ev?.payload?.payment?.entity;
   // Only full ₹30 captured payments count (the account also takes other payments).
-  if ((ev.event === 'payment.captured' || ev.event === 'order.paid') && p?.status === 'captured' && (p.amount === PRICE_PAISE || p.amount === REGULAR_PAISE) && p.currency === 'INR') {
+  if ((ev.event === 'payment.captured' || ev.event === 'order.paid') && p?.status === 'captured' && PAID_PAISE.has(p.amount) && p.currency === 'INR') {
     const key = normEmail(String(p.email ?? ''));
     if (key) await grant(env, key, String(p.id), Number(p.created_at) * 1000 || Date.now());
   }
@@ -119,7 +130,8 @@ export default {
       let start = Number(await env.PASSES.get('offer:' + key));
       // The window starts the first time the price is shown (after the free PDF is used).
       if (!start && (freeUsed || body.wantPay === true)) { start = Date.now(); await env.PASSES.put('offer:' + key, String(start)); }
-      return json({ email, passUntil, freeUsed, offerEndsAt: start ? start + OFFER_MS : 0 }, 200, h);
+      const launchPrice = start ? await armFor(env, key) : 0;
+      return json({ email, passUntil, freeUsed, offerEndsAt: start ? start + OFFER_MS : 0, launchPrice }, 200, h);
     }
 
     if (path === '/api/free') {
