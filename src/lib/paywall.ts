@@ -160,6 +160,7 @@ const CSS = `
 .pbpw__box{font-family:var(--font-ui,inherit);background:var(--bg-elev,#fff);color:var(--fg,#14161f);border:1px solid var(--border,rgba(0,0,0,.06));max-width:392px;width:100%;max-height:calc(100dvh - 32px);overflow:auto;border-radius:24px;padding:0 24px 10px;text-align:center;box-shadow:0 30px 80px rgba(8,10,30,.45)}
 .pbpw__box:focus{outline:none}
 .pbpw__emoji{margin:0 -24px}
+.pbpw--save .pbpw__box{box-shadow:0 0 0 3px #ffb347,0 24px 60px rgba(255,140,40,.35)}.pbpw--save .pbpw__hero{background:radial-gradient(120% 140% at 0% 0%,#ff9a3d 0%,#e2482d 50%,#7a1238 100%)}.pbpw--save .pbpw__badge{background:#fff;color:#c2361b}.pbpw--save .pbpw__btn{background:linear-gradient(180deg,#ff8a2b,#e5531c);box-shadow:0 10px 24px rgba(229,83,28,.35)}.pbpw--save .pbpw__price{color:#e5531c}
 .pbpw__emoji .pbpw__hero{margin:0}
 html[data-theme='dark'] .pbpw__pro{background:rgba(255,255,255,.08);color:rgba(255,255,255,.75)}html[data-theme='dark'] .pbpw__pro b{color:#fff}html[data-theme='dark'] [data-g]{color-scheme:light}.pbpw [hidden]{display:none!important}@media (max-width:640px){.pbpw__pill{bottom:calc(88px + env(safe-area-inset-bottom));font-size:14px;padding:11px 16px}}
 .pbpw__hero{margin:0 -24px;padding:22px 24px 20px;background:radial-gradient(120% 140% at 0% 0%,#4f6bff 0%,#2a2f8f 45%,#0d1030 100%);color:#fff;text-align:left;position:relative;overflow:hidden}
@@ -415,8 +416,11 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
         if (!r.endsAt || r.endsAt <= Date.now() || !wrap.isConnected) return false;
         clearInterval(tick);
         track('save_offer', SAVE_RUPEES);
-        hEl.textContent = 'Shown only once. Close it and it is gone.';
-        const ht3 = wrap.querySelector<HTMLElement>('.pbpw__emoji .pbpw__hs'); if (ht3) ht3.textContent = 'Wait! A one-time offer, just for you';
+        hEl.textContent = 'Keep downloading, for less than the launch price.';
+        wrap.classList.add('pbpw--save');
+        const bd = wrap.querySelector<HTMLElement>('.pbpw__emoji .pbpw__badge'); if (bd) bd.textContent = '🎁 One-time offer';
+        const htt = wrap.querySelector<HTMLElement>('.pbpw__emoji .pbpw__ht'); if (htt) htt.textContent = 'Wait! Pro for just ₹20';
+        const ht3 = wrap.querySelector<HTMLElement>('.pbpw__emoji .pbpw__hs'); if (ht3) ht3.textContent = 'Shown only once. Close it and it is gone.';
         priceEl.innerHTML = `<s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${launch}</s><span class="pbpw__rs">₹</span>${SAVE_RUPEES}<span class="pbpw__per">${s.per}</span>`;
         subEl.innerHTML = `<span class="pbpw__dot"></span>Offer ends in <b data-t>${mmss(r.endsAt - Date.now())}</b>`;
         step.innerHTML = `<a class="pbpw__btn" data-pay href="${payHref(SAVE_LINK, email)}" target="_blank" rel="noopener" style="text-decoration:none">Unlock Pro for ₹${SAVE_RUPEES}</a>
