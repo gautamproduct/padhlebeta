@@ -94,6 +94,7 @@
   .headline { display:none !important; }
   body { grid-template-columns:1.5fr 1fr !important; grid-template-areas:"hd hd" "money money" "rooms spot" "rooms next" !important; }
   .fl .jr { letter-spacing:2px; margin:0 6px; } .box.feed { font-size:15px; } .fl { padding:9px 6px; }
+  .fl .ic { display:inline-block; width:26px; font-size:16px; }
 </style>
 </head>
 <body>
@@ -169,20 +170,18 @@ async function poll() {
     // Each payer gets their own colour, so their whole path to paying stands out in the feed.
     const PAL = ['#ff6b9d','#4dd8ff','#b388ff','#7dff8a','#ffb347','#ff5e5e','#5effd8','#f7e04d'];
     const payCol = {}; d.people.filter((p) => p.ev.some((e) => e.e === 'paid' || e.e === 'unlock')).forEach((p, i) => { payCol[p.id] = PAL[i % PAL.length]; });
-    // One line per student: their journey as icons, newest activity first.
-    const ICON = [['🚪',['land','dl_try','logo_try']],['📄',['dl_free']],['🔒',['wall','close','logo_dl']],['🔑',['signin']],['💰',['offer']],['💳',['pay_click']],['👑',['paid','unlock']]];
-    const LAST = ['just arrived','got the free PDF','hit the Pro card','signed in','is seeing the price','is on the payment page','PAID'];
-    const feed = d.people.filter((p) => now - p.ev[p.ev.length - 1].ms < 15 * 60e3)
-      .map((p) => { const got = ICON.map(([, ev]) => p.ev.some((e) => ev.includes(e.e))); const top = got.lastIndexOf(true);
-        const price = [...p.ev].reverse().find((e) => ['offer','pay_click','paid'].includes(e.e) && e.v)?.v; return { id:p.id, got, top, price, ms:p.ev[p.ev.length - 1].ms }; })
-      .filter((r) => r.top >= 1).sort((a, b) => b.ms - a.ms).slice(0, 14)
-      .map((r) => `<div class="fl ${payCol[r.id] ? 'payer' : r.top >= 4 ? 'hot' : ''}" style="${payCol[r.id] ? `--pc:${payCol[r.id]}` : ''}"><span class="ft">${ago(r.ms)}</span><b>${payCol[r.id] ? '👑 ' : ''}Student ${r.id.slice(1)}</b> <span class="jr">${r.got.map((g, k) => g ? ICON[k][0] : '').join(' ')}</span> ${LAST[r.top]}${r.price && r.top >= 4 ? ' · ₹' + r.price : ''}</div>`).join('');
+    // Step-by-step feed, only the moments that matter, in plain words.
+    const SAY2 = { dl_free:['📄','got a free PDF'], wall:['🔒','wants a 2nd PDF (saw the Pro card)'], logo_dl:['🔒','wants the logo remover'], close:['🚶','closed the Pro card'], signin:['🔑','signed in'], offer:['💰','is looking at the price'], pay_click:['💳','opened the payment page'], paid:['🎉','PAID'], unlock:['👑','unlocked Pro'] };
+    const feed = d.people.flatMap((p) => p.ev.filter((e) => now - e.ms < 15 * 60e3 && SAY2[e.e]).map((e) => ({ id:p.id, e })))
+      .sort((x, y) => y.e.ms - x.e.ms).filter((x, k, a) => !(a[k - 1] && a[k - 1].id === x.id && a[k - 1].e.e === x.e.e)).slice(0, 40)
+      .map(({ id, e }) => { const [ic, txt] = SAY2[e.e]; const big = ['offer','pay_click','paid','unlock'].includes(e.e);
+        return `<div class="fl ${payCol[id] ? 'payer' : big ? 'hot' : ''}" style="${payCol[id] ? `--pc:${payCol[id]}` : ''}"><span class="ft">${ago(e.ms)}</span><span class="ic">${ic}</span><b>Student ${id.slice(1)}</b> ${txt}${e.v && ['offer','pay_click','paid'].includes(e.e) ? ' · ₹' + e.v : ''}</div>`; }).join('');
     const cnt = STEPS.map((_, i) => live.filter((r) => r.has[i]).length);
     $('rooms').innerHTML = `<div class="g box live"><h3>📋 Live status <span>${live.length}</span></h3><div class="sub">Every student active in the last 15 min (and today's payers), with each step they have reached · furthest step first</div>
       <div class="lt"><table><thead><tr><th>Student</th>${STEPS.map(([ic, nm], i) => `<th>${ic} ${nm}<small>${cnt[i]}</small></th>`).join('')}<th>Now</th><th>Seen</th></tr></thead><tbody>
       ${live.map((r) => `<tr class="${r.has[6] ? 'vip' : r.reach >= 4 ? 'hot' : ''}"><td class="nm">Student ${r.id.slice(1)}</td>${r.has.map((h, i) => `<td class="st ${h ? (i === r.reach ? 'cur' : 'ok') : ''}">${h ? (i === r.reach ? '●' : '✓') : '·'}</td>`).join('')}<td>${r.doing}${r.price ? ' · ₹' + r.price : ''}</td><td class="pg">${ago(r.ms)}</td></tr>`).join('') || '<tr><td colspan="10" class="empty">Nobody active right now</td></tr>'}
       </tbody></table></div></div>
-      <div class="g box feed"><h3>🎙️ Who's doing what</h3><div class="sub">Students who did something (last 15 min) · 📄 free PDF · 🔒 Pro card · 🔑 signed in · 💰 price · 💳 pay page · 👑 paid</div><div class="fd">${feed || '<div class="empty">Quiet right now</div>'}</div></div>`;
+      <div class="g box feed"><h3>🎙️ Live commentary</h3><div class="sub">The important moments, newest first (last 15 min) · each buyer has their own colour</div><div class="fd">${feed || '<div class="empty">Quiet right now</div>'}</div></div>`;
     const hot = by[3].filter((p) => p.hot).length;
     $('headline').innerHTML = `Right now (last 15 min): <b>${by[0].length}</b> students just arrived, <b>${by[1].length}</b> used their free PDF, <b>${by[2].length}</b> hit the Pro card, and <b class="gold">${by[3].length} are close to paying${hot ? ` (${hot} looking at the price this minute 🔥)` : ''}</b>. <b class="gold">${d.club.length}</b> joined the Premium Club today.`;
     $('m1').textContent = d.club.length; $('m2').textContent = '₹' + Math.round(d.revenue || 0);
