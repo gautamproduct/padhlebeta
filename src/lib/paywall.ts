@@ -330,6 +330,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
         } else {
           priceEl.innerHTML = `${strike}<span class="pbpw__rs">₹</span>${PRICE_LINK_PRICE()}<span class="pbpw__per">${s.per}</span>`;
           subEl.textContent = 'One-time payment · No auto-renew';
+          const ht2 = wrap.querySelector<HTMLElement>('.pbpw__emoji .pbpw__hs'); if (ht2) ht2.textContent = `Don't let ₹${PRICE_LINK_PRICE()} stand between you and your dream college.`;
         }
         return on;
       };
