@@ -70,6 +70,7 @@ let serverFreeGrant = false;
 export function allowDownload(blob: Blob): boolean {
   if (!ENABLED || hasPass() || counted.has(blob)) return true;
   if (AUTH_MODE) {
+    if (usedToday() < FREE_PER_DAY) { counted.add(blob); write(FREE_KEY, { n: usedToday() + 1 }); return true; }
     if (!serverFreeGrant) return false;
     serverFreeGrant = false;
     counted.add(blob);
@@ -154,6 +155,7 @@ function showPill(onUnlocked: () => void) {
 
 /** Show the ₹29 offer; onUnlocked runs once the account has an active pass. */
 export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
+  if (AUTH_MODE && usedToday() >= FREE_PER_DAY) premiumOnly = true;
   if (document.querySelector('.pbpw')) return;
   const s = paywallStrings(PRICE_RUPEES, FREE_PER_DAY);
   document.querySelector('.pbpw__pill')?.remove();
@@ -274,7 +276,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
     offer.forEach((el) => (el.hidden = true));
     const intro = document.createElement('div');
     intro.innerHTML = `<div class="pbpw__emoji" aria-hidden="true">📄✅</div><div class="pbpw__h" style="font-size:22px;color:var(--fg,#14161f);margin:10px 0 6px">Your PDF is ready</div><p class="pbpw__p" style="margin-bottom:16px">Sign in with Google to download it.<br><b>Your first PDF is free.</b></p>`;
-    if (premiumOnly) intro.innerHTML = `<div class="pbpw__emoji" aria-hidden="true">✨</div><div class="pbpw__h" style="font-size:22px;color:var(--fg,#14161f);margin:10px 0 6px">Logo remover is a Pro feature</div><p class="pbpw__p" style="margin-bottom:16px">Sign in with Google to get PadhleBeta Pro.</p>`;
+    if (premiumOnly) intro.innerHTML = `<div class="pbpw__emoji" aria-hidden="true">✨</div><div class="pbpw__h" style="font-size:22px;color:var(--fg,#14161f);margin:10px 0 6px">${usedToday() >= FREE_PER_DAY ? 'You\'ve used your free PDF' : 'Logo remover is a Pro feature'}</div><p class="pbpw__p" style="margin-bottom:16px"><b>Launch offer: <s>₹200</s> ₹30</b> for unlimited PDFs.<br>Sign in with Google to get PadhleBeta Pro.</p>`;
     wrap.querySelector('.pbpw__box')!.prepend(intro);
     const payStep = (email: string, endsAt: number) => {
       intro.remove();
