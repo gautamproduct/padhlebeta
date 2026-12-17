@@ -53,7 +53,9 @@ const floorY = () => H * .78;
 
 const people = new Map(); let coins = [], confetti = [];
 function rnd(id, n) { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % n; }
-function stationX(st, idx) { const base = ST[st].fx * W; const spread = st === 'vip' ? 150 : 110; return Math.max(60 * S, Math.min(W - 60 * S, base + ((idx % 5) - 2) * spread * S * .55 + (Math.floor(idx / 5) % 2) * 30 * S)); }
+const MAX = { door:3, shelf:3, sample:3, counter:4, vip:5 }; let extra = {};
+function stationX(st, idx) { const base = ST[st].fx * W; const gap = (st === 'vip' ? 80 : 62) * S; const n = Math.min(MAX[st], (stationCount[st] || 1)); return base + (idx - (n - 1) / 2) * gap; }
+let stationCount = {};
 
 function drawShop(t) {
   // wall + floor
@@ -95,7 +97,9 @@ function drawShop(t) {
     for (let i = 0; i < 7; i++) { const a = i / 6 * Math.PI; x.fillStyle = `hsl(45,100%,${70 + Math.sin(t * 4 + i) * 15}%)`; x.beginPath(); x.arc(vx + Math.cos(a) * 60 * S, 260 * S + Math.sin(a) * 25 * S, 7 * S, 0, 7); x.fill(); }
     tagBoard(vx, fy - 330 * S, '👑 VIP LOUNGE', '#ffd25a'); }
   // station floor labels
-  for (const k in ST) { x.fillStyle = 'rgba(0,0,0,.35)'; x.font = `800 ${18 * S}px Inter`; x.textAlign = 'center'; x.fillText(ST[k].label, ST[k].fx * W, fy + 95 * S); }
+  for (const k in ST) { const n = stationCount[k] || 0; x.font = `800 ${20 * S}px 'Baloo 2'`; x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.75)'; x.fillText(ST[k].label, ST[k].fx * W, fy + 90 * S);
+    const txt = k === 'vip' ? `${n} VIP today` : `${n} here now`; x.font = `800 ${16 * S}px Inter`; const w = x.measureText(txt).width + 24 * S; x.fillStyle = ST[k].col; round(ST[k].fx * W - w / 2, fy + 102 * S, w, 30 * S, 15 * S); x.fill(); x.fillStyle = '#1b1030'; x.fillText(txt, ST[k].fx * W, fy + 123 * S);
+    if (extra[k]) { x.fillStyle = 'rgba(255,255,255,.6)'; x.font = `700 ${14 * S}px Inter`; x.fillText(`showing ${MAX[k]}, +${extra[k]} more`, ST[k].fx * W, fy + 152 * S); } }
 }
 function round(a, b, w, h, r) { x.beginPath(); x.roundRect(a, b, w, h, r); }
 function tagBoard(cx, cy, txt, col) { x.font = `800 ${22 * S}px 'Baloo 2'`; const w = x.measureText(txt).width + 30 * S; x.fillStyle = col; round(cx - w / 2, cy - 20 * S, w, 40 * S, 12 * S); x.fill(); x.fillStyle = '#1b1030'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, cx, cy + 2 * S); x.textBaseline = 'alphabetic'; }
@@ -128,7 +132,7 @@ function drawPerson(p, t) {
   // hot ring
   if (p.hot) { const r = (t * 1.2 + p.ph) % 1; x.strokeStyle = `rgba(255,170,60,${1 - r})`; x.lineWidth = 4 * S; x.beginPath(); x.ellipse(p.x, y + 2 * S, (24 + r * 40) * S, (7 + r * 12) * S, 0, 0, 7); x.stroke(); }
   // name tag
-  x.font = `700 ${13 * S}px Inter`; x.textAlign = 'center'; x.fillStyle = 'rgba(0,0,0,.5)'; const nm = p.label; const nw = x.measureText(nm).width + 12 * S; round(p.x - nw / 2, y - bob + 8 * S, nw, 20 * S, 8 * S); x.fill(); x.fillStyle = '#fff'; x.fillText(nm, p.x, y - bob + 23 * S);
+  if (p.hot || p.vip) { x.font = `700 ${13 * S}px Inter`; x.textAlign = 'center'; x.fillStyle = 'rgba(0,0,0,.5)'; const nm = p.label; const nw = x.measureText(nm).width + 12 * S; round(p.x - nw / 2, y - bob + 8 * S, nw, 20 * S, 8 * S); x.fill(); x.fillStyle = '#fff'; x.fillText(nm, p.x, y - bob + 23 * S); }
   // speech bubble
   if (p.say && (t - p.sayAt < 7 || p.hot)) { x.font = `800 ${17 * S}px 'Baloo 2'`; const tw = x.measureText(p.say).width + 22 * S, bx = p.x - tw / 2, by = y - bob - 175 * S * 1.05 - (p.vip ? 10 * S : 0);
     x.fillStyle = '#fff'; round(bx, by, tw, 34 * S, 14 * S); x.fill(); x.beginPath(); x.moveTo(p.x - 8 * S, by + 34 * S); x.lineTo(p.x, by + 46 * S); x.lineTo(p.x + 8 * S, by + 34 * S); x.fill(); x.fillStyle = '#1b1030'; x.fillText(p.say, p.x, by + 23 * S); }
@@ -146,9 +150,12 @@ async function poll() {
       list.push({ id:p.id, st:RANK[best], last, hot:last.e === 'offer' || last.e === 'pay_click', price:[...p.ev].reverse().find((e) => e.v && (e.e === 'offer' || e.e === 'pay_click'))?.v, vip:false });
     }
     for (const m of d.club) list.push({ id:m.id, st:'vip', last:{ e:'paid', ms:m.ms }, price:m.v, vip:true });
+    list.sort((a, b) => (b.hot - a.hot) || (b.last.ms - a.last.ms));
+    stationCount = {}; for (const it of list) stationCount[it.st] = (stationCount[it.st] || 0) + 1;
+    extra = {}; for (const k in stationCount) extra[k] = Math.max(0, stationCount[k] - MAX[k]);
     for (const it of list) {
-      const idx = count[it.st] = (count[it.st] ?? -1) + 1; let p = people.get(it.id);
-      if (!p) { p = { id:it.id, x:known ? -60 * S : stationX(it.st, idx), lane:rnd(it.id, 3), ph:Math.random() * 6, dir:1, skin:SKIN[rnd(it.id, 5)], shirt:it.vip ? '#ffb000' : SHIRT[rnd(it.id + 'x', 7)], hair:HAIR[rnd(it.id + 'h', 4)] }; people.set(it.id, p); }
+      const idx = count[it.st] = (count[it.st] ?? -1) + 1; if (idx >= MAX[it.st]) continue; let p = people.get(it.id);
+      if (!p) { p = { id:it.id, x:known ? -60 * S : stationX(it.st, idx), lane:1, ph:Math.random() * 6, dir:1, skin:SKIN[rnd(it.id, 5)], shirt:it.vip ? '#ffb000' : SHIRT[rnd(it.id + 'x', 7)], hair:HAIR[rnd(it.id + 'h', 4)] }; people.set(it.id, p); }
       p.tx = stationX(it.st, idx); p.vip = it.vip; p.hot = it.hot; p.label = it.vip ? 'VIP ' + it.id.slice(1) : 'Student ' + it.id.slice(1);
       p.item = it.st === 'sample' ? 'pdf' : it.last.e === 'pay_click' ? 'card' : null;
       if (p.lastEv !== it.last.e + it.last.ms) { p.lastEv = it.last.e + it.last.ms; p.say = (SAY[it.last.e] || '').replace('{v}', it.price || '30'); p.sayAt = (known || it.hot) ? now() : -99; }

@@ -44,6 +44,7 @@
   .toast { position:fixed; left:50%; top:22px; transform:translate(-50%,-10px); opacity:0; transition:.5s; padding:16px 28px; border-radius:20px; font:700 20px 'Space Grotesk'; color:#1d1400; background:linear-gradient(90deg,#fff0b8,#ffb33f); box-shadow:0 0 90px rgba(255,180,60,.75); pointer-events:none; z-index:9; }
   .toast.on { opacity:1; transform:translate(-50%,0); }
   .spot { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:18px; } .box { padding:18px 20px; } .box h3 { font:700 18px "Space Grotesk"; display:flex; gap:10px; align-items:center; } .box h3 span { font:700 13px Inter; padding:2px 10px; border-radius:99px; background:rgba(255,255,255,.08); } .box .sub { font-size:12.5px; color:var(--mute); margin:2px 0 12px; } .box.pay { border-color:rgba(255,140,60,.5); background:linear-gradient(160deg, rgba(255,120,40,.16), rgba(255,120,40,.02)); } .box.vipb { border-color:rgba(255,200,90,.45); background:linear-gradient(160deg, rgba(255,190,70,.16), rgba(255,190,70,.02)); } .box .p { margin-bottom:7px; } @media (max-width:1100px) { .spot { grid-template-columns:1fr; } }
+  .box.next { margin-bottom:18px; border-color:rgba(120,255,190,.45); background:linear-gradient(160deg, rgba(60,255,170,.12), rgba(60,255,170,.01)); } .nx { display:grid; grid-template-columns:34px 1.3fr 2fr 1.2fr 90px; gap:14px; align-items:center; padding:10px 12px; border-radius:14px; background:rgba(255,255,255,.04); margin-bottom:7px; font-size:13.5px; } .nx.top { background:rgba(60,255,170,.12); border:1px solid rgba(60,255,170,.5); } .nx .rk { font:700 18px "Space Grotesk"; color:var(--mute); text-align:center; } .nx .nm { font:700 15px "Space Grotesk"; } .nx .why { color:#d9dcff; } .nx .meter { height:8px; border-radius:8px; background:rgba(255,255,255,.08); overflow:hidden; } .nx .meter i { display:block; height:100%; border-radius:8px; background:linear-gradient(90deg,#3dffc0,#ffcf5a,#ff7a3d); } .nx .sc { font:700 12px Inter; color:var(--mute); margin-top:3px; } .nx .t { text-align:right; color:var(--mute); font-size:12px; } .nx .hd { color:var(--mute); font:600 11px Inter; letter-spacing:1px; text-transform:uppercase; background:none; }
   .err { color:#ff9a9a; font-size:12px; margin-top:10px; }
   @media (max-width:1100px) { .rooms { grid-template-columns:1fr 1fr; } .arrow { display:none; } }
 </style>
@@ -51,6 +52,7 @@
 <body>
 <header><div class="brand">PadhleBeta <b>Club</b></div><div class="live"><i></i>LIVE</div><div class="sp"></div><a class="sw" href="/3d">3D view</a><div class="clock" id="clock"></div></header>
 <div class="g headline" id="headline">Loading…</div>
+<div class="g box next"><h3>🎯 Next potential VIPs <span id="nextN"></span></h3><div class="sub">Students most likely to pay next, ranked by how far they got and how recently (last 30 min)</div><div id="nextList"></div></div>
 <div class="spot">
   <div class="g box pay"><h3>💳 On the payment screen now <span id="payN"></span></h3><div class="sub">Clicked Pay and opened Razorpay in the last 30 min, not paid yet</div><div id="payList"></div></div>
   <div class="g box vipb"><h3>👑 VIP members today <span id="vipN"></span></h3><div class="sub">Paid and inside the Premium Club</div><div id="vipList"></div></div>
@@ -95,6 +97,17 @@ async function poll() {
     $('payN').textContent = paying.length; $('vipN').textContent = d.club.length;
     $('payList').innerHTML = paying.length ? paying.map((p) => row(p, '💳', 'hot', `opened ₹${p.v || '?'} payment · ${p.where}`)).join('') : '<div class="empty">Nobody on the payment screen right now</div>';
     $('vipList').innerHTML = d.club.length ? [...d.club].reverse().map((m) => row(m, '👑', 'vip', `paid ₹${m.v} · unlimited PDFs for 30 days`)).join('') : '<div class="empty">No members yet today</div>';
+    const W8 = { pay_click:100, offer:80, signin:65, logo_dl:50, wall:45, close:35, dl_free:25, logo_try:15, dl_try:10, land:5 };
+    const WHY = { pay_click:'opened the payment page', offer:'saw the launch price', signin:'signed in with Google', logo_dl:'wants a logo-free PDF', wall:'hit the Pro card (wants a 2nd PDF)', close:'saw the Pro card, closed it', dl_free:'used their free PDF', logo_try:'tried the logo remover', dl_try:'is using a tool', land:'just arrived' };
+    const cand = d.people.filter((p) => !p.ev.some((e) => e.e === 'paid' || e.e === 'unlock') && now - p.ev[p.ev.length - 1].ms < 30 * 60e3).map((p) => {
+      const best = p.ev.reduce((a, e) => (W8[e.e] || 0) > (W8[a.e] || 0) ? e : a, p.ev[0]); const lastMs = p.ev[p.ev.length - 1].ms; const mins = (now - lastMs) / 60e3;
+      const pdfs = p.ev.filter((e) => e.e === 'dl_free').length ? 1 : 0; const walls = p.ev.filter((e) => e.e === 'wall').length;
+      const score = Math.round(Math.min(99, (W8[best.e] || 0) * Math.max(.35, 1 - mins / 40) + Math.min(10, walls * 3)));
+      const price = [...p.ev].reverse().find((e) => (e.e === 'offer' || e.e === 'pay_click') && e.v)?.v;
+      return { id:p.id, score, why:WHY[best.e] + (price ? ` · ₹${price}` : ''), pdfs, ms:lastMs, where:page(p.ev.find((e) => e.p)?.p) };
+    }).filter((c) => c.score >= 20).sort((a, b) => b.score - a.score).slice(0, 6);
+    $('nextN').textContent = cand.length;
+    $('nextList').innerHTML = cand.length ? '<div class="nx hd"><div>#</div><div>Student</div><div>Furthest step</div><div>Page</div><div>Chance</div></div>' + cand.map((c, i) => `<div class="nx ${i === 0 ? 'top' : ''}"><div class="rk">${i === 0 ? '⭐' : i + 1}</div><div><div class="nm">Student ${c.id.slice(1)}</div><div class="sc">${c.pdfs ? '1 free PDF used' : '0 PDFs'} · active ${ago(c.ms)}</div></div><div class="why">${c.why}</div><div class="sc" style="margin:0">${c.where}</div><div><div class="meter"><i style="width:${c.score}%"></i></div><div class="sc">${c.score}/100</div></div></div>`).join('') : '<div class="empty">No strong buyers in the last 30 min</div>';
     for (const m of d.club) by[4].push({ id:m.id, doing:`paid ₹${m.v}`, where:'unlimited PDFs for 30 days', ms:m.ms, vip:true });
     by.forEach((l) => l.sort((a, b) => b.ms - a.ms));
     $('rooms').innerHTML = ROOMS.map((r, i) => `
