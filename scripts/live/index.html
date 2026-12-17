@@ -68,6 +68,17 @@
   .err, .toast { position:fixed; }
   .rooms { grid-template-columns:repeat(5,1fr) !important; } .arrow { display:grid !important; }
   @media (max-width:1000px) { .room h2 { font-size:12.5px; } .room .count { font-size:22px; } .room .people { display:none; } .headline { font-size:12.5px; } }
+  .box.live { height:100%; text-align:left; letter-spacing:normal; font:13px/1.4 Inter,system-ui,sans-serif; overflow:hidden; } .box.live h3 { justify-content:flex-start; } .lt { overflow:auto; min-height:0; flex:1; }
+  .lt table { width:100%; border-collapse:collapse; font-size:12px; } .lt th { position:sticky; top:0; background:#141428; color:var(--mute); font:600 10.5px Inter; text-align:center; padding:6px 4px; white-space:nowrap; }
+  .lt th small { display:block; font:700 13px "Space Grotesk"; color:var(--ink); } .lt th:first-child, .lt td:first-child { text-align:left; }
+  .lt td { padding:5px 4px; border-top:1px solid rgba(255,255,255,.05); white-space:nowrap; } .lt td.nm { font-weight:700; }
+  .lt td.st { text-align:center; color:rgba(255,255,255,.18); font-weight:800; } .lt td.ok { color:#3dffc0; } .lt td.cur { color:#ffcf5a; font-size:15px; }
+  .lt td.pg { color:var(--mute); font-size:11px; } .lt tr.hot td { background:rgba(255,140,60,.08); } .lt tr.vip td { background:rgba(255,200,90,.10); }
+  .rooms { display:grid !important; grid-template-columns:1fr !important; gap:10px; } .box.live { display:none !important; } .fd { columns:2 380px; column-gap:24px; } .fl { break-inside:avoid; }
+  .lt { align-self:stretch; width:100%; } .box.live, .box.feed { align-items:stretch; } .lt table { min-width:max-content; } .lt th:first-child { left:0; }
+  .box.feed { text-align:left; letter-spacing:normal; font:12.5px/1.4 Inter,system-ui,sans-serif; overflow:hidden; } .box.feed h3 { justify-content:flex-start; }
+  .fd { overflow:auto; min-height:0; flex:1; } .fl { padding:5px 4px; border-top:1px solid rgba(255,255,255,.05); color:#d9dcff; } .fl b { color:#fff; } .fl.hot { color:#ffcf5a; }
+  .fl .ft { display:inline-block; width:58px; color:var(--mute); font-size:11px; }
 </style>
 </head>
 <body>
@@ -131,15 +142,24 @@ async function poll() {
     $('nextList').innerHTML = cand.length ? '<div class="nx hd"><div>#</div><div>Student</div><div>Furthest step</div><div>Page</div><div>Chance</div></div>' + cand.map((c, i) => `<div class="nx ${i === 0 ? 'top' : ''}"><div class="rk">${i === 0 ? '⭐' : i + 1}</div><div><div class="nm">Student ${c.id.slice(1)}</div><div class="sc">${c.pdfs ? '1 free PDF used' : '0 PDFs'} · active ${ago(c.ms)}</div></div><div class="why">${c.why}</div><div class="sc" style="margin:0">${c.where}</div><div><div class="meter"><i style="width:${c.score}%"></i></div><div class="sc">${c.score}/100</div></div></div>`).join('') : '<div class="empty">No strong buyers in the last 30 min</div>';
     for (const m of d.club) by[4].push({ id:m.id, doing:`paid ₹${m.v}`, where:'unlimited PDFs for 30 days', ms:m.ms, vip:true });
     by.forEach((l) => l.sort((a, b) => b.ms - a.ms));
-    $('rooms').innerHTML = ROOMS.map((r, i) => `
-      <div class="g room ${r.key === 'club' ? 'club' : ''}" style="--c:${r.col}">
-        <div class="step">Step ${i + 1}</div>
-        <h2>${r.icon} ${r.name}</h2>
-        <div class="what">${r.what}</div>
-        <div class="count">${by[i].length}<small>${r.key === 'club' ? 'today' : 'right now'}</small></div>
-        <div class="people">${by[i].length ? by[i].map((p) => `<div class="p ${p.hot ? 'hot' : ''} ${p.vip ? 'vip' : ''}"><div class="av">${p.vip ? '👑' : p.hot ? '🔥' : '🧑‍🎓'}</div><div style="min-width:0"><div class="nm">Student ${p.id.slice(1)}</div><div class="dd">${p.doing} · ${p.where}</div></div><div class="t">${ago(p.ms)}</div></div>`).join('') : '<div class="empty">Nobody here right now</div>'}</div>
-        ${i < 4 ? '<div class="arrow">→</div>' : ''}
-      </div>`).join('');
+    // Live status table: one row per student active in the last 15 min (plus today's payers), a tick per step reached.
+    const STEPS = [['🚪','Arrived',['land','dl_try','logo_try']],['📄','Free PDF',['dl_free']],['🔒','Pro card',['wall','close','logo_dl']],['🔑','Signed in',['signin']],['💰','Saw price',['offer']],['💳','Clicked Pay',['pay_click']],['👑','Paid',['paid','unlock']]];
+    const paidIds = new Set(d.club.map((m) => m.id));
+    const live = d.people.filter((p) => now - p.ev[p.ev.length - 1].ms < 15 * 60e3 || paidIds.has(p.id) || p.ev.some((e) => e.e === 'paid'))
+      .map((p) => { const has = STEPS.map(([, , ev]) => p.ev.some((e) => ev.includes(e.e))); if (paidIds.has(p.id)) has[6] = true; if (has.slice(1).some(Boolean)) has[0] = true;
+        const reach = has.lastIndexOf(true); const last = p.ev[p.ev.length - 1]; const price = [...p.ev].reverse().find((e) => (e.e === 'offer' || e.e === 'pay_click') && e.v)?.v;
+        return { id:p.id, has, reach, ms:last.ms, doing:DOING[last.e] || last.e, price, where:page(p.ev.find((e) => e.p)?.p) }; })
+      .sort((a, b) => (b.has[6] ? -1 : 0) - (a.has[6] ? -1 : 0) || b.reach - a.reach || b.ms - a.ms);
+    const SAY = { land:'arrived on', dl_try:'is using a tool', logo_try:'is trying the logo remover on', dl_free:'downloaded their free PDF 📄 on', wall:'hit the Pro card 🔒 on', close:'closed the Pro card on', logo_dl:'wants a logo-free PDF on', signin:'signed in with Google 🔑', offer:'is looking at the price 💰', pay_click:'opened the payment page 💳', unlock:'unlocked Pro 👑', paid:'PAID 👑' };
+    const feed = d.people.flatMap((p) => p.ev.filter((e) => now - e.ms < 15 * 60e3 && SAY[e.e]).map((e) => ({ id:p.id, e, hot:['offer','pay_click','paid','unlock','signin'].includes(e.e) })))
+      .sort((x, y) => y.e.ms - x.e.ms).slice(0, 60)
+      .map(({ id, e, hot }) => `<div class="fl ${hot ? 'hot' : ''}"><span class="ft">${ago(e.ms)}</span><b>Student ${id.slice(1)}</b> ${SAY[e.e]}${/on$/.test(SAY[e.e]) && e.p ? ' ' + page(e.p) : ''}${e.v && ['offer','pay_click','paid'].includes(e.e) ? ' · ₹' + e.v : ''}</div>`).join('');
+    const cnt = STEPS.map((_, i) => live.filter((r) => r.has[i]).length);
+    $('rooms').innerHTML = `<div class="g box live"><h3>📋 Live status <span>${live.length}</span></h3><div class="sub">Every student active in the last 15 min (and today's payers), with each step they have reached · furthest step first</div>
+      <div class="lt"><table><thead><tr><th>Student</th>${STEPS.map(([ic, nm], i) => `<th>${ic} ${nm}<small>${cnt[i]}</small></th>`).join('')}<th>Now</th><th>Seen</th></tr></thead><tbody>
+      ${live.map((r) => `<tr class="${r.has[6] ? 'vip' : r.reach >= 4 ? 'hot' : ''}"><td class="nm">Student ${r.id.slice(1)}</td>${r.has.map((h, i) => `<td class="st ${h ? (i === r.reach ? 'cur' : 'ok') : ''}">${h ? (i === r.reach ? '●' : '✓') : '·'}</td>`).join('')}<td>${r.doing}${r.price ? ' · ₹' + r.price : ''}</td><td class="pg">${ago(r.ms)}</td></tr>`).join('') || '<tr><td colspan="10" class="empty">Nobody active right now</td></tr>'}
+      </tbody></table></div></div>
+      <div class="g box feed"><h3>🎙️ Live commentary</h3><div class="sub">Every step, as it happens (last 15 min)</div><div class="fd">${feed || '<div class="empty">Quiet right now</div>'}</div></div>`;
     const hot = by[3].filter((p) => p.hot).length;
     $('headline').innerHTML = `Right now (last 15 min): <b>${by[0].length}</b> students just arrived, <b>${by[1].length}</b> used their free PDF, <b>${by[2].length}</b> hit the Pro card, and <b class="gold">${by[3].length} are close to paying${hot ? ` (${hot} looking at the price this minute 🔥)` : ''}</b>. <b class="gold">${d.club.length}</b> joined the Premium Club today.`;
     $('m1').textContent = d.club.length; $('m2').textContent = '₹' + Math.round(d.revenue || 0);
