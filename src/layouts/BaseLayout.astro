@@ -201,5 +201,8 @@ const bingToken = import.meta.env.PUBLIC_BING_SITE_VERIFICATION;
         window.addEventListener('scroll', flushVisible, { passive: true });
       }
     </script>
+    <script is:inline define:vars={{ pbApi: import.meta.env.PUBLIC_PAY_API ?? '' }}>
+      try { if (pbApi && !sessionStorage.getItem('pb_land')) { sessionStorage.setItem('pb_land', '1'); let a = localStorage.getItem('pb_aid'); if (!a) { a = Math.random().toString(36).slice(2, 12); localStorage.setItem('pb_aid', a); } navigator.sendBeacon(pbApi + '/api/ev', JSON.stringify({ e: 'land', a, p: location.pathname })); } } catch (e) {}
+    </script>
   </body>
 </html>

@@ -8,6 +8,14 @@
 const API: string = (import.meta.env.PUBLIC_PAY_API ?? '').replace(/\/$/, '');
 const GOOGLE_ID: string = import.meta.env.PUBLIC_GOOGLE_CLIENT_ID ?? '';
 const PAY_LINK: string = import.meta.env.PUBLIC_PAY_LINK ?? '';
+/** Anonymous funnel event (no personal data): stage + random browser id + page + price arm. */
+export function track(e: string, v: string | number = '') {
+  try {
+    const api = import.meta.env.PUBLIC_PAY_API; if (!api) return;
+    let a = localStorage.getItem('pb_aid'); if (!a) { a = Math.random().toString(36).slice(2, 12); localStorage.setItem('pb_aid', a); }
+    navigator.sendBeacon(`${api}/api/ev`, JSON.stringify({ e, a, v, p: location.pathname }));
+  } catch { /* ignore */ }
+}
 /** Regular-price page (₹200), used once the 30-minute launch offer for this account has ended. */
 const PAY_LINK_FULL: string = import.meta.env.PUBLIC_PAY_LINK_FULL ?? '';
 const MARKUP_RUPEES = 200; // struck-through anchor
@@ -70,8 +78,9 @@ let serverFreeGrant = false;
 /** True if this download may go ahead now (counts it against the free quota). */
 export function allowDownload(blob: Blob): boolean {
   if (!ENABLED || hasPass() || counted.has(blob)) return true;
+  track('dl_try');
   if (AUTH_MODE) {
-    if (usedToday() < FREE_PER_DAY) { counted.add(blob); write(FREE_KEY, { n: usedToday() + 1 }); return true; }
+    if (usedToday() < FREE_PER_DAY) { track('dl_free'); counted.add(blob); write(FREE_KEY, { n: usedToday() + 1 }); return true; }
     if (!serverFreeGrant) return false;
     serverFreeGrant = false;
     counted.add(blob);
@@ -177,6 +186,7 @@ function showPill(onUnlocked: () => void) {
 /** Show the ₹29 offer; onUnlocked runs once the account has an active pass. */
 export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
   if (AUTH_MODE && usedToday() >= FREE_PER_DAY) premiumOnly = true;
+  track('wall');
   if (document.querySelector('.pbpw')) return;
   const s = paywallStrings(PRICE_RUPEES, FREE_PER_DAY);
   document.querySelector('.pbpw__pill')?.remove();
@@ -194,7 +204,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
   wrap.setAttribute('aria-describedby', 'pbpw-p');
   wrap.innerHTML = `
     <div class="pbpw__box" tabindex="-1">
-      <div class="pbpw__emoji"><div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Unlimited PDFs. Every tool.</div><div class="pbpw__hs">Built for JEE, NEET, UPSC &amp; board students</div></div></div>
+      <div class="pbpw__emoji"><div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Unlimited PDFs. Every tool.</div><div class="pbpw__hs">Your rank won't wait. Neither should your notes.</div></div></div>
       <div class="pbpw__price" id="pbpw-price"><span class="pbpw__rs">₹</span>${PRICE_RUPEES}<span class="pbpw__per">${s.per}</span></div>
       <p class="pbpw__sub">${s.sub}</p>
       <div class="pbpw__h" id="pbpw-h"><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul></div>
@@ -230,6 +240,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
   wrap.querySelector('[data-close]')!.addEventListener('click', close);
 
   const unlock = (until: number, email: string) => {
+    track('unlock');
     unlocked = true;
     write(PASS_KEY, { until, email } satisfies CachedPass);
     close();
@@ -297,11 +308,13 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
     offer.forEach((el) => (el.hidden = true));
     const intro = document.createElement('div');
     intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Your PDF is ready</div><div class="pbpw__hs">Your first PDF is free</div></div><p class="pbpw__p" style="margin:18px 0 14px">Sign in with Google to download it.</p>`;
-    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${usedToday() >= FREE_PER_DAY ? 'You\'ve used your free PDF' : 'Logo remover is a Pro feature'}</div><div class="pbpw__hs">Launch offer <s>₹200</s> · unlimited PDFs</div></div><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul><p class="pbpw__p" style="margin:4px 0 12px">Sign in with Google to continue.</p>`;
+    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${usedToday() >= FREE_PER_DAY ? 'You\'ve used your free PDF' : 'Logo remover is a Pro feature'}</div><div class="pbpw__hs">Toppers don't stop at one PDF. Launch offer <s>₹200</s> inside.</div></div><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul><p class="pbpw__p" style="margin:4px 0 12px">Sign in with Google to continue.</p>`;
     wrap.querySelector('.pbpw__box')!.prepend(intro);
     const payStep = (email: string, endsAt: number, launch = PRICE_RUPEES) => {
       const LAUNCH_LINKS: Record<number, string> = { 30: PAY_LINK, 40: 'https://pages.razorpay.com/padhlebeta-pro-40' };
       if (!LAUNCH_LINKS[launch]) launch = PRICE_RUPEES;
+      track('offer', launch);
+      const ht = wrap.querySelector<HTMLElement>('.pbpw__emoji .pbpw__hs'); if (ht) ht.textContent = `Don't let ₹${launch} stand between you and your dream college.`;
       const strike = `<s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s>`;
       intro.remove();
       offer.forEach((el) => (el.hidden = false));
@@ -332,7 +345,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
       const href = payHref(link(), email);
       step.innerHTML = `<a class="pbpw__btn" data-pay href="${href}" target="_blank" rel="noopener" style="text-decoration:none">${payLabel()}</a>
         <div class="pbpw__trust"><span>🔒 Secured by Razorpay</span><span>UPI · Cards · Netbanking</span></div><p class="pbpw__fine">Unlocks on <b>${email.replace(/[<>&"]/g, '')}</b> in seconds · No auto-renew<br>Help: ${HELP}</p>`;
-      step.querySelector<HTMLElement>('[data-pay]')!.addEventListener('click', () => say('Waiting for payment… this unlocks by itself.'));
+      step.querySelector<HTMLElement>('[data-pay]')!.addEventListener('click', () => { track('pay_click', offerOn(endsAt) ? launch : REGULAR_RUPEES); say('Waiting for payment… this unlocks by itself.'); });
       step.querySelector<HTMLElement>('[data-pay]')!.focus();
       poll = window.setInterval(check, 4000);
       window.addEventListener('focus', check);
@@ -348,6 +361,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
           client_id: GOOGLE_ID,
           callback: async ({ credential }: { credential: string }) => {
             token = credential;
+            track('signin');
             say('Checking your account…');
             try {
               const me = await api<{ email: string; passUntil: number; freeUsed: boolean; offerEndsAt?: number; launchPrice?: number }>('/api/me', { idToken: credential, wantPay: premiumOnly }, 2);

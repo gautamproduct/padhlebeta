@@ -12,7 +12,9 @@ export interface Env {
   GOOGLE_CLIENT_ID: string;
   RAZORPAY_WEBHOOK_SECRET: string; // wrangler secret
   ALLOWED_ORIGINS: string; // comma-separated
+  EV?: AnalyticsEngineDataset; // funnel events
 }
+const STAGES = new Set(['land', 'dl_try', 'dl_free', 'wall', 'signin', 'offer', 'pay_click', 'unlock', 'logo_try']);
 
 const PRICE_PAISE = 3000; // launch offer, arm A
 /** Price test: each account is put in one launch-price arm for good (50/50). Add arms to test more price points. */
@@ -101,7 +103,10 @@ async function webhook(req: Request, env: Env): Promise<Response> {
   // Only full ₹30 captured payments count (the account also takes other payments).
   if ((ev.event === 'payment.captured' || ev.event === 'order.paid') && p?.status === 'captured' && PAID_PAISE.has(p.amount) && p.currency === 'INR') {
     const key = normEmail(String(p.email ?? ''));
-    if (key) await grant(env, key, String(p.id), Number(p.created_at) * 1000 || Date.now());
+    if (key) {
+      await grant(env, key, String(p.id), Number(p.created_at) * 1000 || Date.now());
+      env.EV?.writeDataPoint({ blobs: ['paid', String(p.amount / 100), (await env.PASSES.get('ab:' + key)) ?? ''], doubles: [p.amount / 100], indexes: [key.slice(0, 32)] });
+    }
   }
   return new Response('ok');
 }
@@ -113,6 +118,14 @@ export default {
 
     const h = cors(env, req.headers.get('Origin'));
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+    // Anonymous funnel events: { e: stage, a: anon id, p: page path, v: price arm }.
+    if (path === '/api/ev' && req.method === 'POST') {
+      try {
+        const b = JSON.parse(await req.text());
+        if (STAGES.has(b.e)) env.EV?.writeDataPoint({ blobs: [b.e, String(b.v ?? ''), String(b.p ?? '').slice(0, 120), String(req.headers.get('cf-ipcountry') ?? '')], doubles: [1], indexes: [String(b.a ?? '').slice(0, 32)] });
+      } catch { /* ignore */ }
+      return new Response(null, { status: 204, headers: h });
+    }
     if (req.method !== 'POST') return json({ error: 'method' }, 405, h);
 
     let body: Record<string, unknown>;

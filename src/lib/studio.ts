@@ -1,4 +1,4 @@
-import { ENABLED, hasPass, showPaywall } from './paywall';
+import { ENABLED, hasPass, showPaywall, track } from './paywall';
 /**
  * Converter studio: the interactive dark-notes → printable PDF editor.
  * Markup lives in ConverterStudio.astro; this wires it up.
@@ -458,6 +458,7 @@ export function mountStudio(root: HTMLElement) {
     const box = e.target as HTMLInputElement;
     // Logo / watermark remover is a Pro feature: never free.
     if (box.checked && ENABLED && !hasPass()) {
+      track('logo_try');
       box.checked = false;
       showPaywall(() => { box.checked = true; s.eraseOn = true; $('[data-cs-erase]').hidden = false; onChange(); }, true);
       return;
