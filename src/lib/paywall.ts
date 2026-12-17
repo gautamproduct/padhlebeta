@@ -145,6 +145,8 @@ const CSS = `
 .pbpw__price s{color:var(--fg-subtle,#8a8fa3)}
 .pbpw__per{font-size:.3em;font-weight:600;color:var(--fg-subtle,#6b7085);margin-left:4px;letter-spacing:0}
 .pbpw__chai{font-size:14px;font-weight:600;color:var(--fg-muted,#3a3f52);margin:-2px 0 10px}
+.pbpw__pro{display:inline-block;font-size:12.5px;color:var(--fg-subtle,#6b7085);background:var(--bg-sunken,#f3f4f8);border-radius:999px;padding:6px 12px;margin:2px 0 14px}
+.pbpw__pro b{color:var(--fg,#14161f);font-weight:700}
 .pbpw__rs{font-size:.55em;align-self:flex-start;margin-top:.12em}
 .pbpw__sub{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#8a4b00;background:#fff4e0;border:1px solid #ffd9a0;border-radius:999px;padding:6px 12px;margin:0 0 16px}
 html[data-theme='dark'] .pbpw__sub{color:#ffc978;background:rgba(255,179,71,.12);border-color:rgba(255,179,71,.3)}
@@ -310,7 +312,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
     offer.forEach((el) => (el.hidden = true));
     const intro = document.createElement('div');
     intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Your PDF is ready</div><div class="pbpw__hs">Your first PDF is free</div></div><p class="pbpw__p" style="margin:18px 0 14px">Sign in with Google to download it.</p>`;
-    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${usedToday() >= FREE_PER_DAY ? 'You\'ve used your free PDF' : 'Logo remover is a Pro feature'}</div><div class="pbpw__hs">Toppers don't stop at one PDF. Launch offer <s>₹200</s> inside.</div></div><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul><p class="pbpw__p" style="margin:4px 0 12px">Sign in with Google to continue.<br><b>Already Pro?</b> Sign in with the same Google account and it unlocks instantly.</p>`;
+    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${usedToday() >= FREE_PER_DAY ? 'You\'ve used your free PDF' : 'Logo remover is a Pro feature'}</div><div class="pbpw__hs">Toppers don&#39;t stop at one PDF. Unlock launch pricing below.</div></div><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul><div class="pbpw__pro">Already Pro? <b>Sign in to unlock</b></div>`;
     wrap.querySelector('.pbpw__box')!.prepend(intro);
     const payStep = (email: string, endsAt: number, launch = PRICE_RUPEES) => {
       const LAUNCH_LINKS: Record<number, string> = { 30: PAY_LINK, 40: 'https://pages.razorpay.com/padhlebeta-pro-40' };
