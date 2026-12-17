@@ -22,6 +22,8 @@ const sql = async (q) => {
 };
 const EX = `index1 != 'selftest' AND index1 NOT LIKE 'qa%'`;
 let cache = null, cacheAt = 0;
+// Stable anonymous numbers for the whole session: a student keeps the same number on every refresh.
+const ANON = new Map(); let ANON_N = 0;
 async function data() {
   if (cache && Date.now() - cacheAt < 8000) return cache;
   const [ev, day, members] = await Promise.all([
@@ -29,10 +31,9 @@ async function data() {
     sql(`SELECT blob1 AS e, count(DISTINCT index1) AS u, SUM(double1 * _sample_interval) AS rs FROM pb_funnel WHERE timestamp > toStartOfDay(NOW()) AND ${EX} GROUP BY e`),
     sql(`SELECT index1 AS id, max(timestamp) AS last, max(double1) AS v FROM pb_funnel WHERE blob1 = 'paid' AND timestamp > toStartOfDay(NOW()) AND ${EX} GROUP BY index1`),
   ]);
-  const anon = new Map(); let n = 0;
   const people = {};
   for (const x of ev) {
-    let id = anon.get(x.id); if (!id) { id = 'S' + String(++n).padStart(2, '0'); anon.set(x.id, id); } // never send emails/ids
+    let id = ANON.get(x.id); if (!id) { id = 'S' + String(++ANON_N).padStart(2, '0'); ANON.set(x.id, id); } // never send emails/ids
     const ms = new Date(x.t.replace(' ', 'T') + 'Z').getTime();
     (people[id] ??= { id, ev: [] }).ev.push({ e: x.e, v: x.v, p: x.e === 'paid' ? '' : x.p, c: x.c, ms });
   }
