@@ -144,6 +144,7 @@ const CSS = `
 .pbpw__price{font-size:52px;font-weight:800;line-height:1;margin:22px 0 8px;color:var(--fg,#14161f);letter-spacing:-.03em;display:flex;align-items:baseline;justify-content:center;gap:2px}
 .pbpw__price s{color:var(--fg-subtle,#8a8fa3)}
 .pbpw__per{font-size:.3em;font-weight:600;color:var(--fg-subtle,#6b7085);margin-left:4px;letter-spacing:0}
+.pbpw__chai{font-size:14px;font-weight:600;color:var(--fg-muted,#3a3f52);margin:-2px 0 10px}
 .pbpw__rs{font-size:.55em;align-self:flex-start;margin-top:.12em}
 .pbpw__sub{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#8a4b00;background:#fff4e0;border:1px solid #ffd9a0;border-radius:999px;padding:6px 12px;margin:0 0 16px}
 html[data-theme='dark'] .pbpw__sub{color:#ffc978;background:rgba(255,179,71,.12);border-color:rgba(255,179,71,.3)}
@@ -206,6 +207,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
     <div class="pbpw__box" tabindex="-1">
       <div class="pbpw__emoji"><div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Unlimited PDFs. Every tool.</div><div class="pbpw__hs">Your rank won't wait. Neither should your notes.</div></div></div>
       <div class="pbpw__price" id="pbpw-price"><span class="pbpw__rs">₹</span>${PRICE_RUPEES}<span class="pbpw__per">${s.per}</span></div>
+      <p class="pbpw__chai">☕ Less than a samosa &amp; chai</p>
       <p class="pbpw__sub">${s.sub}</p>
       <div class="pbpw__h" id="pbpw-h"><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul></div>
       <p class="pbpw__p" id="pbpw-p">${s.p2}</p>
@@ -304,7 +306,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
       } catch { /* keep waiting */ }
     };
     // Before sign-in: a simple "your PDF is ready" screen; the price shows only if the free PDF is used.
-    const offer = [...wrap.querySelectorAll<HTMLElement>('.pbpw__emoji,.pbpw__price,.pbpw__h,.pbpw__p,.pbpw__sub')];
+    const offer = [...wrap.querySelectorAll<HTMLElement>('.pbpw__emoji,.pbpw__price,.pbpw__chai,.pbpw__h,.pbpw__p,.pbpw__sub')];
     offer.forEach((el) => (el.hidden = true));
     const intro = document.createElement('div');
     intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Your PDF is ready</div><div class="pbpw__hs">Your first PDF is free</div></div><p class="pbpw__p" style="margin:18px 0 14px">Sign in with Google to download it.</p>`;
