@@ -1,5 +1,5 @@
 /**
- * Paywall: 3 free PDFs a day (counted in this browser, no login).
+ * Paywall: 1 free PDF a day (counted in this browser, no login).
  * After that: sign in with Google → pay ₹29 (Razorpay) → unlimited PDFs
  * for 30 days on that Google account, verified by the pay API (worker/).
  * Gate is OFF unless PUBLIC_PAY_API and PUBLIC_GOOGLE_CLIENT_ID are set.
@@ -12,7 +12,7 @@ const PAY_LINK: string = import.meta.env.PUBLIC_PAY_LINK ?? '';
 const LINK_MODE = !!PAY_LINK && !(API && GOOGLE_ID);
 export const ENABLED = !!(API && GOOGLE_ID) || LINK_MODE;
 const PASS_MS = 30 * 864e5;
-export const FREE_PER_DAY = 3;
+export const FREE_PER_DAY = 1;
 export const PRICE_RUPEES = 30;
 
 const FREE_KEY = 'pb_free_v1';
