@@ -8,6 +8,28 @@
 const API: string = (import.meta.env.PUBLIC_PAY_API ?? '').replace(/\/$/, '');
 const GOOGLE_ID: string = import.meta.env.PUBLIC_GOOGLE_CLIENT_ID ?? '';
 const PAY_LINK: string = import.meta.env.PUBLIC_PAY_LINK ?? '';
+/** Regular-price page (₹200), used once the 30-minute launch offer for this account has ended. */
+const PAY_LINK_FULL: string = import.meta.env.PUBLIC_PAY_LINK_FULL ?? '';
+const REGULAR_RUPEES = 200;
+const payHref = (link: string, email: string) => `${link}${link.includes('?') ? '&' : '?'}email=${encodeURIComponent(email)}`;
+const mmss = (ms: number) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+const offerOn = (endsAt: number) => !!PAY_LINK_FULL && endsAt > Date.now();
+
+/** After the free download: a small, dismissible launch-offer nudge with the real remaining time. */
+export function showOfferNudge(email: string, endsAt: number) {
+  if (!offerOn(endsAt) || document.querySelector('.pbpw__nudge')) return;
+  const n = document.createElement('div');
+  n.className = 'pbpw__nudge';
+  n.setAttribute('role', 'status');
+  n.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9998;max-width:min(440px,calc(100vw - 24px));background:var(--bg-elev,#fff);color:var(--fg,#14161f);border:1px solid var(--border,#e3e5ee);border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.2);font:inherit;display:flex;gap:10px;align-items:center';
+  n.innerHTML = `<div style="flex:1;font-size:14px;line-height:1.35"><b>✓ Your free PDF is downloaded.</b><br>Launch offer: PadhleBeta Pro <s style="opacity:.6">₹${REGULAR_RUPEES}</s> <b style="color:var(--accent,#3554f5)">₹${PRICE_RUPEES}</b>/month · ends in <b data-t>${mmss(endsAt - Date.now())}</b></div>
+    <a href="${payHref(PAY_LINK, email)}" target="_blank" rel="noopener" style="background:var(--accent,#3554f5);color:var(--accent-fg,#fff);border-radius:10px;padding:10px 12px;font-weight:800;text-decoration:none;white-space:nowrap">Get Pro</a>
+    <button type="button" aria-label="Close" style="background:none;border:0;font-size:18px;cursor:pointer;color:var(--fg-subtle,#6b7085);min-width:32px;min-height:32px">×</button>`;
+  const t = n.querySelector<HTMLElement>('[data-t]')!;
+  const iv = window.setInterval(() => { if (!offerOn(endsAt)) { clearInterval(iv); n.remove(); } else t.textContent = mmss(endsAt - Date.now()); }, 1000);
+  n.querySelector('button')!.addEventListener('click', () => { clearInterval(iv); n.remove(); });
+  document.body.appendChild(n);
+}
 /** Link mode: no keys, no login. Razorpay Payment Page redirects back with ?razorpay_payment_id=… */
 const LINK_MODE = !!PAY_LINK && !(API && GOOGLE_ID);
 /** Auth mode: Google sign-in, server-counted free PDF, Payment Page + webhook unlocks the account. */
@@ -149,7 +171,7 @@ export function showPaywall(onUnlocked: () => void) {
   wrap.setAttribute('aria-describedby', 'pbpw-p');
   wrap.innerHTML = `
     <div class="pbpw__box" tabindex="-1">
-      <div class="pbpw__emoji" aria-hidden="true">☕🥟</div>
+      <div class="pbpw__emoji" aria-hidden="true">☕</div>
       <div class="pbpw__price" id="pbpw-price"><span class="pbpw__rs">₹</span>${PRICE_RUPEES}<span class="pbpw__per">${s.per}</span></div>
       <div class="pbpw__h" id="pbpw-h">${s.h}</div>
       <p class="pbpw__p" id="pbpw-p"><b>${s.p1}</b><br>${s.p2}</p>
@@ -253,12 +275,36 @@ export function showPaywall(onUnlocked: () => void) {
     const intro = document.createElement('div');
     intro.innerHTML = `<div class="pbpw__emoji" aria-hidden="true">📄✅</div><div class="pbpw__h" style="font-size:22px;color:var(--fg,#14161f);margin:10px 0 6px">Your PDF is ready</div><p class="pbpw__p" style="margin-bottom:16px">Sign in with Google to download it.<br><b>Your first PDF is free.</b></p>`;
     wrap.querySelector('.pbpw__box')!.prepend(intro);
-    const payStep = (email: string) => {
+    const payStep = (email: string, endsAt: number) => {
       intro.remove();
       offer.forEach((el) => (el.hidden = false));
-      const sep = PAY_LINK.includes('?') ? '&' : '?';
-      const href = `${PAY_LINK}${sep}email=${encodeURIComponent(email)}`;
-      step.innerHTML = `<a class="pbpw__btn" data-pay href="${href}" target="_blank" rel="noopener" style="text-decoration:none">${s.pay}</a>
+      const priceEl = wrap.querySelector<HTMLElement>('.pbpw__price')!;
+      const subEl = wrap.querySelector<HTMLElement>('.pbpw__sub')!;
+      const hEl = wrap.querySelector<HTMLElement>('.pbpw__h')!;
+      let tick = 0;
+      const render = () => {
+        const on = offerOn(endsAt);
+        if (on) {
+          priceEl.innerHTML = `<s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${REGULAR_RUPEES}</s><span class="pbpw__rs">₹</span>${PRICE_RUPEES}<span class="pbpw__per">${s.per}</span>`;
+          subEl.innerHTML = `🔥 Launch offer ends in <b data-t>${mmss(endsAt - Date.now())}</b> · then ₹${REGULAR_RUPEES}`;
+        } else {
+          priceEl.innerHTML = `<span class="pbpw__rs">₹</span>${PRICE_LINK_PRICE()}<span class="pbpw__per">${s.per}</span>`;
+          subEl.textContent = 'Pay by UPI or card';
+          hEl.hidden = true;
+        }
+        return on;
+      };
+      const PRICE_LINK_PRICE = () => (PAY_LINK_FULL ? REGULAR_RUPEES : PRICE_RUPEES);
+      const link = () => (offerOn(endsAt) || !PAY_LINK_FULL ? PAY_LINK : PAY_LINK_FULL);
+      const payLabel = () => s.pay.replace(String(PRICE_RUPEES), String(offerOn(endsAt) || !PAY_LINK_FULL ? PRICE_RUPEES : REGULAR_RUPEES));
+      if (render()) tick = window.setInterval(() => {
+        if (!wrap.isConnected) return clearInterval(tick);
+        const t = wrap.querySelector('[data-t]');
+        if (offerOn(endsAt)) { if (t) t.textContent = mmss(endsAt - Date.now()); }
+        else { clearInterval(tick); render(); const a = step.querySelector<HTMLAnchorElement>('[data-pay]'); if (a) { a.href = payHref(link(), email); a.textContent = payLabel(); } }
+      }, 1000);
+      const href = payHref(link(), email);
+      step.innerHTML = `<a class="pbpw__btn" data-pay href="${href}" target="_blank" rel="noopener" style="text-decoration:none">${payLabel()}</a>
         <p class="pbpw__fine">Pay with this same email: <b>${email.replace(/[<>&"]/g, '')}</b><br>${s.fine} ${HELP}</p>`;
       step.querySelector<HTMLElement>('[data-pay]')!.addEventListener('click', () => say('Waiting for payment… this unlocks by itself.'));
       step.querySelector<HTMLElement>('[data-pay]')!.focus();
@@ -278,14 +324,15 @@ export function showPaywall(onUnlocked: () => void) {
             token = credential;
             say('Checking your account…');
             try {
-              const me = await api<{ email: string; passUntil: number; freeUsed: boolean }>('/api/me', { idToken: credential }, 2);
+              const me = await api<{ email: string; passUntil: number; freeUsed: boolean; offerEndsAt?: number }>('/api/me', { idToken: credential }, 2);
+              const endsAt = me.offerEndsAt ?? 0;
               if (me.passUntil > Date.now()) return unlock(me.passUntil, me.email);
               if (!me.freeUsed) {
                 const f = await api<{ ok: boolean }>('/api/free', { idToken: credential }, 2);
-                if (f.ok) { unlocked = true; serverFreeGrant = true; stop(); close(); onUnlocked(); return; }
+                if (f.ok) { unlocked = true; serverFreeGrant = true; stop(); close(); onUnlocked(); setTimeout(() => showOfferNudge(me.email, endsAt), 1200); return; }
               }
               say(`Signed in as ${me.email}`);
-              payStep(me.email);
+              payStep(me.email, endsAt);
             } catch {
               say('Sign-in failed. Please try again.', true);
             }

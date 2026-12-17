@@ -11,7 +11,7 @@ const jsonLd = {
 };
 ---
 
-<BaseLayout title="Pricing" description="PadhleBeta pricing: your first PDF free, or unlimited PDFs for ₹30 a month. One-time payment, no auto-renew." jsonLd={jsonLd}>
+<BaseLayout title="Pricing" description="PadhleBeta pricing: your first PDF free, or PadhleBeta Pro: unlimited PDFs for ₹200 a month (launch offer ₹30). One-time payment, no auto-renew." jsonLd={jsonLd}>
   <section class="section">
     <div class="container">
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Pricing' }]} />
@@ -21,12 +21,13 @@ const jsonLd = {
         <p>Every tool on PadhleBeta works in your browser. Your files never leave your device.</p>
         <h2>Free: your first PDF</h2>
         <p>Your first processed PDF is free after a quick Google sign-in. Only a download that actually completes is counted.</p>
-        <h2>PadhleBeta Pro: ₹30 for 1 month, unlimited PDFs</h2>
+        <h2>PadhleBeta Pro: ₹200 for 1 month, unlimited PDFs</h2>
+        <p><strong>Launch offer:</strong> for 30 minutes after your first sign-in, PadhleBeta Pro costs ₹30 instead of ₹200. The timer is per account, starts once and does not restart.</p>
         <ul>
           <li>Unlimited PDF downloads from every tool for 30 days.</li>
-          <li>One-time payment of ₹30 (inclusive of all taxes) by UPI, debit/credit card or netbanking, processed securely by Razorpay.</li>
+          <li>One-time payment of ₹200, or ₹30 during your launch offer (inclusive of all taxes) by UPI, debit/credit card or netbanking, processed securely by Razorpay.</li>
           <li>No auto-renew and no subscription. Pay again only if you want another month.</li>
-          <li>Unlocks instantly in the browser you paid from.</li>
+          <li>Unlocks within seconds on every device where you sign in with the same Google account.</li>
         </ul>
         <p>See our <a href="/refund-policy/">Refund &amp; Cancellation Policy</a> and <a href="/shipping-policy/">Delivery Policy</a>. Questions? Email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.</p>
       </div>
