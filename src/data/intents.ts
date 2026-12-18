@@ -253,7 +253,9 @@ export const intents: readonly Intent[] = [
     title: 'Convert PDF Background to White Online – Black to White',
     h1: 'PDF background colour change — black to white, free',
     description:
-      'Change PDF background colour to white online for printing — black, navy, green or grey pages. Works on phone, A4 output, free, no signup, no upload.',
+      'Free PDF colour changer: change PDF background colour from black, navy, green or grey to white for printing. Works on phone, A4 output, no signup, no upload.',
+    answer:
+      'To change a PDF background from black to white: open the PDF below, it converts automatically, then download the white A4 PDF. Free, and the file never leaves your device.',
     eyebrow: 'Any dark background → white',
     linkText: 'Change PDF background colour',
     seeAlso: {
@@ -547,6 +549,72 @@ export const intents: readonly Intent[] = [
       },
     ],
     defaults: { perSheet: '4', grayscale: true },
+  },
+  {
+    slug: 'best-way-to-convert-black-pdf-to-white',
+    lang: 'en-IN',
+    title: 'Best Free Way to Convert Black PDF Notes to White (2026)',
+    h1: 'Best free way to convert black PDF notes to white',
+    answer:
+      'The quickest free way is a browser converter that inverts dark pages and cleans them for print, like the one on this page. Printer "save ink" modes and PDF editors either leave the black page or cost money.',
+    description:
+      'Compared: printer settings, PDF editors, image apps and a free browser converter for turning black-background PDF notes white. What works, what it costs, what it prints like.',
+    eyebrow: 'Honest comparison',
+    linkText: 'Best way to convert black PDF to white',
+    intro:
+      'Coaching notes and slides with a black background waste ink and print badly. There are four common ways to fix them. Here is how they compare for a student printing notes at home or at a Xerox shop.',
+    sections: [
+      {
+        h2: '1. Printer settings ("grayscale" or "save ink")',
+        body: [
+          'Free and built in, but it does not change the background: a black page still prints black, just in grey toner. Good for normal documents, not for dark notes.',
+        ],
+      },
+      {
+        h2: '2. Desktop PDF editors',
+        body: [
+          'Some paid editors can change colours or add a white layer, but it takes several steps per file, usually needs a laptop and a subscription, and handwritten board notes often come out patchy.',
+        ],
+      },
+      {
+        h2: '3. Image or photo apps',
+        body: [
+          'You can export each page as an image, invert it and rebuild the PDF. It works for one or two pages, but is slow for a 100-page notes PDF and the result is often not sized for A4.',
+        ],
+      },
+      {
+        h2: '4. A free browser converter (this page)',
+        body: [
+          'Open the PDF, every dark page is turned white with dark writing, pages that are already white are left alone, and you download a print-ready A4 PDF. It runs on your phone or laptop and the file is not uploaded anywhere.',
+        ],
+      },
+      {
+        h2: 'Which one should you use?',
+        body: [
+          'For a few pages of a normal document, printer settings are enough. For coaching notes and slides with a dark background, a converter that inverts and cleans the page is the only option that actually saves ink and prints clearly.',
+        ],
+      },
+    ],
+    seeAlso: {
+      before: 'Just want to do it now? Use the ',
+      anchor: 'PDF background colour changer',
+      slug: 'change-pdf-background-color',
+      after: ' and download your white PDF in seconds.',
+    },
+    faq: [
+      {
+        q: 'Does printing in grayscale remove a black PDF background?',
+        a: 'No. Grayscale only removes colour; a black background still prints as solid black or dark grey and uses the same toner.',
+      },
+      {
+        q: 'Is there a free way to convert black PDF notes to white?',
+        a: 'Yes. A browser converter such as Padhle Beta turns dark pages white for free, on phone or laptop, without uploading the file.',
+      },
+      {
+        q: 'Will converting change or remove my notes?',
+        a: 'No. Only the colours change; text, handwriting and diagrams stay, and the output is fitted to A4 for printing.',
+      },
+    ],
   },
 ];
 
