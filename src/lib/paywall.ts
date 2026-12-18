@@ -361,7 +361,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
       const tid = setInterval(tick, 1000); tick();
     }
     const payStep = (email: string, endsAt: number, launch = PRICE_RUPEES) => {
-      const LAUNCH_LINKS: Record<number, string> = { 30: PAY_LINK, 40: 'https://pages.razorpay.com/padhlebeta-pro-40' };
+      const LAUNCH_LINKS: Record<number, string> = { 30: PAY_LINK };
       if (!LAUNCH_LINKS[launch]) launch = PRICE_RUPEES;
       track('offer', launch);
       const ht = wrap.querySelector<HTMLElement>('.pbpw__emoji .pbpw__hs'); if (ht) ht.textContent = `Don't let ₹${launch} stand between you and your dream college.`;
@@ -385,7 +385,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
         return on;
       };
       const PRICE_LINK_PRICE = () => (PAY_LINK_FULL ? REGULAR_RUPEES : launch);
-      const link = () => (offerOn(endsAt) || !PAY_LINK_FULL ? LAUNCH_LINKS[launch] : PAY_LINK_FULL);
+      const link = () => (offerOn(endsAt) || !PAY_LINK_FULL ? (LAUNCH_LINKS[launch] ?? PAY_LINK) : PAY_LINK_FULL);
       const payLabel = () => s.pay.replace(String(PRICE_RUPEES), String(offerOn(endsAt) || !PAY_LINK_FULL ? launch : REGULAR_RUPEES));
       if (render()) tick = window.setInterval(() => {
         if (!wrap.isConnected) return clearInterval(tick);
