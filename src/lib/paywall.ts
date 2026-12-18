@@ -162,7 +162,7 @@ const CSS = `
 .pbpw__emoji{margin:0 -24px}
 .pbpw--save .pbpw__box{box-shadow:0 0 0 3px #ffb347,0 24px 60px rgba(255,140,40,.35)}.pbpw--save .pbpw__hero{background:radial-gradient(120% 140% at 0% 0%,#ff9a3d 0%,#e2482d 50%,#7a1238 100%)}.pbpw--save .pbpw__badge{background:#fff;color:#c2361b}.pbpw--save .pbpw__btn{background:linear-gradient(180deg,#ff8a2b,#e5531c);box-shadow:0 10px 24px rgba(229,83,28,.35)}.pbpw--save .pbpw__price{color:#e5531c}
 .pbpw__emoji .pbpw__hero{margin:0}
-html[data-theme='dark'] .pbpw__pro{background:rgba(255,255,255,.08);color:rgba(255,255,255,.75)}html[data-theme='dark'] .pbpw__pro b{color:#fff}html[data-theme='dark'] [data-g]{color-scheme:light}.pbpw [hidden]{display:none!important}@media (max-width:640px){.pbpw__pill{bottom:calc(88px + env(safe-area-inset-bottom));font-size:14px;padding:11px 16px}}
+html[data-theme='dark'] .pbpw__pro{background:rgba(255,255,255,.08);color:rgba(255,255,255,.75)}html[data-theme='dark'] .pbpw__pro b{color:#fff}html[data-theme='dark'] [data-g]{color-scheme:light}.pbpw [hidden]{display:none!important}@media (max-width:640px){.pbpw__pill{left:auto;right:12px;transform:none;bottom:calc(var(--pbpw-lift,0px) + 14px + env(safe-area-inset-bottom));font-size:13.5px;padding:10px 14px}}
 .pbpw__hero{margin:0 -24px;padding:22px 24px 20px;background:radial-gradient(120% 140% at 0% 0%,#4f6bff 0%,#2a2f8f 45%,#0d1030 100%);color:#fff;text-align:left;position:relative;overflow:hidden}
 .pbpw__hero:after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,102,.35),transparent 70%)}
 .pbpw__badge{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:5px 10px;border-radius:999px;background:linear-gradient(90deg,#ffd666,#ffb347);color:#2b1d00}
@@ -211,6 +211,19 @@ function showPill(onUnlocked: () => void, premiumOnly = false) {
   b.className = 'pbpw__pill';
   b.textContent = premiumOnly ? '★ Unlock PadhleBeta Pro' : '🔒 Your PDF is ready · Unlock Pro';
   b.addEventListener('click', () => { b.remove(); showPaywall(onUnlocked, premiumOnly); });
+  if (window.innerWidth <= 640) {
+    b.textContent = premiumOnly ? '★ Unlock Pro' : '🔒 Unlock Pro';
+    // Sit above any bar fixed to the bottom of the screen (e.g. a tool's download bar), never on top of it.
+    let lift = 0;
+    for (const el of document.body.querySelectorAll<HTMLElement>('*')) {
+      const cs = getComputedStyle(el);
+      if ((cs.position === 'fixed' || cs.position === 'sticky') && el !== b) {
+        const r = el.getBoundingClientRect();
+        if (r.height > 0 && r.height < 200 && r.bottom >= window.innerHeight - 2 && r.width > window.innerWidth / 2) lift = Math.max(lift, r.height);
+      }
+    }
+    Object.assign(b.style, { left: 'auto', right: '12px', transform: 'none', bottom: `calc(${lift + 14}px + env(safe-area-inset-bottom))`, fontSize: '13.5px', padding: '10px 14px' });
+  }
   document.body.appendChild(b);
 }
 
