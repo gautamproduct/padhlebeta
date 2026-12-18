@@ -20,9 +20,6 @@ export function track(e: string, v: string | number = '') {
 const PAY_LINK_FULL: string = import.meta.env.PUBLIC_PAY_LINK_FULL ?? '';
 const MARKUP_RUPEES = 200; // struck-through anchor
 const REGULAR_RUPEES = 50; // price after the launch offer
-/** One-time ₹20 offer, shown once per account when a student closes the price card without paying. */
-const SAVE_RUPEES = 20;
-const SAVE_LINK = 'https://pages.razorpay.com/padhlebeta-pro-20';
 const payHref = (link: string, email: string) => `${link}${link.includes('?') ? '&' : '?'}email=${encodeURIComponent(email)}`;
 const mmss = (ms: number) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 const offerOn = (endsAt: number) => !!PAY_LINK_FULL && endsAt > Date.now();
@@ -160,9 +157,8 @@ const CSS = `
 .pbpw__box{font-family:var(--font-ui,inherit);background:var(--bg-elev,#fff);color:var(--fg,#14161f);border:1px solid var(--border,rgba(0,0,0,.06));max-width:392px;width:100%;max-height:calc(100dvh - 32px);overflow:auto;border-radius:24px;padding:0 24px 10px;text-align:center;box-shadow:0 30px 80px rgba(8,10,30,.45)}
 .pbpw__box:focus{outline:none}
 .pbpw__emoji{margin:0 -24px}
-.pbpw--save .pbpw__box{box-shadow:0 0 0 3px #ffb347,0 24px 60px rgba(255,140,40,.35)}.pbpw--save .pbpw__hero{background:radial-gradient(120% 140% at 0% 0%,#ff9a3d 0%,#e2482d 50%,#7a1238 100%)}.pbpw--save .pbpw__badge{background:#fff;color:#c2361b}.pbpw--save .pbpw__btn{background:linear-gradient(180deg,#ff8a2b,#e5531c);box-shadow:0 10px 24px rgba(229,83,28,.35)}.pbpw--save .pbpw__price{color:#e5531c}
 .pbpw__emoji .pbpw__hero{margin:0}
-html[data-theme='dark'] .pbpw__pro{background:rgba(255,255,255,.08);color:rgba(255,255,255,.75)}html[data-theme='dark'] .pbpw__pro b{color:#fff}html[data-theme='dark'] [data-g]{color-scheme:light}.pbpw [hidden]{display:none!important}@media (max-width:640px){.pbpw__pill{left:auto;right:12px;transform:none;bottom:calc(var(--pbpw-lift,0px) + 14px + env(safe-area-inset-bottom));font-size:13.5px;padding:10px 14px}}
+html[data-theme='dark'] .pbpw__pro{background:rgba(255,255,255,.08);color:rgba(255,255,255,.75)}html[data-theme='dark'] .pbpw__pro b{color:#fff}html[data-theme='dark'] [data-g]{color-scheme:light}.pbpw [hidden]{display:none!important}@media (max-width:640px){.pbpw__pill{bottom:calc(88px + env(safe-area-inset-bottom));font-size:14px;padding:11px 16px}}
 .pbpw__hero{margin:0 -24px;padding:22px 24px 20px;background:radial-gradient(120% 140% at 0% 0%,#4f6bff 0%,#2a2f8f 45%,#0d1030 100%);color:#fff;text-align:left;position:relative;overflow:hidden}
 .pbpw__hero:after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,102,.35),transparent 70%)}
 .pbpw__badge{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:5px 10px;border-radius:999px;background:linear-gradient(90deg,#ffd666,#ffb347);color:#2b1d00}
@@ -211,20 +207,6 @@ function showPill(onUnlocked: () => void, premiumOnly = false) {
   b.className = 'pbpw__pill';
   b.textContent = premiumOnly ? '★ Unlock PadhleBeta Pro' : '🔒 Your PDF is ready · Unlock Pro';
   b.addEventListener('click', () => { b.remove(); showPaywall(onUnlocked, premiumOnly); });
-  if (window.innerWidth <= 640) {
-    b.textContent = '★ Pro';
-    b.setAttribute('aria-label', 'Unlock PadhleBeta Pro');
-    // Sit above any bar fixed to the bottom of the screen (e.g. a tool's download bar), never on top of it.
-    let lift = 0;
-    for (const el of document.body.querySelectorAll<HTMLElement>('*')) {
-      const cs = getComputedStyle(el);
-      if ((cs.position === 'fixed' || cs.position === 'sticky') && el !== b) {
-        const r = el.getBoundingClientRect();
-        if (r.height > 0 && r.height < 200 && r.bottom >= window.innerHeight - 2 && r.width > window.innerWidth / 2) lift = Math.max(lift, r.height);
-      }
-    }
-    Object.assign(b.style, { left: 'auto', right: '12px', transform: 'none', bottom: `calc(${lift + 14}px + env(safe-area-inset-bottom))`, fontSize: '14px', padding: '9px 14px', background: 'linear-gradient(90deg,#ffd666,#ffb347)', color: '#3a2600', boxShadow: '0 6px 18px rgba(255,170,50,.45)' });
-  }
   document.body.appendChild(b);
 }
 
@@ -264,21 +246,12 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
   const opener = document.activeElement as HTMLElement | null;
   const prevOverflow = document.body.style.overflow;
   let unlocked = false;
-  /** Set once the price card is shown; closing then offers ₹20 once (returns false when there is no offer). */
-  let saveOffer: (() => Promise<boolean>) | null = null;
-  let saveTried = false;
   // Phone back button closes the card instead of leaving the tool (and losing the PDF).
   let popped = false;
   const onPop = () => { popped = true; close(); };
   try { history.pushState({ pbpw: 1 }, ''); window.addEventListener('popstate', onPop); } catch { /* ignore */ }
   const close = () => {
     if (!wrap.isConnected) return;
-    if (!unlocked && saveOffer && !saveTried) {
-      saveTried = true;
-      if (popped) { popped = false; try { history.pushState({ pbpw: 1 }, ''); } catch { /* ignore */ } }
-      saveOffer().then((ok) => { if (!ok) close(); }, () => close());
-      return;
-    }
     window.removeEventListener('popstate', onPop);
     if (!popped && history.state?.pbpw) history.back();
     if (!unlocked) track('close');
@@ -425,29 +398,6 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
         <div class="pbpw__trust"><span>🔒 Secured by Razorpay</span><span>UPI · Cards · Netbanking</span></div><p class="pbpw__fine">Unlocks in seconds for <b>${email.replace(/[<>&"]/g, '')}</b> · No auto-renew</p>`;
       step.querySelector<HTMLElement>('[data-pay]')!.addEventListener('click', () => { track('pay_click', offerOn(endsAt) ? launch : REGULAR_RUPEES); say('Waiting for payment… this unlocks by itself.'); });
       step.querySelector<HTMLElement>('[data-pay]')!.focus();
-      saveOffer = async () => {
-        const r = await api<{ endsAt: number }>('/api/save', { idToken: token }, 1);
-        if (!r.endsAt || r.endsAt <= Date.now() || !wrap.isConnected) return false;
-        clearInterval(tick);
-        track('save_offer', SAVE_RUPEES);
-        hEl.textContent = 'Keep downloading, for less than the launch price.';
-        wrap.classList.add('pbpw--save');
-        const bd = wrap.querySelector<HTMLElement>('.pbpw__emoji .pbpw__badge'); if (bd) bd.textContent = '🎁 One-time offer';
-        const htt = wrap.querySelector<HTMLElement>('.pbpw__emoji .pbpw__ht'); if (htt) htt.textContent = 'Wait! Pro for just ₹20';
-        const ht3 = wrap.querySelector<HTMLElement>('.pbpw__emoji .pbpw__hs'); if (ht3) ht3.textContent = 'Shown only once. Close it and it is gone.';
-        priceEl.innerHTML = `<s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${launch}</s><span class="pbpw__rs">₹</span>${SAVE_RUPEES}<span class="pbpw__per">${s.per}</span>`;
-        subEl.innerHTML = `<span class="pbpw__dot"></span>Offer ends in <b data-t>${mmss(r.endsAt - Date.now())}</b>`;
-        step.innerHTML = `<a class="pbpw__btn" data-pay href="${payHref(SAVE_LINK, email)}" target="_blank" rel="noopener" style="text-decoration:none">Unlock Pro for ₹${SAVE_RUPEES}</a>
-        <div class="pbpw__trust"><span>🔒 Secured by Razorpay</span><span>UPI · Cards · Netbanking</span></div><p class="pbpw__fine">One-time offer for <b>${email.replace(/[<>&"]/g, '')}</b> · No auto-renew</p>`;
-        step.querySelector<HTMLElement>('[data-pay]')!.addEventListener('click', () => { track('pay_click', SAVE_RUPEES); say('Waiting for payment… this unlocks by itself.'); });
-        step.querySelector<HTMLElement>('[data-pay]')!.focus();
-        const st = window.setInterval(() => {
-          if (!wrap.isConnected) return clearInterval(st);
-          const left = r.endsAt - Date.now(); const t = wrap.querySelector('[data-t]');
-          if (left <= 0) { clearInterval(st); close(); } else if (t) t.textContent = mmss(left);
-        }, 1000);
-        return true;
-      };
       poll = window.setInterval(check, 4000);
       window.addEventListener('focus', check);
     };
