@@ -212,7 +212,8 @@ function showPill(onUnlocked: () => void, premiumOnly = false) {
   b.textContent = premiumOnly ? '★ Unlock PadhleBeta Pro' : '🔒 Your PDF is ready · Unlock Pro';
   b.addEventListener('click', () => { b.remove(); showPaywall(onUnlocked, premiumOnly); });
   if (window.innerWidth <= 640) {
-    b.textContent = premiumOnly ? '★ Unlock Pro' : '🔒 Unlock Pro';
+    b.textContent = '★ Pro';
+    b.setAttribute('aria-label', 'Unlock PadhleBeta Pro');
     // Sit above any bar fixed to the bottom of the screen (e.g. a tool's download bar), never on top of it.
     let lift = 0;
     for (const el of document.body.querySelectorAll<HTMLElement>('*')) {
@@ -222,7 +223,7 @@ function showPill(onUnlocked: () => void, premiumOnly = false) {
         if (r.height > 0 && r.height < 200 && r.bottom >= window.innerHeight - 2 && r.width > window.innerWidth / 2) lift = Math.max(lift, r.height);
       }
     }
-    Object.assign(b.style, { left: 'auto', right: '12px', transform: 'none', bottom: `calc(${lift + 14}px + env(safe-area-inset-bottom))`, fontSize: '13.5px', padding: '10px 14px' });
+    Object.assign(b.style, { left: 'auto', right: '12px', transform: 'none', bottom: `calc(${lift + 14}px + env(safe-area-inset-bottom))`, fontSize: '14px', padding: '9px 14px', background: 'linear-gradient(90deg,#ffd666,#ffb347)', color: '#3a2600', boxShadow: '0 6px 18px rgba(255,170,50,.45)' });
   }
   document.body.appendChild(b);
 }
