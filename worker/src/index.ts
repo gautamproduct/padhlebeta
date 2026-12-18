@@ -21,6 +21,7 @@ const PRICE_PAISE = 3000; // launch offer, arm A
 const ARMS = [30, 40];
 const SAVE_PAISE = 2000; // one-time ₹20 save offer, shown once when a student closes the price card
 const SAVE_MS = 10 * 60 * 1000;
+const SAVE_LIVE = false; // flip to true once the ₹20 page exists
 const PAID_PAISE = new Set([...ARMS.map((r) => r * 100), 5000, SAVE_PAISE]);
 async function armFor(env: Env, key: string, hint?: unknown): Promise<number> {
   const saved = Number(await env.PASSES.get('ab:' + key));
@@ -160,7 +161,8 @@ export default {
 
     if (path === '/api/save') {
       // One ₹20 offer per account, ever: the 10-minute window starts the first time it is shown.
-      if (passUntil > Date.now()) return json({ endsAt: 0 }, 200, h);
+      // Paused until the ₹20 Razorpay page (padhlebeta-pro-20) is published.
+      if (!SAVE_LIVE || passUntil > Date.now()) return json({ endsAt: 0 }, 200, h);
       let at = Number(await env.PASSES.get('save:' + key));
       if (!at) { at = Date.now(); await env.PASSES.put('save:' + key, String(at)); }
       return json({ endsAt: at + SAVE_MS }, 200, h);
