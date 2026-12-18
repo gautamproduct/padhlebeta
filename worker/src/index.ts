@@ -18,11 +18,11 @@ const STAGES = new Set(['land', 'dl_try', 'dl_free', 'wall', 'signin', 'offer', 
 
 const PRICE_PAISE = 3000; // launch offer, arm A
 /** Price test: each account is put in one launch-price arm for good (50/50). Add arms to test more price points. */
-const ARMS = [30, 40];
+const ARMS = [30]; // 30 vs 40 test ended 18 Dec 2026: ₹30 won
 const SAVE_PAISE = 2000; // one-time ₹20 save offer, shown once when a student closes the price card
 const SAVE_MS = 10 * 60 * 1000;
 const SAVE_LIVE = false; // flip to true once the ₹20 page exists
-const PAID_PAISE = new Set([...ARMS.map((r) => r * 100), 5000, SAVE_PAISE]);
+const PAID_PAISE = new Set([...ARMS.map((r) => r * 100), 4000, 5000, SAVE_PAISE]); // 4000 kept so ₹40 checkouts already open still unlock
 async function armFor(env: Env, key: string, hint?: unknown): Promise<number> {
   const saved = Number(await env.PASSES.get('ab:' + key));
   if (ARMS.includes(saved)) return saved;

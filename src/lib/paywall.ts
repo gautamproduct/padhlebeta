@@ -95,7 +95,7 @@ function firstSeen(): number {
 function browserArm(): number {
   try {
     let a = localStorage.getItem('pb_arm');
-    if (a !== '30' && a !== '40') { a = Math.random() < 0.5 ? '30' : '40'; localStorage.setItem('pb_arm', a); }
+    if (a !== '30') { a = '30'; localStorage.setItem('pb_arm', a); } // test ended: everyone ₹30
     return Number(a);
   } catch { return PRICE_RUPEES; }
 }
