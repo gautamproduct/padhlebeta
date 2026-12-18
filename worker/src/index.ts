@@ -14,7 +14,7 @@ export interface Env {
   ALLOWED_ORIGINS: string; // comma-separated
   EV?: AnalyticsEngineDataset; // funnel events
 }
-const STAGES = new Set(['land', 'dl_try', 'dl_free', 'wall', 'signin', 'offer', 'pay_click', 'unlock', 'logo_try', 'logo_dl', 'close', 'save_offer']);
+const STAGES = new Set(['land', 'dl_try', 'dl_free', 'wall', 'signin', 'offer', 'pay_click', 'unlock', 'logo_try', 'logo_dl', 'close', 'save_offer', 'grp']);
 
 const PRICE_PAISE = 3000; // launch offer, arm A
 /** Price test: each account is put in one launch-price arm for good (50/50). Add arms to test more price points. */
@@ -22,7 +22,20 @@ const ARMS = [30]; // 30 vs 40 test ended 18 Dec 2026: ₹30 won
 const SAVE_PAISE = 2000; // one-time ₹20 save offer, shown once when a student closes the price card
 const SAVE_MS = 10 * 60 * 1000;
 const SAVE_LIVE = false; // flip to true once the ₹20 page exists
-const PAID_PAISE = new Set([...ARMS.map((r) => r * 100), 5000, SAVE_PAISE]); // ₹40 removed permanently 18 Dec 2026
+/** Lifetime-pack test: group B (YEAR_PCT % of accounts, fixed per account) also sees "₹299 lifetime". */
+const YEAR_PAISE = 29900; // ₹299 lifetime
+const YEAR_MS = 100 * 365 * 864e5; // lifetime = 100 years
+const YEAR_PCT = 20;
+const YEAR_LIVE = true; // A/B test started 18 Dec 2026
+const PAID_PAISE = new Set([...ARMS.map((r) => r * 100), 5000, SAVE_PAISE, YEAR_PAISE]); // ₹40 removed permanently 18 Dec 2026
+async function groupFor(env: Env, key: string): Promise<'A' | 'B'> {
+  const saved = await env.PASSES.get('grp:' + key);
+  if (saved === 'A' || saved === 'B') return saved;
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pb-year-v1:' + key)));
+  const g = (h[0] * 256 + h[1]) % 100 < YEAR_PCT ? 'B' : 'A';
+  await env.PASSES.put('grp:' + key, g);
+  return g;
+}
 async function armFor(env: Env, key: string, hint?: unknown): Promise<number> {
   const saved = Number(await env.PASSES.get('ab:' + key));
   if (ARMS.includes(saved)) return saved;
@@ -75,11 +88,11 @@ async function getPass(env: Env, key: string): Promise<Pass | null> {
   return (await env.PASSES.get('pass:' + key, 'json')) as Pass | null;
 }
 
-async function grant(env: Env, key: string, paymentId: string, paidAt: number): Promise<Pass | null> {
+async function grant(env: Env, key: string, paymentId: string, paidAt: number, ms = PASS_MS): Promise<Pass | null> {
   const prev = await getPass(env, key);
   if (prev?.payments.includes(paymentId)) return null; // already counted
   const start = Math.max(paidAt, prev?.until ?? 0); // renewals stack
-  const pass: Pass = { until: start + PASS_MS, payments: [...(prev?.payments ?? []), paymentId].slice(-50) };
+  const pass: Pass = { until: start + ms, payments: [...(prev?.payments ?? []), paymentId].slice(-50) };
   await env.PASSES.put('pass:' + key, JSON.stringify(pass));
   return pass;
 }
@@ -110,8 +123,8 @@ async function webhook(req: Request, env: Env): Promise<Response> {
   if ((ev.event === 'payment.captured' || ev.event === 'order.paid') && p?.status === 'captured' && PAID_PAISE.has(p.amount) && p.currency === 'INR') {
     const key = normEmail(String(p.email ?? ''));
     if (key) {
-      const fresh = await grant(env, key, String(p.id), Number(p.created_at) * 1000 || Date.now());
-      if (fresh && !key.startsWith('qa')) env.EV?.writeDataPoint({ blobs: ['paid', String(p.amount / 100), (await env.PASSES.get('ab:' + key)) ?? ''], doubles: [p.amount / 100], indexes: [key.slice(0, 32)] });
+      const fresh = await grant(env, key, String(p.id), Number(p.created_at) * 1000 || Date.now(), p.amount === YEAR_PAISE ? YEAR_MS : PASS_MS);
+      if (fresh && !key.startsWith('qa')) env.EV?.writeDataPoint({ blobs: ['paid', String(p.amount / 100), (await env.PASSES.get('grp:' + key)) ?? 'A'], doubles: [p.amount / 100], indexes: [key.slice(0, 32)] });
     }
   }
   return new Response('ok');
@@ -156,7 +169,8 @@ export default {
         await env.PASSES.put('offer:' + key, String(start));
       }
       const launchPrice = start ? await armFor(env, key, body.arm) : 0;
-      return json({ email, passUntil, freeUsed, offerEndsAt: start ? start + OFFER_MS : 0, launchPrice }, 200, h);
+      const group = YEAR_LIVE && start ? await groupFor(env, key) : 'A';
+      return json({ email, passUntil, freeUsed, offerEndsAt: start ? start + OFFER_MS : 0, launchPrice, group }, 200, h);
     }
 
     if (path === '/api/save') {

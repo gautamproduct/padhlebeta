@@ -20,6 +20,8 @@ export function track(e: string, v: string | number = '') {
 const PAY_LINK_FULL: string = import.meta.env.PUBLIC_PAY_LINK_FULL ?? '';
 const MARKUP_RUPEES = 200; // struck-through anchor
 const REGULAR_RUPEES = 50; // price after the launch offer
+const YEAR_LINK = 'https://pages.razorpay.com/padhlebeta'; // ₹299 lifetime page (reused old page)
+const YEAR_RUPEES = 299;
 const payHref = (link: string, email: string) => `${link}${link.includes('?') ? '&' : '?'}email=${encodeURIComponent(email)}`;
 const mmss = (ms: number) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 const offerOn = (endsAt: number) => !!PAY_LINK_FULL && endsAt > Date.now();
@@ -360,10 +362,11 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
       };
       const tid = setInterval(tick, 1000); tick();
     }
-    const payStep = (email: string, endsAt: number, launch = PRICE_RUPEES) => {
+    const payStep = (email: string, endsAt: number, launch = PRICE_RUPEES, group = 'A') => {
       const LAUNCH_LINKS: Record<number, string> = { 30: PAY_LINK };
       if (!LAUNCH_LINKS[launch]) launch = PRICE_RUPEES;
       track('offer', launch);
+      track('grp', group);
       const ht = wrap.querySelector<HTMLElement>('.pbpw__emoji .pbpw__hs'); if (ht) ht.textContent = `Don't let ₹${launch} stand between you and your dream college.`;
       const strike = `<s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s>`;
       intro.remove();
@@ -397,6 +400,14 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
       step.innerHTML = `<a class="pbpw__btn" data-pay href="${href}" target="_blank" rel="noopener" style="text-decoration:none">${payLabel()}</a>
         <div class="pbpw__trust"><span>🔒 Secured by Razorpay</span><span>UPI · Cards · Netbanking</span></div><p class="pbpw__fine">Unlocks in seconds for <b>${email.replace(/[<>&"]/g, '')}</b> · No auto-renew</p>`;
       step.querySelector<HTMLElement>('[data-pay]')!.addEventListener('click', () => { track('pay_click', offerOn(endsAt) ? launch : REGULAR_RUPEES); say('Waiting for payment… this unlocks by itself.'); });
+      if (group === 'B') {
+        const y = document.createElement('a');
+        y.href = payHref(YEAR_LINK, email); y.target = '_blank'; y.rel = 'noopener';
+        y.innerHTML = `or <b style="color:#1d7a46">₹${YEAR_RUPEES} for lifetime</b> <span style="background:#e6f6ec;color:#1d7a46;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:800;margin-left:4px">pay once, Pro forever</span>`;
+        y.style.cssText = 'display:block;text-align:center;margin:10px auto 2px;font-size:15px;color:inherit;text-decoration:none;border:1.5px solid #bfe5cc;border-radius:12px;padding:9px 10px;max-width:320px;background:#f6fcf8';
+        y.addEventListener('click', () => { track('pay_click', YEAR_RUPEES); say('Waiting for payment… this unlocks by itself.'); });
+        step.querySelector('[data-pay]')!.insertAdjacentElement('afterend', y);
+      }
       step.querySelector<HTMLElement>('[data-pay]')!.focus();
       poll = window.setInterval(check, 4000);
       window.addEventListener('focus', check);
@@ -413,7 +424,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
             if (credential !== lastCred) { track('signin'); lastCred = credential; lastCredAt = Date.now(); }
             say('Checking your account…');
             try {
-              const me = await api<{ email: string; passUntil: number; freeUsed: boolean; offerEndsAt?: number; launchPrice?: number }>('/api/me', { idToken: credential, wantPay: premiumOnly, arm: browserArm(), offerStart: firstSeen() }, 2);
+              const me = await api<{ email: string; passUntil: number; freeUsed: boolean; offerEndsAt?: number; launchPrice?: number; group?: string }>('/api/me', { idToken: credential, wantPay: premiumOnly, arm: browserArm(), offerStart: firstSeen() }, 2);
               const endsAt = me.offerEndsAt ?? 0;
               if (me.passUntil > Date.now()) return unlock(me.passUntil, me.email);
               if (!me.freeUsed && !premiumOnly) {
@@ -421,7 +432,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
                 if (f.ok) { unlocked = true; serverFreeGrant = true; stop(); close(); onUnlocked(); return; }
               }
               say('');
-              payStep(me.email, endsAt, me.launchPrice || PRICE_RUPEES);
+              payStep(me.email, endsAt, me.launchPrice || PRICE_RUPEES, me.group === 'B' ? 'B' : 'A');
             } catch {
               say('Sign-in failed. Please try again.', true);
             }
