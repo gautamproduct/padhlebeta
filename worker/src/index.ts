@@ -15,6 +15,8 @@ export interface Env {
   EV?: AnalyticsEngineDataset; // funnel events
   TEST_TOKEN?: string; // wrangler secret: guards the owner-only test-email route
   RESEND_KEY?: string; // wrangler secret: Resend API key (emails are off without it)
+  RZP_KEY_ID?: string; // wrangler secret: Razorpay API key id (read-only use), turns on the watchdog
+  RZP_KEY_SECRET?: string; // wrangler secret: Razorpay API key secret
 }
 import { EMAILS } from './emails';
 const STAGES = new Set(['land', 'dl_try', 'dl_free', 'wall', 'signin', 'offer', 'pay_click', 'unlock', 'logo_try', 'logo_dl', 'close', 'save_offer', 'grp', 'renew_nudge', 'email_sent', 'email_click']);
@@ -291,8 +293,44 @@ export async function sendEmails(env: Env, now = Date.now()): Promise<string[]> 
   return done;
 }
 
+
+const ALERT_TO = 'gautamcoder@gmail.com';
+/**
+ * Watchdog (hourly): asks Razorpay for the last 6 hours of captured payments and unlocks anyone
+ * the webhook missed (e.g. a wrong webhook secret). grant() skips payments already counted, so a
+ * re-run never adds days twice. If it had to unlock anyone, it emails ALERT_TO once per payment.
+ */
+export async function watchdog(env: Env, now = Date.now()): Promise<string[]> {
+  if (!env.RZP_KEY_ID || !env.RZP_KEY_SECRET) return [];
+  const from = Math.floor((now - 6 * 3600e3) / 1000);
+  const r = await fetch(`https://api.razorpay.com/v1/payments?from=${from}&count=100`, {
+    headers: { Authorization: 'Basic ' + btoa(env.RZP_KEY_ID + ':' + env.RZP_KEY_SECRET) },
+  });
+  if (!r.ok) { console.log('[watchdog] razorpay', r.status); return []; }
+  const items: any[] = ((await r.json()) as any).items ?? [];
+  const fixed: string[] = [];
+  for (const p of items) {
+    if (p.status !== 'captured' || p.currency !== 'INR' || !PAID_PAISE.has(p.amount)) continue;
+    if (now - p.created_at * 1000 < 10 * 60e3) continue; // give the webhook 10 minutes first
+    const key = normEmail(String(p.email ?? p.notes?.email ?? ''));
+    if (!key) continue;
+    const fresh = await grant(env, key, String(p.id), Number(p.created_at) * 1000, p.amount === YEAR_PAISE ? YEAR_MS : PASS_MS);
+    if (fresh) fixed.push(`${key} ₹${p.amount / 100} ${p.id}`);
+  }
+  if (fixed.length) {
+    console.log('[watchdog] unlocked', fixed);
+    if (env.RESEND_KEY) await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + env.RESEND_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: FROM, to: [ALERT_TO], subject: `⚠️ PadhleBeta watchdog: ${fixed.length} payment(s) were not unlocked, fixed now`,
+        text: `The Razorpay webhook missed these payments. The watchdog has unlocked them:\n\n${fixed.join('\n')}\n\nCheck the webhook (secret / events) in Razorpay → Developers → Webhooks.` }),
+    });
+  }
+  return fixed;
+}
+
 export default {
-  async scheduled(_e: ScheduledController, env: Env, ctx: ExecutionContext) { ctx.waitUntil(sendEmails(env)); },
+  async scheduled(_e: ScheduledController, env: Env, ctx: ExecutionContext) { ctx.waitUntil(watchdog(env).then(() => sendEmails(env))); },
   async fetch(req: Request, env: Env): Promise<Response> {
     const path = new URL(req.url).pathname;
     if (path === '/api/webhook' && req.method === 'POST') return webhook(req, env);
