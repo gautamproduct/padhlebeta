@@ -12,7 +12,7 @@ const blog = defineCollection({
     tags: z.array(z.string()).default([]),
     category: z.enum(['NEET', 'JEE', 'Boards', 'Productivity', 'Print Tips', 'Tools', 'Exams']).default('Productivity'),
     draft: z.boolean().default(false),
-    lang: z.enum(['en', 'hi', 'mr', 'bn', 'ta', 'te', 'kn', 'or', 'as']).default('en'),
+    lang: z.enum(['en', 'hi', 'mr', 'bn', 'ta', 'te', 'kn', 'or', 'as', 'gu', 'ml', 'pa']).default('en'),
     faq: z.array(z.object({ q: z.string(), a: z.string() })).default([]),
   }),
 });

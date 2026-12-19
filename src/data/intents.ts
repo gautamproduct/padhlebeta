@@ -524,6 +524,73 @@ export const intents: readonly Intent[] = [
     defaults: { perSheet: '2' },
   },
   {
+    slug: 'black-pdf-ko-white-kaise-kare',
+    lang: 'hi-IN',
+    title: 'Black PDF ko White Kaise Kare? Free Online (Kaale Pages Safed)',
+    h1: 'Black PDF ko white kaise kare?',
+    answer:
+      'Black PDF ko white karne ke liye is page par PDF chunein aur Convert dabayein. Kaale pages safed ho jaate hain, text kaala ho jaata hai, aur nayi A4 PDF turant download hoti hai. Free, bina signup.',
+    description:
+      'Black PDF ko white PDF me badlein: kaale background wale notes, slides aur book pages ko safed A4 me convert karein. Free, phone par bhi, file upload nahi hoti.',
+    eyebrow: 'Hinglish guide',
+    linkText: 'Black PDF ko white kaise kare',
+    intro:
+      'Agar aapki poori PDF kaali dikhti hai (dark mode notes, black slides ya night-mode book), to use print karna mehenga padta hai aur padhna bhi mushkil hota hai. Niche diye tool se poori black PDF ek click me white ho jaati hai. Sirf kaale pages badalte hain, normal white pages waise hi rehte hain.',
+    sections: [
+      {
+        h2: 'Black PDF ko white karne ke 3 steps',
+        body: [
+          '1. Upar “Choose PDF” dabakar apni black PDF chunein.',
+          '2. Convert dabayein. Tool khud pehchanta hai kaun se pages kaale hain.',
+          '3. White PDF download karein aur print ya share karein.',
+        ],
+      },
+      {
+        h2: 'Colour wale diagrams ka kya hoga?',
+        body: [
+          'Text aur lines saaf dark ho jaate hain. Agar sirf black & white print karna hai to “Black & white” option chunein, isse aur ink bachti hai.',
+        ],
+      },
+    ],
+    faq: [
+      { q: 'Black PDF ko white kaise kare mobile me?', a: 'Chrome me ye page kholein, PDF chunein, Convert dabayein aur white PDF save karein. Koi app nahi chahiye.' },
+      { q: 'Kya poori PDF ek saath white hogi?', a: 'Haan, saare kaale pages ek saath white hote hain. 100+ pages ki PDF bhi chalti hai.' },
+      { q: 'Kya text kharab ya dhundhla hoga?', a: 'Nahi, text aur handwriting saaf rehte hain, bas rang ulat jaata hai: background safed, likhawat kaali.' },
+      { q: 'Kya ye free hai?', a: 'Haan, free hai. Na signup, na watermark.' },
+    ],
+    defaults: { mode: 'all' },
+  },
+  {
+    slug: 'pdf-ka-background-change-kaise-kare',
+    lang: 'hi-IN',
+    title: 'PDF ka Background Change Kaise Kare? Colour Badlein, Free Online',
+    h1: 'PDF ka background colour change kaise kare?',
+    answer:
+      'PDF ka background change karne ke liye is page par PDF chunein: kaala, neela, hara ya grey background apne aap safed ho jaata hai. Convert dabayein aur nayi PDF download karein. Free, bina login.',
+    description:
+      'PDF ka background colour change karein: black, blue, green ya grey background ko white me badlein, print ke liye A4 PDF banayein. Free online tool, phone par bhi.',
+    eyebrow: 'Hinglish guide',
+    linkText: 'PDF ka background change kaise kare',
+    intro:
+      'Kai coaching notes aur slides neele, hare ya grey background par hote hain. Print me ye background bahut ink khaata hai. Is tool se PDF ka background colour safed ho jaata hai aur text dark rehta hai, taaki print saaf aaye aur sasta pade.',
+    sections: [
+      {
+        h2: 'PDF me background colour kaise badlein',
+        body: [
+          '1. Upar apni PDF chunein.',
+          '2. Convert dabayein. Dark ya rangeen background safed ho jaayega.',
+          '3. Chahein to ek A4 par 2 ya 4 slides lagayein, phir download karein.',
+        ],
+      },
+    ],
+    faq: [
+      { q: 'PDF ka colour kaise change kare?', a: 'Is page par PDF daalein aur Convert dabayein. Background safed aur text dark ho jaata hai.' },
+      { q: 'PDF me background change kaise kare bina app ke?', a: 'Isi page par, browser me. Koi app ya software install nahi karna.' },
+      { q: 'Kya meri file upload hoti hai?', a: 'Nahi, sab kuch aapke phone ya laptop me hi hota hai.' },
+    ],
+    defaults: { mode: 'all' },
+  },
+  {
     slug: 'notes-print-karne-ka-tarika',
     lang: 'hi-IN',
     title: 'Coaching Notes Print Kaise Kare – Kam Ink Me (Free)',
