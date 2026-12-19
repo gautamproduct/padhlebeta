@@ -253,8 +253,8 @@ export async function sendEmails(env: Env, now = Date.now()): Promise<string[]> 
   for (const key of await listAll(env, 'offer:')) {
     if (key.startsWith('qa')) continue;
     const start = Number(await env.PASSES.get('offer:' + key));
-    if (!(start >= ALMOST_FROM && now - start >= 3600e3 && now - start <= 6 * 3600e3)) continue;
-    if (((await getPass(env, key))?.until ?? 0) > now) continue;
+    if (!(start > 0 && now - start >= 3600e3)) continue; // includes everyone who saw the price before go-live (one email each)
+    if (await getPass(env, key)) continue; // ever paid: never send "payment didn't finish"
     await once('sent:almost:' + key, key, 'almost');
   }
   const passes: { key: string; left: number; life: boolean; until: string; at: number }[] = [];
