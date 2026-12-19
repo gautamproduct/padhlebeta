@@ -249,21 +249,25 @@ export async function sendEmails(env: Env, now = Date.now()): Promise<string[]> 
     if (await sendOne(env, key, camp, vars)) { budget--; done.push(camp + ':' + key); await env.PASSES.put(flag, String(now), { expirationTtl: 400 * 86400 }); }
   };
   const evening = istHour(now) === 19;
-  for (const key of await listAll(env, 'pass:')) {
-    if (key.startsWith('qa')) continue;
-    const p = await getPass(env, key); if (!p) continue;
-    const left = p.until - now, life = left > 365 * DAY;
-    const until = life ? 'for life' : dateIN(p.until);
-    await once('sent:welcome:' + key, key, 'welcome', { until_date: until });
-    if (!life && evening && left > 6 * DAY && left <= 7 * DAY) await once(`sent:renew7:${key}:${p.until}`, key, 'renew7', { until_date: until });
-    if (!life && evening && left > 0 && left <= DAY) await once(`sent:renew1:${key}:${p.until}`, key, 'renew1', { until_date: until });
-  }
+  // Priority order (owner's call): almost-paid first, then welcome, then 7-day, then 1-day renewal.
   for (const key of await listAll(env, 'offer:')) {
     if (key.startsWith('qa')) continue;
     const start = Number(await env.PASSES.get('offer:' + key));
     if (!(start >= ALMOST_FROM && now - start >= 3600e3 && now - start <= 6 * 3600e3)) continue;
     if (((await getPass(env, key))?.until ?? 0) > now) continue;
     await once('sent:almost:' + key, key, 'almost');
+  }
+  const passes: { key: string; left: number; life: boolean; until: string; at: number }[] = [];
+  for (const key of await listAll(env, 'pass:')) {
+    if (key.startsWith('qa')) continue;
+    const p = await getPass(env, key); if (!p) continue;
+    const left = p.until - now, life = left > 365 * DAY;
+    passes.push({ key, left, life, until: life ? 'for life' : dateIN(p.until), at: p.until });
+  }
+  for (const x of passes) await once('sent:welcome:' + x.key, x.key, 'welcome', { until_date: x.until });
+  if (evening) {
+    for (const x of passes) if (!x.life && x.left > 6 * DAY && x.left <= 7 * DAY) await once(`sent:renew7:${x.key}:${x.at}`, x.key, 'renew7', { until_date: x.until });
+    for (const x of passes) if (!x.life && x.left > 0 && x.left <= DAY) await once(`sent:renew1:${x.key}:${x.at}`, x.key, 'renew1', { until_date: x.until });
   }
   return done;
 }
