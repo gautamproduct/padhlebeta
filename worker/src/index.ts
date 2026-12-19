@@ -249,7 +249,7 @@ export async function sendEmails(env: Env, now = Date.now()): Promise<string[]> 
     if (await sendOne(env, key, camp, vars)) { budget--; done.push(camp + ':' + key); await env.PASSES.put(flag, String(now), { expirationTtl: 400 * 86400 }); }
   };
   const evening = istHour(now) === 19;
-  // Priority order (owner's call): almost-paid first, then welcome, then 7-day, then 1-day renewal.
+  // Priority order (owner's call): almost-paid, welcome to newest buyers first (then older ones), 1-day renewal, 7-day renewal.
   for (const key of await listAll(env, 'offer:')) {
     if (key.startsWith('qa')) continue;
     const start = Number(await env.PASSES.get('offer:' + key));
@@ -264,10 +264,11 @@ export async function sendEmails(env: Env, now = Date.now()): Promise<string[]> 
     const left = p.until - now, life = left > 365 * DAY;
     passes.push({ key, left, life, until: life ? 'for life' : dateIN(p.until), at: p.until });
   }
+  passes.sort((a, b) => b.at - a.at); // newest buyer first
   for (const x of passes) await once('sent:welcome:' + x.key, x.key, 'welcome', { until_date: x.until });
   if (evening) {
-    for (const x of passes) if (!x.life && x.left > 6 * DAY && x.left <= 7 * DAY) await once(`sent:renew7:${x.key}:${x.at}`, x.key, 'renew7', { until_date: x.until });
     for (const x of passes) if (!x.life && x.left > 0 && x.left <= DAY) await once(`sent:renew1:${x.key}:${x.at}`, x.key, 'renew1', { until_date: x.until });
+    for (const x of passes) if (!x.life && x.left > 6 * DAY && x.left <= 7 * DAY) await once(`sent:renew7:${x.key}:${x.at}`, x.key, 'renew7', { until_date: x.until });
   }
   return done;
 }
