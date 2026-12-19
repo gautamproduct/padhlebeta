@@ -282,6 +282,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
     write(PASS_KEY, { until, email } satisfies CachedPass);
     close();
     onUnlocked();
+    proToast(`✓ Pro unlocked till ${new Date(until).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}. Unlimited PDFs!`);
   };
 
   const showPay = (idToken: string, email: string) => {
@@ -541,10 +542,16 @@ export function claimLinkPayment() {
   }
   history.replaceState(null, '', location.pathname);
   const until = new Date(read<CachedPass>(PASS_KEY)!.until).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  proToast(`✓ Unlimited PDFs unlocked till ${until}. You can close this tab.`);
+}
+
+/** Green "Pro unlocked" note, with a contact email for any problem after payment. */
+function proToast(msg: string) {
   const b = document.createElement('div');
   b.setAttribute('role', 'status');
-  b.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:9999;background:#12804a;color:#fff;padding:12px 18px;border-radius:999px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.25)';
-  b.textContent = `✓ Unlimited PDFs unlocked till ${until}. You can close this tab.`;
+  b.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:9999;max-width:calc(100vw - 24px);box-sizing:border-box;text-align:center;background:#12804a;color:#fff;padding:12px 18px;border-radius:18px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.25)';
+  b.innerHTML = '<div></div><div style="font-weight:600;font-size:13px;margin-top:4px;opacity:.95">Any issue? Email <a href="mailto:gautamcoder@gmail.com" style="color:#fff;text-decoration:underline">gautamcoder@gmail.com</a></div>';
+  b.firstElementChild!.textContent = msg;
   document.body.appendChild(b);
-  setTimeout(() => b.remove(), 8000);
+  setTimeout(() => b.remove(), 15000);
 }
