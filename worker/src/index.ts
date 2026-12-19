@@ -138,6 +138,11 @@ async function webhook(req: Request, env: Env): Promise<Response> {
   if (ev.event === 'payment.failed' && p && PAID_PAISE.has(p.amount)) {
     const key = normEmail(String(p.email ?? ''));
     if (key && !(await env.PASSES.get('fail:' + key))) await env.PASSES.put('fail:' + key, String(Number(p.created_at) * 1000 || Date.now()), { expirationTtl: 30 * 86400 });
+    // Real-time "try again" email, once per student, only if they have never paid.
+    if (key && !key.startsWith('qa') && !(await getPass(env, key)) && !(await env.PASSES.get('sent:almost:' + key))) {
+      if (!(await env.PASSES.get('who:' + key))) await env.PASSES.put('who:' + key, JSON.stringify({ email: key, name: '' }));
+      if (await sendOne(env, key, 'almost', {})) await env.PASSES.put('sent:almost:' + key, String(Date.now()), { expirationTtl: 400 * 86400 });
+    }
   }
   return new Response('ok');
 }
