@@ -133,6 +133,12 @@ async function webhook(req: Request, env: Env): Promise<Response> {
       if (fresh && !key.startsWith('qa')) env.EV?.writeDataPoint({ blobs: ['paid', String(p.amount / 100), (await env.PASSES.get('grp:' + key)) ?? 'A'], doubles: [p.amount / 100], indexes: [key.slice(0, 32)] });
     }
   }
+  // Failed payment (e.g. UPI timed out): remember the email so the "₹30 still waiting" email can reach them.
+  // Own prefix (not offer:) so it never touches the student's price timer.
+  if (ev.event === 'payment.failed' && p && PAID_PAISE.has(p.amount)) {
+    const key = normEmail(String(p.email ?? ''));
+    if (key && !(await env.PASSES.get('fail:' + key))) await env.PASSES.put('fail:' + key, String(Number(p.created_at) * 1000 || Date.now()), { expirationTtl: 30 * 86400 });
+  }
   return new Response('ok');
 }
 
@@ -250,9 +256,10 @@ export async function sendEmails(env: Env, now = Date.now()): Promise<string[]> 
   };
   const evening = istHour(now) === 19;
   // Priority order (owner's call): almost-paid, welcome to newest buyers first (then older ones), 1-day renewal, 7-day renewal.
-  for (const key of await listAll(env, 'offer:')) {
+  const almostKeys = [...new Set([...(await listAll(env, 'offer:')), ...(await listAll(env, 'fail:'))])];
+  for (const key of almostKeys) {
     if (key.startsWith('qa')) continue;
-    const start = Number(await env.PASSES.get('offer:' + key));
+    const start = Number((await env.PASSES.get('offer:' + key)) ?? (await env.PASSES.get('fail:' + key)));
     if (!(start > 0 && now - start >= 3600e3)) continue; // includes everyone who saw the price before go-live (one email each)
     if (await getPass(env, key)) continue; // ever paid: never send "payment didn't finish"
     await once('sent:almost:' + key, key, 'almost');
