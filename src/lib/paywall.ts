@@ -492,6 +492,29 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
 }
 
 /** Called on every page load: a Razorpay Payment Page redirect carries razorpay_payment_id. */
+/** Last 7 days of a paid plan: a daily, closable "Pro ends in N days" bar with ₹30 renew + ₹299 lifetime. */
+function renewNudge() {
+  const p = read<CachedPass>(PASS_KEY);
+  if (!p || !p.email || p.email.startsWith('pay_') || p.email.startsWith('page:')) return;
+  const left = p.until - Date.now();
+  if (left <= 0 || left > 7 * 864e5) return; // only the last 7 days (lifetime never)
+  if (read<string>('pb_renew_hide') === today()) return; // closed today → back tomorrow
+  const days = Math.ceil(left / 864e5);
+  const when = days <= 1 && new Date(p.until).toDateString() === new Date().toDateString() ? 'ends today' : `ends in ${days} day${days > 1 ? 's' : ''}`;
+  const bar = document.createElement('div');
+  bar.setAttribute('role', 'status');
+  bar.style.cssText = 'position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9998;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);background:#16163a;color:#fff;padding:10px 14px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:14px;font-weight:700';
+  bar.innerHTML = `<span>⭐ Your Pro ${when}</span><a data-r="30" style="background:#3554f5;color:#fff;border-radius:999px;padding:7px 14px;text-decoration:none;font-weight:800">Renew ₹30</a><a data-r="299" style="background:#e6f6ec;color:#1d7a46;border-radius:999px;padding:7px 12px;text-decoration:none;font-weight:800">₹299 lifetime</a><button aria-label="Close" style="background:none;border:0;color:#fff;opacity:.7;font-size:18px;cursor:pointer;padding:0 4px">×</button>`;
+  const links: Record<string, string> = { 30: PAY_LINK, 299: YEAR_LINK };
+  bar.querySelectorAll<HTMLAnchorElement>('a[data-r]').forEach((a) => {
+    a.href = payHref(links[a.dataset.r!], p.email); a.target = '_blank'; a.rel = 'noopener';
+    a.addEventListener('click', () => track('pay_click', Number(a.dataset.r)));
+  });
+  bar.querySelector('button')!.addEventListener('click', () => { write('pb_renew_hide', today()); bar.remove(); });
+  document.body.appendChild(bar);
+  track('renew_nudge', days);
+}
+
 export function claimLinkPayment() {
   const q = new URLSearchParams(location.search);
   if (AUTH_MODE && q.get('pb_paid') === '1') {
@@ -504,6 +527,7 @@ export function claimLinkPayment() {
     setTimeout(() => t.remove(), 9000);
     return;
   }
+  if (AUTH_MODE) renewNudge();
   if (!LINK_MODE) return;
   // Razorpay Payment Page redirects to ?pb_paid=1 (it may also append razorpay_payment_id).
   const rzpId = q.get('razorpay_payment_id');
