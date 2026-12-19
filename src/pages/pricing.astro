@@ -3,32 +3,43 @@ import BaseLayout from '~/layouts/BaseLayout.astro';
 import Breadcrumbs from '~/components/Breadcrumbs.astro';
 import { site } from '~/data/site';
 
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'WebPage',
-  name: `${site.name} Pricing`,
-  url: site.siteUrl + site.basePath + '/pricing/',
-};
+const faq = [
+  { q: 'How much does PadhleBeta cost?', a: 'Your first PDF is free. PadhleBeta Pro costs ₹30 for 30 days if you buy within 30 minutes of first seeing the price, and ₹50 for 30 days after that. It is a one-time UPI, card or netbanking payment with no auto-renew.' },
+  { q: 'Is PadhleBeta free?', a: 'Yes, your first converted PDF is free with no sign-up, and many tools like the exam photo resizer and focus timer are free. Pro unlocks unlimited PDFs and the coaching-logo remover.' },
+  { q: 'Does PadhleBeta Pro auto-renew?', a: 'No. Pro is a one-time payment for 30 days. If you renew early, the new 30 days are added after your current days, so nothing is lost.' },
+  { q: 'How fast does Pro unlock after payment?', a: 'Within seconds, on every device where you sign in with the same Google account. If it does not unlock, email gautamcoder@gmail.com with your Razorpay payment ID.' },
+];
+const jsonLd = [
+  { '@context': 'https://schema.org', '@type': 'WebPage', name: `${site.name} Pricing`, url: site.siteUrl + site.basePath + '/pricing/' },
+  { '@context': 'https://schema.org', '@type': 'Product', name: 'PadhleBeta Pro', description: 'Unlimited print-ready PDFs from dark coaching notes, coaching-logo remover and every exam-form tool for 30 days.', brand: { '@type': 'Brand', name: site.name },
+    offers: [
+      { '@type': 'Offer', name: 'Launch price (first 30 minutes)', price: '30', priceCurrency: 'INR', availability: 'https://schema.org/InStock', url: site.siteUrl + '/pricing/' },
+      { '@type': 'Offer', name: 'Regular price', price: '50', priceCurrency: 'INR', availability: 'https://schema.org/InStock', url: site.siteUrl + '/pricing/' },
+    ] },
+  { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((x) => ({ '@type': 'Question', name: x.q, acceptedAnswer: { '@type': 'Answer', text: x.a } })) },
+];
 ---
 
-<BaseLayout title="Pricing" description="PadhleBeta pricing: your first PDF free, or PadhleBeta Pro: unlimited PDFs for ₹50 a month (launch offer ₹30–₹40). One-time payment, no auto-renew." jsonLd={jsonLd}>
+<BaseLayout title="Pricing" description="PadhleBeta pricing: your first PDF free, or PadhleBeta Pro: unlimited PDFs for ₹50 a month (launch price ₹30). One-time payment, no auto-renew." jsonLd={jsonLd}>
   <section class="section">
     <div class="container">
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Pricing' }]} />
       <div class="prose">
-        <span class="eyebrow">Last updated: 15 December 2026</span>
+        <span class="eyebrow">Last updated: 19 December 2026</span>
         <h1>Pricing</h1>
         <p>Every tool on PadhleBeta works in your browser. Your files never leave your device.</p>
         <h2>Free: your first PDF</h2>
         <p>Your first processed PDF is free with no sign-up. Only a download that actually completes is counted.</p>
         <h2>PadhleBeta Pro: ₹50 for 1 month, unlimited PDFs</h2>
-        <p><strong>Launch offer:</strong> for 30 minutes after you first see the price, PadhleBeta Pro costs a launch price of ₹30 or ₹40 (we are testing both) instead of ₹50. The timer is per account, starts once and does not restart.</p>
+        <p><strong>Launch offer:</strong> for 30 minutes after you first see the price, PadhleBeta Pro costs a launch price of ₹30 instead of ₹50. The timer is per account, starts once and does not restart.</p>
         <ul>
           <li>Unlimited PDF downloads from every tool for 30 days.</li>
-          <li>One-time payment of ₹50, or ₹30–₹40 during your launch offer (inclusive of all taxes) by UPI, debit/credit card or netbanking, processed securely by Razorpay.</li>
+          <li>One-time payment of ₹50, or ₹30 during your launch offer (inclusive of all taxes) by UPI, debit/credit card or netbanking, processed securely by Razorpay.</li>
           <li>No auto-renew and no subscription. Pay again only if you want another month.</li>
           <li>Unlocks within seconds on every device where you sign in with the same Google account.</li>
         </ul>
+        <h2>Common questions</h2>
+        {faq.map((x) => (<><h3>{x.q}</h3><p>{x.a}</p></>))}
         <p>See our <a href="/refund-policy/">Refund &amp; Cancellation Policy</a> and <a href="/shipping-policy/">Delivery Policy</a>. Questions? Email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.</p>
       </div>
     </div>

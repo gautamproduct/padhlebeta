@@ -31,10 +31,23 @@ const jsonLd = {
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
   isPartOf: { '@type': 'WebSite', name: site.name, url: absUrl('/') },
 };
+const howTo = {
+  '@context': 'https://schema.org',
+  '@type': 'HowTo',
+  name: it.h1,
+  inLanguage: it.lang,
+  totalTime: 'PT1M',
+  tool: [{ '@type': 'HowToTool', name: 'PadhleBeta Dark to Light PDF converter (web browser)' }],
+  step: [
+    { '@type': 'HowToStep', position: 1, name: 'Open the PDF', text: 'Drop or choose your dark-background PDF in the converter on this page. The file stays on your device.' },
+    { '@type': 'HowToStep', position: 2, name: 'Pick the look', text: 'Choose white background with dark text, and optionally remove the coaching logo or fit 2 or 4 slides on one A4 page.' },
+    { '@type': 'HowToStep', position: 3, name: 'Download and print', text: 'Download the print-ready white A4 PDF and print it, saving up to 60% printer ink.' },
+  ],
+};
 const related = intents.filter((o) => o.slug !== it.slug && o.lang === it.lang).slice(0, 8);
 ---
 
-<BaseLayout title={it.title} rawTitle description={it.description} lang={it.lang} ogImage="/og/dark-to-light.png" jsonLd={jsonLd}>
+<BaseLayout title={it.title} rawTitle description={it.description} lang={it.lang} ogImage="/og/dark-to-light.png" jsonLd={[jsonLd, howTo]}>
   <section class="section page-hero">
     <div class="container">
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: it.linkText }]} />
