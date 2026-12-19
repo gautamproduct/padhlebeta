@@ -141,7 +141,6 @@ const EMAIL_LIVE = true; // switched on 19 Dec 2026 after the owner approved the
 const MAX_PER_RUN = 25; // small batches while the new domain warms up
 const FROM = 'Ria from PadhleBeta <hello@padhlebeta.live>'; // a person's name reads less like a promotion
 const REPLY_TO = 'gautamcoder@gmail.com';
-const OWNER_COPY = 'gautamcoder@gmail.com'; // hidden copy of every email (BCC, students don't see it)
 const API_BASE = 'https://padhlebeta-pay.padhlebeta.workers.dev';
 const SITE = 'https://padhlebeta.live/tools/dark-to-light/';
 const LINKS: Record<string, string> = {
@@ -219,7 +218,7 @@ async function sendOne(env: Env, key: string, camp: 'welcome' | 'renew7' | 'rene
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + env.RESEND_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: FROM, to: [test ? TEST_TO : email], bcc: [OWNER_COPY], reply_to: REPLY_TO, subject: (test ? '[TEST] ' : '') + subject, html: fill(tpl.html), text: toText(fill(tpl.html)),
+    body: JSON.stringify({ from: FROM, to: [test ? TEST_TO : email], reply_to: REPLY_TO, subject: (test ? '[TEST] ' : '') + subject, html: fill(tpl.html), text: toText(fill(tpl.html)),
       headers: { 'List-Unsubscribe': `<${v.unsubscribe_url}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }),
   });
   if (!r.ok) { console.log('[email fail]', camp, r.status, await r.text()); return false; }
