@@ -15,3 +15,6 @@ id = "0532f9d0c3c24d289b707ee35cd3cc8e" # from: npx wrangler kv namespace create
 [[analytics_engine_datasets]]
 binding = "EV"
 dataset = "pb_funnel"
+
+[triggers]
+crons = ["5 * * * *"] # hourly email run

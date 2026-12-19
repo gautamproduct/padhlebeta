@@ -13,8 +13,11 @@ export interface Env {
   RAZORPAY_WEBHOOK_SECRET: string; // wrangler secret
   ALLOWED_ORIGINS: string; // comma-separated
   EV?: AnalyticsEngineDataset; // funnel events
+  TEST_TOKEN?: string; // wrangler secret: guards the owner-only test-email route
+  RESEND_KEY?: string; // wrangler secret: Resend API key (emails are off without it)
 }
-const STAGES = new Set(['land', 'dl_try', 'dl_free', 'wall', 'signin', 'offer', 'pay_click', 'unlock', 'logo_try', 'logo_dl', 'close', 'save_offer', 'grp']);
+import { EMAILS } from './emails';
+const STAGES = new Set(['land', 'dl_try', 'dl_free', 'wall', 'signin', 'offer', 'pay_click', 'unlock', 'logo_try', 'logo_dl', 'close', 'save_offer', 'grp', 'renew_nudge', 'email_sent', 'email_click']);
 
 const PRICE_PAISE = 3000; // launch offer, arm A
 /** Price test: each account is put in one launch-price arm for good (50/50). Add arms to test more price points. */
@@ -73,7 +76,9 @@ function cors(env: Env, origin: string | null): Record<string, string> {
 const json = (body: unknown, status: number, h: Record<string, string>) =>
   new Response(JSON.stringify(body), { status, headers: { ...h, 'Content-Type': 'application/json' } });
 
+let lastGivenName = '';
 async function googleEmail(idToken: unknown, env: Env): Promise<string | null> {
+  lastGivenName = '';
   if (typeof idToken !== 'string' || idToken.length > 4096) return null;
   const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken));
   if (!r.ok) return null;
@@ -81,6 +86,7 @@ async function googleEmail(idToken: unknown, env: Env): Promise<string | null> {
   const issOk = t.iss === 'accounts.google.com' || t.iss === 'https://accounts.google.com';
   if (t.aud !== env.GOOGLE_CLIENT_ID || !issOk || Number(t.exp) * 1000 < Date.now()) return null;
   if (t.email_verified !== 'true' || !t.email) return null;
+  lastGivenName = String(t.given_name ?? '').slice(0, 40);
   return t.email;
 }
 
@@ -130,7 +136,132 @@ async function webhook(req: Request, env: Env): Promise<Response> {
   return new Response('ok');
 }
 
+/* ---------------- Emails (Resend) ---------------- */
+const EMAIL_LIVE = false; // flip to true after Resend domain is verified and the owner says go
+const MAX_PER_RUN = 25; // small batches while the new domain warms up
+const FROM = 'PadhleBeta <hello@padhlebeta.live>';
+const REPLY_TO = 'gautamcoder@gmail.com';
+const OWNER_COPY = 'gautamcoder@gmail.com'; // hidden copy of every email (BCC, students don't see it)
+const API_BASE = 'https://padhlebeta-pay.padhlebeta.workers.dev';
+const SITE = 'https://padhlebeta.live/tools/dark-to-light/';
+const LINKS: Record<string, string> = {
+  renew: 'https://pages.razorpay.com/padhlebeta-pro', // ₹30
+  pay: 'https://pages.razorpay.com/padhlebeta-pro', // ₹30
+  life: 'https://pages.razorpay.com/padhlebeta', // ₹299 lifetime
+  site: SITE,
+};
+const ALMOST_FROM = Date.UTC(2026, 11, 19, 6, 0); // only students who see the price after this go-live time
+const DAY = 864e5;
+const TEST_TO = 'gautamprep@gmail.com'; // test emails only ever go here
+
+/** Owner-only: POST /__test-emails with header x-test-token sends all 4 emails to TEST_TO. */
+async function testEmails(req: Request, env: Env): Promise<Response> {
+  if (!env.TEST_TOKEN || req.headers.get('x-test-token') !== env.TEST_TOKEN) return new Response('no', { status: 403 });
+  const key = 'qa-email-test';
+  await env.PASSES.put('who:' + key, JSON.stringify({ email: TEST_TO, name: 'Gautam' }));
+  await env.PASSES.delete('unsub:' + key);
+  const until = dateIN(Date.now() + 7 * DAY), out: Record<string, boolean> = {};
+  for (const c of ['welcome', 'renew7', 'renew1', 'almost'] as const) out[c] = await sendOne(env, key, c, { until_date: until }, true);
+  return Response.json(out);
+}
+
+const istHour = (t = Date.now()) => new Date(t + 5.5 * 3600e3).getUTCHours();
+const dateIN = (t: number) => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+async function who(env: Env, key: string): Promise<{ email: string; name: string }> {
+  const w = (await env.PASSES.get('who:' + key, 'json')) as { email: string; name: string } | null;
+  return { email: w?.email || key, name: w?.name || '' };
+}
+
+/** One random token per email sent: /go/<tok>/<dest> logs the click, /u/<tok> unsubscribes. No email address in links. */
+async function token(env: Env, key: string, camp: string): Promise<string> {
+  const t = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  await env.PASSES.put('tok:' + t, JSON.stringify({ k: key, c: camp }), { expirationTtl: 90 * 86400 });
+  return t;
+}
+async function readTok(env: Env, path: string) {
+  const t = path.split('/')[2] ?? '';
+  if (!/^[0-9a-f]{24}$/.test(t)) return null;
+  return (await env.PASSES.get('tok:' + t, 'json')) as { k: string; c: string } | null;
+}
+async function emailClick(path: string, env: Env): Promise<Response> {
+  const dest = path.split('/')[3] ?? 'site';
+  const tk = await readTok(env, path);
+  if (!tk || !LINKS[dest]) return Response.redirect(SITE, 302);
+  env.EV?.writeDataPoint({ blobs: ['email_click', tk.c, dest], doubles: [1], indexes: [tk.k.slice(0, 32)] });
+  if (dest === 'site') return Response.redirect(SITE + '?utm_source=email&utm_campaign=' + tk.c, 302);
+  const { email } = await who(env, tk.k);
+  return Response.redirect(LINKS[dest] + '?email=' + encodeURIComponent(email), 302);
+}
+async function unsubscribe(path: string, env: Env): Promise<Response> {
+  const tk = await readTok(env, path);
+  if (tk) await env.PASSES.put('unsub:' + tk.k, String(Date.now()));
+  return new Response('<!doctype html><meta name="viewport" content="width=device-width"><body style="font-family:Arial;padding:40px;text-align:center"><h2>You are unsubscribed.</h2><p>PadhleBeta won\'t email you again. Your Pro (if any) keeps working.</p></body>', { headers: { 'Content-Type': 'text/html' } });
+}
+
+async function sendOne(env: Env, key: string, camp: 'welcome' | 'renew7' | 'renew1' | 'almost', vars: Record<string, string>, test = false): Promise<boolean> {
+  if (await env.PASSES.get('unsub:' + key)) return false;
+  const { email, name } = await who(env, key);
+  const t = await token(env, key, camp);
+  const v: Record<string, string> = {
+    first_name: esc(name || 'there'),
+    site_url: `${API_BASE}/go/${t}/site`, pay_url: `${API_BASE}/go/${t}/pay`, renew_url: `${API_BASE}/go/${t}/renew`, lifetime_url: `${API_BASE}/go/${t}/life`,
+    unsubscribe_url: `${API_BASE}/u/${t}`,
+    share_url: 'https://wa.me/?text=' + encodeURIComponent('Dark coaching notes to white A4 PDFs, saves printer ink: https://padhlebeta.live'),
+    ...vars,
+  };
+  const fill = (x: string) => x.replace(/\{\{(\w+)\}\}/g, (_, k) => v[k] ?? '');
+  const tpl = EMAILS[camp];
+  // In subjects a missing name is simply dropped ("Riya, your…" becomes "Your…").
+  const subject = tpl.subject.replace(/\{\{first_name\}\}/g, name).replace(/^,\s*/, '').replace(/\s+/g, ' ').replace(/ ✦/, ' ✦').trim().replace(/^./, (c) => c.toUpperCase()).replace(/\{\{(\w+)\}\}/g, (_, k) => v[k] ?? '');
+  if (!env.RESEND_KEY || (!EMAIL_LIVE && !test)) { console.log('[email dry-run]', camp, key, subject); return false; }
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + env.RESEND_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: FROM, to: [test ? TEST_TO : email], bcc: [OWNER_COPY], reply_to: REPLY_TO, subject: (test ? '[TEST] ' : '') + subject, html: fill(tpl.html),
+      headers: { 'List-Unsubscribe': `<${v.unsubscribe_url}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }),
+  });
+  if (!r.ok) { console.log('[email fail]', camp, r.status, await r.text()); return false; }
+  env.EV?.writeDataPoint({ blobs: ['email_sent', camp], doubles: [1], indexes: [key.slice(0, 32)] });
+  return true;
+}
+
+async function listAll(env: Env, prefix: string): Promise<string[]> {
+  const out: string[] = []; let cursor: string | undefined;
+  do { const r = await env.PASSES.list({ prefix, cursor }); out.push(...r.keys.map((k) => k.name.slice(prefix.length))); cursor = r.list_complete ? undefined : r.cursor; } while (cursor);
+  return out;
+}
+
+/** Hourly: welcome new buyers, 7-day and 1-day renewal nudges (evenings, IST), and "almost paid" ~1 hour after the price was seen. */
+export async function sendEmails(env: Env, now = Date.now()): Promise<string[]> {
+  let budget = MAX_PER_RUN; const done: string[] = [];
+  const once = async (flag: string, key: string, camp: 'welcome' | 'renew7' | 'renew1' | 'almost', vars: Record<string, string> = {}) => {
+    if (budget <= 0 || (await env.PASSES.get(flag))) return;
+    if (await sendOne(env, key, camp, vars)) { budget--; done.push(camp + ':' + key); await env.PASSES.put(flag, String(now), { expirationTtl: 400 * 86400 }); }
+  };
+  const evening = istHour(now) === 19;
+  for (const key of await listAll(env, 'pass:')) {
+    if (key.startsWith('qa')) continue;
+    const p = await getPass(env, key); if (!p) continue;
+    const left = p.until - now, life = left > 365 * DAY;
+    const until = life ? 'for life' : dateIN(p.until);
+    await once('sent:welcome:' + key, key, 'welcome', { until_date: until });
+    if (!life && evening && left > 6 * DAY && left <= 7 * DAY) await once(`sent:renew7:${key}:${p.until}`, key, 'renew7', { until_date: until });
+    if (!life && evening && left > 0 && left <= DAY) await once(`sent:renew1:${key}:${p.until}`, key, 'renew1', { until_date: until });
+  }
+  for (const key of await listAll(env, 'offer:')) {
+    if (key.startsWith('qa')) continue;
+    const start = Number(await env.PASSES.get('offer:' + key));
+    if (!(start >= ALMOST_FROM && now - start >= 3600e3 && now - start <= 6 * 3600e3)) continue;
+    if (((await getPass(env, key))?.until ?? 0) > now) continue;
+    await once('sent:almost:' + key, key, 'almost');
+  }
+  return done;
+}
+
 export default {
+  async scheduled(_e: ScheduledController, env: Env, ctx: ExecutionContext) { ctx.waitUntil(sendEmails(env)); },
   async fetch(req: Request, env: Env): Promise<Response> {
     const path = new URL(req.url).pathname;
     if (path === '/api/webhook' && req.method === 'POST') return webhook(req, env);
@@ -146,6 +277,9 @@ export default {
       } catch { /* ignore */ }
       return new Response(null, { status: 204, headers: h });
     }
+    if (req.method === 'POST' && path === '/__test-emails') return testEmails(req, env);
+    if (req.method === 'GET' && path.startsWith('/go/')) return emailClick(path, env);
+    if (req.method === 'GET' && path.startsWith('/u/')) return unsubscribe(path, env);
     if (req.method !== 'POST') return json({ error: 'method' }, 405, h);
 
     let body: Record<string, unknown>;
@@ -158,6 +292,7 @@ export default {
     const passUntil = pass?.until ?? 0;
 
     if (path === '/api/me') {
+      if (!(await env.PASSES.get('who:' + key))) await env.PASSES.put('who:' + key, JSON.stringify({ email, name: lastGivenName }));
       const freeUsed = !!(await env.PASSES.get('free:' + key));
       // One real 30-minute launch-offer window per account; it never restarts.
       let start = Number(await env.PASSES.get('offer:' + key));
