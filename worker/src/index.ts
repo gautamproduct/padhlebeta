@@ -137,9 +137,9 @@ async function webhook(req: Request, env: Env): Promise<Response> {
 }
 
 /* ---------------- Emails (Resend) ---------------- */
-const EMAIL_LIVE = false; // flip to true after Resend domain is verified and the owner says go
+const EMAIL_LIVE = true; // switched on 19 Dec 2026 after the owner approved the test emails
 const MAX_PER_RUN = 25; // small batches while the new domain warms up
-const FROM = 'PadhleBeta <hello@padhlebeta.live>';
+const FROM = 'Gautam from PadhleBeta <hello@padhlebeta.live>'; // a person's name reads less like a promotion
 const REPLY_TO = 'gautamcoder@gmail.com';
 const OWNER_COPY = 'gautamcoder@gmail.com'; // hidden copy of every email (BCC, students don't see it)
 const API_BASE = 'https://padhlebeta-pay.padhlebeta.workers.dev';
@@ -219,12 +219,21 @@ async function sendOne(env: Env, key: string, camp: 'welcome' | 'renew7' | 'rene
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + env.RESEND_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: FROM, to: [test ? TEST_TO : email], bcc: [OWNER_COPY], reply_to: REPLY_TO, subject: (test ? '[TEST] ' : '') + subject, html: fill(tpl.html),
+    body: JSON.stringify({ from: FROM, to: [test ? TEST_TO : email], bcc: [OWNER_COPY], reply_to: REPLY_TO, subject: (test ? '[TEST] ' : '') + subject, html: fill(tpl.html), text: toText(fill(tpl.html)),
       headers: { 'List-Unsubscribe': `<${v.unsubscribe_url}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }),
   });
   if (!r.ok) { console.log('[email fail]', camp, r.status, await r.text()); return false; }
   env.EV?.writeDataPoint({ blobs: ['email_sent', camp], doubles: [1], indexes: [key.slice(0, 32)] });
   return true;
+}
+
+/** Plain-text twin of the HTML: Gmail treats HTML-only mail as more promotional. */
+function toText(html: string): string {
+  return html.replace(/<(style|head)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (_, u, t) => { const l = t.replace(/<[^>]+>/g, '').trim(); return l ? `${l} (${u})` : ''; })
+    .replace(/<br\s*\/?>|<\/(p|div|tr|h\d|li)>/gi, '\n').replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#8377;|&#x20b9;/gi, '₹').replace(/&[a-z#0-9]+;/gi, '')
+    .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n\n');
 }
 
 async function listAll(env: Env, prefix: string): Promise<string[]> {
