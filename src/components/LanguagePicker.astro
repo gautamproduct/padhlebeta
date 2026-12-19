@@ -38,7 +38,7 @@ import { LANGUAGES, I18N_DICT, TOOL_I18N } from '~/data/i18n';
 <script id="pb-i18n-dict" type="application/json" set:html={JSON.stringify({ ui: I18N_DICT, tools: TOOL_I18N })} />
 
 <script>
-  const STORAGE_KEY = 'pb-lang';
+  const STORAGE_KEY = 'pb-lang2';
   const raw = document.getElementById('pb-i18n-dict')?.textContent || '{}';
   const payload = JSON.parse(raw) as {
     ui: Record<string, Record<string, string>>;

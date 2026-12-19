@@ -59,7 +59,6 @@ const jsonLd = [
 ---
 
 <BaseLayout title={p.title} rawTitle description={p.desc} jsonLd={jsonLd} lang={c.locale} ogLocale={c.ogLocale}>
-  <script is:inline define:vars={{ lang }}>try { localStorage.setItem('pb-lang', lang); } catch (e) {}</script>
   <section class="section page-hero" lang={c.locale}>
     <div class="container">
       <nav class="loc-crumbs" aria-label="Breadcrumb">

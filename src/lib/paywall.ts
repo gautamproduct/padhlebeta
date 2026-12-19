@@ -444,7 +444,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
         // Reopened after "Not now": reuse the recent sign-in instead of asking again.
         if (lastCred && Date.now() - lastCredAt < 50 * 60e3) { void cb({ credential: lastCred }); }
         const dark = document.documentElement.dataset.theme === 'dark';
-        g.renderButton(step.querySelector('[data-g]'), { theme: dark ? 'filled_black' : 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', width: 280, locale: (localStorage.getItem('pb-lang') || 'en') });
+        g.renderButton(step.querySelector('[data-g]'), { theme: dark ? 'filled_black' : 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', width: 280, locale: (localStorage.getItem('pb-lang2') || 'en') });
         say('');
       })
       .catch(() => say('Could not load Google sign-in. Check internet.', true));
@@ -486,7 +486,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
         },
       });
       const dark = document.documentElement.dataset.theme === 'dark';
-      g.renderButton(step.querySelector('[data-g]'), { theme: dark ? 'filled_black' : 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', width: 280, locale: (localStorage.getItem('pb-lang') || 'en') });
+      g.renderButton(step.querySelector('[data-g]'), { theme: dark ? 'filled_black' : 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', width: 280, locale: (localStorage.getItem('pb-lang2') || 'en') });
       say(s.sign);
     })
     .catch(() => say('Could not load Google sign-in. Check internet.', true));

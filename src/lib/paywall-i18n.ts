@@ -16,7 +16,7 @@ const L: Record<string, PaywallStr> = {
 /** Copy for the language picked in the site header (pb-lang), else English. */
 export function paywallStrings(price: number, freePerDay: number): PaywallStr {
   let c = 'en';
-  try { c = localStorage.getItem('pb-lang') || document.documentElement.lang || 'en'; } catch { /* storage blocked */ }
+  try { c = localStorage.getItem('pb-lang2') || 'en'; } catch { /* storage blocked */ }
   const base = L[c.slice(0, 2)] ?? L.en;
   const out = {} as PaywallStr;
   for (const k of Object.keys(base) as (keyof PaywallStr)[]) out[k] = base[k].replace('{p}', String(price)).replace('{n}', String(freePerDay));

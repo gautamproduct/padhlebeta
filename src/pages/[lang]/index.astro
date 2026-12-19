@@ -37,7 +37,6 @@ const jsonLd = [
 ---
 
 <BaseLayout title={c.hub.title} rawTitle description={c.hub.desc} jsonLd={jsonLd} lang={c.locale} ogLocale={c.ogLocale}>
-  <script is:inline define:vars={{ lang }}>try { localStorage.setItem('pb-lang', lang); } catch (e) {}</script>
   <section class="section page-hero" lang={c.locale}>
     <div class="container">
       <header class="page-head">
