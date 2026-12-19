@@ -4,7 +4,7 @@
  * Tools that only need pdf-lib use `getPdfLib()`.
  */
 
-import { allowDownload, showPaywall } from './paywall';
+import { allowDownload, showPaywall, hasPass, ENABLED, track } from './paywall';
 
 type PdfJs = typeof import('pdfjs-dist');
 type PdfLib = typeof import('pdf-lib');
@@ -39,6 +39,31 @@ export function downloadBlob(blob: Blob, filename: string): boolean {
     showPaywall(() => downloadBlob(blob, filename));
     return false;
   }
+  saveBlob(blob, filename);
+  return true;
+}
+
+/**
+ * Notes-converter download: free users get the PadhleBeta footer drawn into
+ * every page; Pro users (and anyone who unlocks at the paywall) get the clean file.
+ */
+export async function downloadNotesPdf(clean: Blob, filename: string): Promise<boolean> {
+  if (!allowDownload(clean)) {
+    showPaywall(() => { void downloadNotesPdf(clean, filename); });
+    return false;
+  }
+  let out = clean;
+  if (ENABLED && !hasPass()) {
+    try {
+      const { stampFreeFooter } = await import('./pdf-footer');
+      out = new Blob([(await stampFreeFooter(await clean.arrayBuffer())) as BlobPart], { type: 'application/pdf' });
+    } catch { track('wm_fail'); }
+  }
+  saveBlob(out, filename);
+  return true;
+}
+
+function saveBlob(blob: Blob, filename: string) {
   // Let the UI offer "Download again" without re-running the tool.
   window.dispatchEvent(new CustomEvent('pb:download', { detail: { blob, filename } }));
   const url = URL.createObjectURL(blob);

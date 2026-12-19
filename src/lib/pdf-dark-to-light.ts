@@ -9,7 +9,7 @@
  * coaching notes that is fine.
  */
 
-import { getPdfLib, forEachRenderedPage, canvasToBytes, downloadBlob, progressBar, pdfBlob, baseName, num, type ToolRunner } from './pdf-runtime';
+import { getPdfLib, forEachRenderedPage, canvasToBytes, downloadNotesPdf, progressBar, pdfBlob, baseName, num, type ToolRunner } from './pdf-runtime';
 import { meanLuminance, transformPixels } from './pdf-pixels';
 import { nUp } from './pdf-pages-per-sheet';
 
@@ -51,7 +51,7 @@ export const run: ToolRunner = async (files, opts, statusEl) => {
     bytes = await nUp(bytes, perSheet, { border: perSheet > 1, marginMm: perSheet > 1 ? 8 : 6 });
   }
   progressBar(statusEl, 100, 'Done!');
-  downloadBlob(pdfBlob(bytes), `${baseName(file)}-light.pdf`);
+  await downloadNotesPdf(pdfBlob(bytes), `${baseName(file)}-light.pdf`);
   const total = out.getPageCount();
   return `Done! Inverted ${inverted} of ${total} pages${perSheet > 1 ? `, ${perSheet} per A4 sheet` : fitA4 ? ', fitted to A4' : ''}. Your download has started.`;
 };

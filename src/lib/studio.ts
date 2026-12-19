@@ -9,7 +9,7 @@ import { ENABLED, hasPass, setProOnly, track } from './paywall';
  * a slider never re-renders the PDF. Export renders each page at print DPI.
  */
 
-import { getPdfJs, getPdfLib, canvasToBytes, downloadBlob } from './pdf-runtime';
+import { getPdfJs, getPdfLib, canvasToBytes, downloadNotesPdf } from './pdf-runtime';
 import { applyEnhance, meanLuminance, type Enhance } from './pdf-pixels';
 import { nUpGrid } from './pdf-pages-per-sheet';
 import { consumeHandoff, recordRecentTool } from './workspace';
@@ -531,7 +531,7 @@ export function mountStudio(root: HTMLElement) {
   function showBusy(text: string, mode: 'loading' | 'export' = 'loading') { busyMode = mode; busy.hidden = false; done.hidden = true; busyText.textContent = text; busyBar.style.width = '0%'; }
   function hideBusy(mode?: 'loading' | 'export') { if (mode && busyMode !== mode) return; busyMode = null; busy.hidden = true; }
   $('[data-cs-back]').addEventListener('click', () => hideBusy());
-  $('[data-cs-again]').addEventListener('click', () => { if (lastDownload) downloadBlob(lastDownload.blob, lastDownload.name); });
+  $('[data-cs-again]').addEventListener('click', () => { if (lastDownload) void downloadNotesPdf(lastDownload.blob, lastDownload.name); });
 
   // ---------- export ----------
   $('[data-cs-download]').addEventListener('click', async () => {
@@ -568,7 +568,8 @@ export function mountStudio(root: HTMLElement) {
       const name = `${(filenameInput.value.trim() || `${baseName}-print-ready`).replace(/[\\/:*?"<>|]+/g, '-').replace(/\.pdf$/i, '')}.pdf`;
       const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' });
       lastDownload = { blob, name };
-      const ok = downloadBlob(blob, name);
+      busyText.textContent = 'Finishing your PDF…';
+      const ok = await downloadNotesPdf(blob, name);
       busyText.textContent = '';
       $('[data-cs-done-msg]').textContent = ok
         ? `${name} has been downloaded. Print it at 100% scale (“Actual size”).`
