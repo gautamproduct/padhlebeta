@@ -139,7 +139,7 @@ async function webhook(req: Request, env: Env): Promise<Response> {
 /* ---------------- Emails (Resend) ---------------- */
 const EMAIL_LIVE = true; // switched on 19 Dec 2026 after the owner approved the test emails
 const MAX_PER_RUN = 25; // small batches while the new domain warms up
-const FROM = 'Gautam from PadhleBeta <hello@padhlebeta.live>'; // a person's name reads less like a promotion
+const FROM = 'Ria from PadhleBeta <hello@padhlebeta.live>'; // a person's name reads less like a promotion
 const REPLY_TO = 'gautamcoder@gmail.com';
 const OWNER_COPY = 'gautamcoder@gmail.com'; // hidden copy of every email (BCC, students don't see it)
 const API_BASE = 'https://padhlebeta-pay.padhlebeta.workers.dev';
