@@ -192,10 +192,10 @@ export const intents: readonly Intent[] = [
   {
     slug: 'remove-black-background-from-pdf',
     lang: 'en-IN',
-    title: 'Remove Black Background from PDF – Free Online Remover',
+    title: 'Remove Black Background from PDF Online (Free) – Text Stays, Page Turns White',
     h1: 'Remove black background from PDF — free, online',
     description:
-      'Remove the black background from PDF notes and slides while keeping all text, handwriting and diagrams. Output is white, A4 and print-ready. Free.',
+      'Remove black background from PDF in seconds: black pages turn white, text, handwriting and diagrams stay. A4, print-ready, works on phone. Free, no signup, no upload.',
     eyebrow: 'Background removal for notes',
     linkText: 'Remove black background from PDF',
     intro:
@@ -250,7 +250,7 @@ export const intents: readonly Intent[] = [
   {
     slug: 'change-pdf-background-color',
     lang: 'en-IN',
-    title: 'Convert PDF Background to White Online – Black to White',
+    title: 'PDF Color Changer – Convert PDF Background to White Online (Free)',
     h1: 'PDF background colour change — black to white, free',
     description:
       'Free PDF colour changer: change PDF background colour from black, navy, green or grey to white for printing. Works on phone, A4 output, no signup, no upload.',
@@ -472,7 +472,7 @@ export const intents: readonly Intent[] = [
   {
     slug: 'pdf-background-white-kaise-kare',
     lang: 'hi-IN',
-    title: 'PDF का Background White कैसे करें – Free (Black to White)',
+    title: 'PDF ka Background White Kaise Kare? Free Black to White (PDF का Background White)',
     h1: 'PDF ka black background white kaise kare?',
     answer:
       'PDF ka black background white karne ke liye: is page par apni PDF chunein, “Convert” dabayein aur nayi white PDF download karein. Kaale pages safed ho jaate hain aur text kaala — free, bina signup, phone par bhi.',

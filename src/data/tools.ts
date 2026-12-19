@@ -1559,7 +1559,7 @@ export const tools: readonly Tool[] = [
     slug: 'exam-countdown-planner',
     name: 'Exam Countdown & Syllabus Speed Planner',
     shortName: 'Exam Countdown',
-    seoTitle: 'Exam Date Countdown & Daily Syllabus Target Calculator (JEE/NEET/UPSC)',
+    seoTitle: 'Exam Countdown Planner – Days Left to JEE, NEET, Boards + Daily Study Targets',
     metaDescription:
       'Track exact days left to JEE, NEET, UPSC, Boards, SSC, or GATE and calculate weekly chapter pace, daily PYQ targets & mock test cadence.',
     category: 'calculators',

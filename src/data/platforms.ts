@@ -319,9 +319,9 @@ export const platforms: readonly Platform[] = [
     slug: 'next-toppers-notes',
     // Search Console (Dec 2026): most impressions are "next toppers class 9 books pdf",
     // "class 9 sample paper pdf" and "notes class 10 pdf", so the title names Class 9 & 10.
-    seoTitle: 'Next Toppers Class 9 & 10 Notes PDF – Print in White (Free)',
+    seoTitle: 'Next Toppers Class 9 Books PDF, Notes & Sample Papers – Print White Free',
     seoDescription:
-      'Next Toppers Class 9 & 10 notes, books and sample paper PDFs: where to find them in the app, and how to print them white on A4 with 60% less ink. Free.',
+      'Next Toppers Class 9 books, notes, sample paper and 36 days challenge PDFs: where to get them officially, and how to print them white on A4 with 60% less ink.',
     lookingFor: {
       h2: 'Looking for Next Toppers Class 9 or 10 books, notes or sample papers?',
       body: [
