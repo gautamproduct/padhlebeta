@@ -160,7 +160,7 @@ async function testEmails(req: Request, env: Env): Promise<Response> {
   await env.PASSES.put('who:' + key, JSON.stringify({ email: TEST_TO, name: 'Gautam' }));
   await env.PASSES.delete('unsub:' + key);
   const until = dateIN(Date.now() + 7 * DAY), out: Record<string, boolean> = {};
-  for (const c of ['welcome', 'renew7', 'renew1', 'almost'] as const) out[c] = await sendOne(env, key, c, { until_date: until }, true);
+  for (const c of ['welcome', 'renew7', 'renew1', 'almost', 'tryit'] as const) out[c] = await sendOne(env, key, c, { until_date: until }, true);
   return Response.json(out);
 }
 
@@ -199,7 +199,7 @@ async function unsubscribe(path: string, env: Env): Promise<Response> {
   return new Response('<!doctype html><meta name="viewport" content="width=device-width"><body style="font-family:Arial;padding:40px;text-align:center"><h2>You are unsubscribed.</h2><p>PadhleBeta won\'t email you again. Your Pro (if any) keeps working.</p></body>', { headers: { 'Content-Type': 'text/html' } });
 }
 
-async function sendOne(env: Env, key: string, camp: 'welcome' | 'renew7' | 'renew1' | 'almost', vars: Record<string, string>, test = false): Promise<boolean> {
+async function sendOne(env: Env, key: string, camp: 'welcome' | 'renew7' | 'renew1' | 'almost' | 'tryit', vars: Record<string, string>, test = false): Promise<boolean> {
   if (await env.PASSES.get('unsub:' + key)) return false;
   const { email, name } = await who(env, key);
   const t = await token(env, key, camp);
@@ -244,7 +244,7 @@ async function listAll(env: Env, prefix: string): Promise<string[]> {
 /** Hourly: welcome new buyers, 7-day and 1-day renewal nudges (evenings, IST), and "almost paid" ~1 hour after the price was seen. */
 export async function sendEmails(env: Env, now = Date.now()): Promise<string[]> {
   let budget = MAX_PER_RUN; const done: string[] = [];
-  const once = async (flag: string, key: string, camp: 'welcome' | 'renew7' | 'renew1' | 'almost', vars: Record<string, string> = {}) => {
+  const once = async (flag: string, key: string, camp: 'welcome' | 'renew7' | 'renew1' | 'almost' | 'tryit', vars: Record<string, string> = {}) => {
     if (budget <= 0 || (await env.PASSES.get(flag))) return;
     if (await sendOne(env, key, camp, vars)) { budget--; done.push(camp + ':' + key); await env.PASSES.put(flag, String(now), { expirationTtl: 400 * 86400 }); }
   };
@@ -256,6 +256,12 @@ export async function sendEmails(env: Env, now = Date.now()): Promise<string[]> 
     if (!(start > 0 && now - start >= 3600e3)) continue; // includes everyone who saw the price before go-live (one email each)
     if (await getPass(env, key)) continue; // ever paid: never send "payment didn't finish"
     await once('sent:almost:' + key, key, 'almost');
+  }
+  // #6: signed in but never opened the Pro price and never paid (one email each, 2nd priority).
+  for (const key of await listAll(env, 'free:')) {
+    if (key.startsWith('qa') || !key.includes('@')) continue;
+    if ((await env.PASSES.get('offer:' + key)) || (await getPass(env, key))) continue;
+    await once('sent:tryit:' + key, key, 'tryit');
   }
   const passes: { key: string; left: number; life: boolean; until: string; at: number }[] = [];
   for (const key of await listAll(env, 'pass:')) {
