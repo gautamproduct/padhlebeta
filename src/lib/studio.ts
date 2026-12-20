@@ -579,7 +579,7 @@ export function mountStudio(root: HTMLElement) {
     pensEl.hidden = t !== 'pen';
     $('[data-cs-edit-hint]').textContent = {
       none: 'Optional: fix a page before you download.',
-      keep: 'Drag a box over a diagram or photo on the page — it keeps its original colours.',
+      keep: 'Keep colour: drag a box over a diagram or photo — it stays in its original colours.',
       cover: 'Drag a box over a logo, watermark or anything you don’t want printed — it turns white.',
       pen: 'Pick a colour and draw on the page to underline or mark. Undo removes the last mark.',
     }[t];

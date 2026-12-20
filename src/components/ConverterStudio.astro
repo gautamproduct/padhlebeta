@@ -187,7 +187,7 @@ const sliders = [
         <div class="cs-edit" data-cs-edit data-tool="none" role="toolbar" aria-label="Edit this page">
           <div class="cs-seg cs-seg--sm" role="radiogroup" aria-label="Edit tool">
             <button type="button" data-cs-tool="none" aria-checked="true"><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3l7 17 2.5-7.5L21 10z"/></svg>No edit</button>
-            <button type="button" data-cs-tool="keep" title="Drag a box over a diagram to keep its original colours"><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Keep diagram as is</button>
+            <button type="button" data-cs-tool="keep" title="Drag a box over a diagram to keep its original colours"><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Keep colour</button>
             <button type="button" data-cs-tool="cover" title="Drag a box to cover a logo, watermark or note with white"><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21h10"/><path d="M5.5 14.5l8-8a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H8.5z"/><path d="M9.5 10.5l5 5"/></svg>White-out</button>
             <button type="button" data-cs-tool="pen" title="Draw or underline on the page"><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l5 5L9 20H4v-5z"/><path d="M13 6l5 5"/></svg>Draw</button>
           </div>
@@ -477,6 +477,14 @@ const sliders = [
   .cs-edit__pens { flex-basis: 100%; }
   .cs-edit__hint { min-height: 2.6em; display: flex; align-items: center; }
   .cs-short { display: none; }
+  .cs-edit [data-cs-tool] { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3px; }
+  .cs-edit [data-cs-tool] .cs-ico { margin: 0; }
+  .cs-edit [data-cs-undo], .cs-edit [data-cs-clear] { align-items: center; justify-content: center; }
+  /* Apple-style detailing: equal widths, one-line labels, one rhythm */
+  .cs-edit .cs-seg { flex: 1 1 auto; }
+  .cs-edit [data-cs-tool] { flex: 1 1 0; min-width: 0; white-space: nowrap; line-height: 1; padding: 8px 6px; gap: 5px; font-size: 0.75rem; letter-spacing: -0.005em; }
+  .cs-edit .cs-ico { width: 16px; height: 16px; stroke-width: 1.75; }
+  .cs-edit [data-cs-undo], .cs-edit [data-cs-clear] { flex-direction: column; gap: 5px; line-height: 1; padding: 8px 12px; min-width: 64px; font-size: 0.75rem; font-weight: 600; border-radius: 12px; align-self: stretch; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
   .cs-preview__label { white-space: nowrap; font-size: 0.72rem !important; bottom: 6px !important; padding: 3px 10px !important; opacity: .85; }
   .cs-stage__bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; row-gap: 6px; min-width: 0; }
   @media (max-width: 860px) {
@@ -486,9 +494,9 @@ const sliders = [
     .cs-edit[data-tool="none"] .cs-edit__hint { display: none; }
     .cs-edit { min-width: 0; }
     .cs-edit .cs-seg { min-width: 0; width: 100%; }
-    .cs-edit [data-cs-tool] { flex-direction: column; padding: 5px 2px; font-size: 0.6875rem; white-space: normal; line-height: 1.15; }
+    .cs-edit [data-cs-tool] { padding: 8px 2px; font-size: 0.6875rem; }
     .cs-edit [data-cs-tool] .cs-ico { margin: 0 0 2px; }
-    .cs-edit [data-cs-undo], .cs-edit [data-cs-clear] { flex-direction: row; gap: 5px; padding: 5px 10px; font-size: 0.75rem; }
+    .cs-edit [data-cs-undo], .cs-edit [data-cs-clear] { flex-direction: row; flex: 1 1 0; padding: 9px 10px; font-size: 0.75rem; }
     .cs-edit__hint { min-height: 2.4em; font-size: 0.72rem; }
     .cs-thumbs { min-height: 0; }
     .cs-thumbs { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
@@ -511,4 +519,12 @@ const sliders = [
   .cs-edit [data-cs-undo] { background: #fff; border-color: #ddd6c8; color: var(--fg); }
   .cs-edit [data-cs-undo]:hover { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, #fff); }
   .cs-edit [data-cs-undo] .cs-ico, .cs-edit [data-cs-clear] .cs-ico { margin: 0; width: 16px; height: 16px; }
+  @media (max-width: 860px) {
+    .cs-edit [data-cs-undo], .cs-edit [data-cs-clear] { flex-direction: row; flex: 1 1 0; gap: 6px; padding: 9px 10px; }
+    .cs-edit [data-cs-tool] { padding: 8px 2px; font-size: 0.6875rem; }
+  }
+  @media (max-width: 400px) {
+    .cs-edit .cs-seg { gap: 2px; padding: 2px; }
+    .cs-edit [data-cs-tool] { font-size: 0.625rem; letter-spacing: -0.01em; }
+  }
 </style>
