@@ -563,4 +563,7 @@ const sliders = [
   @media (max-width: 860px) {
     .cs-edit [data-cs-redo] { flex-direction: row; flex: 1 1 0; gap: 6px; padding: 9px 10px; }
   }
+  /* QA polish: matched action buttons everywhere; tighter gap above preview on phones */
+  .cs-edit [data-cs-undo], .cs-edit [data-cs-redo], .cs-edit [data-cs-clear] { min-width: 92px; }
+  @media (max-width: 860px) { .cs-preview { padding-top: 6px; padding-bottom: 6px; } .cs-edit { margin-bottom: 4px; } }
 </style>

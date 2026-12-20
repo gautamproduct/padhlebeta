@@ -477,9 +477,12 @@ export function mountStudio(root: HTMLElement) {
 
   /** Scale the preview canvas (CSS size) to fit its box without cropping. */
   function fitPreview() {
-    const box = previewWrap.getBoundingClientRect();
-    if (!preview.width || !box.width) return;
-    const k = Math.min((box.width - 24) / preview.width, (box.height - 24) / preview.height);
+    if (!preview.width || !previewWrap.clientWidth) return;
+    // Fit inside the padded content box so the page never touches or crosses the edge.
+    const cs = getComputedStyle(previewWrap);
+    const w = previewWrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const h = previewWrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const k = Math.min(w / preview.width, h / preview.height);
     preview.style.width = `${Math.max(1, preview.width * k)}px`;
     preview.style.height = `${Math.max(1, preview.height * k)}px`;
   }
