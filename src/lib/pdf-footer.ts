@@ -75,7 +75,7 @@ export async function stampFreeFooter(data: ArrayBuffer, dpi = 150): Promise<Uin
   await forEachRenderedPage(data, dpi, async (pg) => {
     const W = pg.canvas.width, H = pg.canvas.height;
     // Band height: ~3.4% of a portrait page; at least enough for small landscape pages.
-    const fh = Math.round(Math.max(H * 0.034, Math.min(W, H) * 0.03));
+    const fh = Math.round(W > H ? H * 0.052 : Math.max(H * 0.034, W * 0.03)); // landscape slides get a 1.5x taller strip so the text stays readable
     c.width = W; c.height = H;
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, H);
