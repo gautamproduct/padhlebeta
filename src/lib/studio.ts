@@ -724,7 +724,8 @@ export function mountStudio(root: HTMLElement) {
     drop.scrollIntoView({ block: 'center' });
   }
   $('[data-cs-close]').addEventListener('click', () => closeWorkspace());
-  addEventListener('popstate', () => { if (!ws.hidden) closeWorkspace(true); });
+  // Back from the editor lands on a state without pbws. Closing the paywall (which also uses history) lands back ON pbws — keep the editor open then.
+  addEventListener('popstate', () => { if (!ws.hidden && !history.state?.pbws) closeWorkspace(true); });
   $('[data-cs-restart]').addEventListener('click', () => { closeWorkspace(); pages = []; thumbsEl.replaceChildren(); input.click(); });
 
   // ---------- busy ----------

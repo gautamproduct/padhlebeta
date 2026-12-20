@@ -366,7 +366,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
         if (left <= 0) { ft.hidden = true; const fp = wrap.querySelector('[data-fp]'); if (fp) fp.textContent = String(REGULAR_RUPEES); const ch = wrap.querySelector('.pbpw__chai'); if (ch) ch.innerHTML = '☕ Less than a samosa &amp; chai'; return clearInterval(tid); }
         const b = ft.querySelector('[data-ftt]'); if (b) b.textContent = mmss(left);
       };
-      const tid = setInterval(tick, 1000); tick();
+      const tid = setInterval(tick, 1000); tick(); requestAnimationFrame(tick); // second call runs once the card is on the page (no 30:00 / ₹30 flash)
     }
     const payStep = (email: string, endsAt: number, launch = PRICE_RUPEES, group = 'A') => {
       const LAUNCH_LINKS: Record<number, string> = { 30: PAY_LINK };
