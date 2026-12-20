@@ -19,7 +19,7 @@ export interface Env {
   RZP_KEY_SECRET?: string; // wrangler secret: Razorpay API key secret
 }
 import { EMAILS } from './emails';
-const STAGES = new Set(['land', 'dl_try', 'dl_free', 'wall', 'signin', 'offer', 'pay_click', 'unlock', 'logo_try', 'logo_dl', 'close', 'save_offer', 'grp', 'renew_nudge', 'email_sent', 'email_click']);
+const STAGES = new Set(['land', 'dl_try', 'dl_free', 'wall', 'signin', 'offer', 'pay_click', 'unlock', 'logo_try', 'logo_dl', 'close', 'save_offer', 'grp', 'renew_nudge', 'email_sent', 'email_click', 'signin_err', 'g_shown', 'g_blank', 'g_fail', 'wm_fail']);
 
 const PRICE_PAISE = 3000; // launch offer, arm A
 /** Price test: each account is put in one launch-price arm for good (50/50). Add arms to test more price points. */

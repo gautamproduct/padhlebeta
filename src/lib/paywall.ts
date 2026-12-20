@@ -441,6 +441,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
               say('');
               payStep(me.email, endsAt, me.launchPrice || PRICE_RUPEES, me.group === 'B' ? 'B' : 'A');
             } catch {
+              track('signin_err');
               say('Sign-in failed. Please try again.', true);
             }
           };
@@ -452,8 +453,10 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
         const dark = document.documentElement.dataset.theme === 'dark';
         g.renderButton(step.querySelector('[data-g]'), { theme: dark ? 'filled_black' : 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', width: 280, locale: (localStorage.getItem('pb-lang2') || 'en') });
         say('');
+        // Diagnostics: did the Google button actually appear?
+        setTimeout(() => { const gb = step.querySelector('[data-g] iframe, [data-g] div[role=button]'); track(gb ? 'g_shown' : 'g_blank'); }, 2500);
       })
-      .catch(() => say('Could not load Google sign-in. Check internet.', true));
+      .catch(() => { track('g_fail'); say('Could not load Google sign-in. Check internet.', true); });
     return;
   }
 
