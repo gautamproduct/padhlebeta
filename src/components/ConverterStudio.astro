@@ -182,9 +182,12 @@ const sliders = [
             <button type="button" data-cs-view="page">Page</button>
             <button type="button" data-cs-view="sheet">Printed sheet</button>
           </div>
-          <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-original>Hold to see original</button>
+          <span class="cs-stage__acts">
+            <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-edit-toggle aria-expanded="false">✏️ Edit page</button>
+            <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-original>Hold to see original</button>
+          </span>
         </div>
-        <div class="cs-edit" role="toolbar" aria-label="Edit this page">
+        <div class="cs-edit" hidden data-cs-edit role="toolbar" aria-label="Edit this page">
           <div class="cs-seg cs-seg--sm" role="radiogroup" aria-label="Edit tool">
             <button type="button" data-cs-tool="none" aria-checked="true">Move</button>
             <button type="button" data-cs-tool="keep" title="Drag a box over a diagram to keep its original colours">Protect area</button>
@@ -382,6 +385,8 @@ const sliders = [
     padding: var(--space-3) var(--space-5); font-family: var(--font-ui); font-size: 0.875rem; font-weight: 600;
   }
   .cs-edit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 0 var(--space-5) var(--space-2); font-family: var(--font-ui); font-size: 0.8125rem; }
+  .cs-edit[hidden] { display: none; }
+  .cs-stage__acts { display: inline-flex; gap: var(--space-2); flex-wrap: wrap; justify-content: flex-end; }
   .cs-edit__pens { display: inline-flex; gap: 6px; }
   .cs-edit__pens[hidden] { display: none; }
   .cs-edit__pens button { width: 22px; height: 22px; border-radius: 50%; background: var(--c); border: 2px solid var(--border); cursor: pointer; }
