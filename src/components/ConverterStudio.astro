@@ -577,4 +577,14 @@ const sliders = [
   .cs-edit [data-cs-clear] { color: #b42318; background: #fff; }
   .cs-edit button:disabled { opacity: 1; color: #8d889c !important; background: #faf8f4 !important; border-color: #e7e2d8 !important; }
   .cs-edit .cs-edit__hint { color: #5b5670; }
+
+  /* Phones: comfortable 40px+ tap targets (page tick, invert, All/None, toggles) */
+  @media (max-width:860px){
+    .cs-t__inc { width: 28px !important; height: 28px !important; }
+    .cs-t__inv { min-width: 36px; min-height: 36px; }
+    .cs-t__inc::after, .cs-t__inv::after { content: "" ; position: absolute; inset: -12px; }
+    .cs-t__inc, .cs-t__inv { position: relative; }
+    [data-cs-all], [data-cs-none] { min-height: 40px; min-width: 52px; padding: 0 12px; }
+    .cs-pane input[type=checkbox] { width: 22px; height: 22px; }
+  }
 </style>

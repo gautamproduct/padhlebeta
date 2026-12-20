@@ -24,11 +24,11 @@ const YEAR_LINK = 'https://pages.razorpay.com/padhlebeta'; // ₹299 lifetime pa
 const YEAR_RUPEES = 299;
 const payHref = (link: string, email: string) => `${link}${link.includes('?') ? '&' : '?'}email=${encodeURIComponent(email)}`;
 const mmss = (ms: number) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
-const offerOn = (endsAt: number) => !!PAY_LINK_FULL && endsAt > Date.now();
+const offerOnBase = (endsAt: number) => !!PAY_LINK_FULL && endsAt > Date.now();
 
 /** After the free download: a small, dismissible launch-offer nudge with the real remaining time. */
 export function showOfferNudge(email: string, endsAt: number) {
-  if (!offerOn(endsAt) || document.querySelector('.pbpw__nudge')) return;
+  if (!offerOnBase(endsAt) || document.querySelector('.pbpw__nudge')) return;
   const n = document.createElement('div');
   n.className = 'pbpw__nudge';
   n.setAttribute('role', 'status');
@@ -37,7 +37,7 @@ export function showOfferNudge(email: string, endsAt: number) {
     <a href="${payHref(PAY_LINK, email)}" target="_blank" rel="noopener" style="background:var(--accent,#3554f5);color:var(--accent-fg,#fff);border-radius:10px;padding:10px 12px;font-weight:800;text-decoration:none;white-space:nowrap">Get Pro</a>
     <button type="button" aria-label="Close" style="background:none;border:0;font-size:18px;cursor:pointer;color:var(--fg-subtle,#6b7085);min-width:32px;min-height:32px">×</button>`;
   const t = n.querySelector<HTMLElement>('[data-t]')!;
-  const iv = window.setInterval(() => { if (!offerOn(endsAt)) { clearInterval(iv); n.remove(); } else t.textContent = mmss(endsAt - Date.now()); }, 1000);
+  const iv = window.setInterval(() => { if (!offerOnBase(endsAt)) { clearInterval(iv); n.remove(); } else t.textContent = mmss(endsAt - Date.now()); }, 1000);
   n.querySelector('button')!.addEventListener('click', () => { clearInterval(iv); n.remove(); });
   document.body.appendChild(n);
 }
@@ -70,6 +70,9 @@ export function hasPass(): boolean {
   return !!p && p.until > Date.now();
 }
 /** This browser had a real (signed-in) Pro pass that has now run out. */
+/** Hindi copy for the main paywall card (other strings fall back to English). */
+const HI = (() => { try { return (localStorage.getItem('pb-lang2') || '').startsWith('hi'); } catch { return false; } });
+const tx = (en: string, hi: string) => (HI() ? hi : en);
 function proEnded(): boolean {
   const p = read<CachedPass>(PASS_KEY);
   return !!p && !!p.email && !p.email.startsWith('pay_') && !p.email.startsWith('page:') && p.until <= Date.now();
@@ -351,7 +354,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
     offer.forEach((el) => (el.hidden = true));
     const intro = document.createElement('div');
     intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Your PDF is ready</div><div class="pbpw__hs">Your first PDF is free</div></div><p class="pbpw__p" style="margin:18px 0 14px">Sign in with Google to download it.</p>`;
-    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${proOnly ? 'Logo remover is a Pro feature' : proEnded() ? 'Your Pro has ended' : 'You\'ve used your free PDF'}</div><div class="pbpw__hs">${proOnly ? 'Remove coaching logos &amp; watermarks from every page.' : proEnded() ? 'Renew to keep unlimited PDFs and every tool.' : 'Toppers don&#39;t stop at one PDF.'}</div></div><div class="pbpw__price" style="margin-top:18px"><s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s><span class="pbpw__rs">₹</span><span data-fp>${browserArm()}</span><span class="pbpw__per">${s.per}</span></div><p class="pbpw__chai">☕ Less than a samosa &amp; chai · launch price</p><p class="pbpw__ftimer" data-ft><span class="pbpw__dot"></span>Launch price ends in <b data-ftt>30:00</b></p><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul><p class="pbpw__pro">Sign in to pay · Already Pro? <b>Sign in to unlock</b></p>`;
+    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${proOnly ? tx('Logo remover is a Pro feature', 'लोगो हटाना Pro फ़ीचर है') : proEnded() ? tx('Your Pro has ended', 'आपका Pro खत्म हो गया') : tx('You\'ve used your free PDF', 'आपकी फ्री PDF इस्तेमाल हो गई')}</div><div class="pbpw__hs">${proOnly ? tx('Remove coaching logos &amp; watermarks from every page.', 'हर पेज से कोचिंग लोगो और वॉटरमार्क हटाएँ।') : proEnded() ? tx('Renew to keep unlimited PDFs and every tool.', 'अनलिमिटेड PDF और सारे टूल्स के लिए रिन्यू करें।') : tx('Toppers don&#39;t stop at one PDF.', 'टॉपर्स एक PDF पर नहीं रुकते।')}</div></div><div class="pbpw__price" style="margin-top:18px"><s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s><span class="pbpw__rs">₹</span><span data-fp>${browserArm()}</span><span class="pbpw__per">${s.per}</span></div><p class="pbpw__chai">${tx('☕ Less than a samosa &amp; chai · launch price', '☕ एक समोसा-चाय से भी कम · लॉन्च प्राइस')}</p><p class="pbpw__ftimer" data-ft><span class="pbpw__dot"></span>${tx('Launch price ends in', 'लॉन्च प्राइस खत्म होने में')} <b data-ftt>30:00</b></p><ul class="pbpw__feat"><li>${tx('Unlimited PDF downloads for 30 days', '30 दिन तक अनलिमिटेड PDF डाउनलोड')}</li><li>${tx('Logo &amp; watermark remover', 'लोगो और वॉटरमार्क हटाने का टूल')}</li><li>${tx('Print-ready white A4, saves up to 60% ink', 'प्रिंट के लिए तैयार सफ़ेद A4, 60% तक इंक बचत')}</li><li>${tx('Every exam-form tool, on all your devices', 'हर एग्ज़ाम-फ़ॉर्म टूल, आपके सभी डिवाइस पर')}</li></ul><p class="pbpw__pro">${tx('Sign in to pay · Already Pro? <b>Sign in to unlock</b>', 'पेमेंट के लिए साइन इन करें · पहले से Pro? <b>साइन इन करके अनलॉक करें</b>')}</p>`;
     wrap.querySelector('.pbpw__box')!.prepend(intro);
     // First-card countdown (before sign-in). Same window continues after sign-in (server honours firstSeen()).
     if (premiumOnly) {
@@ -362,13 +365,17 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
         shown = true;
         const ft = wrap.querySelector<HTMLElement>('[data-ft]');
         if (!ft) return;
+        if (proEnded()) { ft.hidden = true; const ch = wrap.querySelector('.pbpw__chai'); if (ch) ch.innerHTML = tx('☕ Renewal price for returning students', '☕ पुराने स्टूडेंट्स के लिए रिन्यूअल प्राइस'); return clearInterval(tid); }
         const left = ends - Date.now();
-        if (left <= 0) { ft.hidden = true; const fp = wrap.querySelector('[data-fp]'); if (fp) fp.textContent = String(REGULAR_RUPEES); const ch = wrap.querySelector('.pbpw__chai'); if (ch) ch.innerHTML = '☕ Less than a samosa &amp; chai'; return clearInterval(tid); }
+        if (left <= 0) { ft.hidden = true; const fp = wrap.querySelector('[data-fp]'); if (fp) fp.textContent = String(REGULAR_RUPEES); const ch = wrap.querySelector('.pbpw__chai'); if (ch) ch.innerHTML = tx('☕ Less than a samosa &amp; chai', '☕ एक समोसा-चाय से भी कम'); return clearInterval(tid); }
         const b = ft.querySelector('[data-ftt]'); if (b) b.textContent = mmss(left);
       };
       const tid = setInterval(tick, 1000); tick(); requestAnimationFrame(tick); // second call runs once the card is on the page (no 30:00 / ₹30 flash)
     }
     const payStep = (email: string, endsAt: number, launch = PRICE_RUPEES, group = 'A') => {
+      const renew = proEnded(); // returning students renew at ₹30 (user decision 20 Dec)
+      const offerOn = (e: number) => renew || offerOnBase(e);
+      if (renew) launch = 30;
       const LAUNCH_LINKS: Record<number, string> = { 30: PAY_LINK };
       if (!LAUNCH_LINKS[launch]) launch = PRICE_RUPEES;
       track('offer', launch);
@@ -386,7 +393,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
         const on = offerOn(endsAt);
         if (on) {
           priceEl.innerHTML = `${strike}<span class="pbpw__rs">₹</span>${launch}<span class="pbpw__per">${s.per}</span>`;
-          subEl.innerHTML = `<span class="pbpw__dot"></span>Launch price ends in <b data-t>${mmss(endsAt - Date.now())}</b>`;
+          subEl.innerHTML = renew ? 'Renewal price · One-time payment · No auto-renew' : `<span class="pbpw__dot"></span>Launch price ends in <b data-t>${mmss(endsAt - Date.now())}</b>`;
         } else {
           priceEl.innerHTML = `${strike}<span class="pbpw__rs">₹</span>${PRICE_LINK_PRICE()}<span class="pbpw__per">${s.per}</span>`;
           subEl.textContent = 'One-time payment · No auto-renew';
@@ -397,7 +404,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
       const PRICE_LINK_PRICE = () => (PAY_LINK_FULL ? REGULAR_RUPEES : launch);
       const link = () => (offerOn(endsAt) || !PAY_LINK_FULL ? (LAUNCH_LINKS[launch] ?? PAY_LINK) : PAY_LINK_FULL);
       const payLabel = () => s.pay.replace(String(PRICE_RUPEES), String(offerOn(endsAt) || !PAY_LINK_FULL ? launch : REGULAR_RUPEES));
-      if (render()) tick = window.setInterval(() => {
+      if (render() && !renew) tick = window.setInterval(() => {
         if (!wrap.isConnected) return clearInterval(tick);
         const t = wrap.querySelector('[data-t]');
         if (offerOn(endsAt)) { if (t) t.textContent = mmss(endsAt - Date.now()); }
