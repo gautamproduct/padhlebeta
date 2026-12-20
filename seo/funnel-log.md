@@ -88,3 +88,33 @@
 **Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
 
 **Suggested (not made):** (1) Fix scripts/funnel.mjs so 'paid' rows store/read the price arm separately from the lifetime group. (2) wall → signin fell to 28% in 1d. Check whether the ₹299 lifetime line (group B) or the "Step 1 of 2" line changed it, by splitting wall → signin by group. (3) Duplicate-payment guard: if an account already has an active pass, show "Pro is already active" instead of the pay button.
+
+## 2026-12-20 (day 4 of tracking; run at 23:48 IST; 7d window covers ~3.4 days)
+
+**Funnel (unique browsers/accounts)**
+
+| stage | 7d | step conv | 1d | step conv |
+|---|---|---|---|---|
+| land | 2795 | | 787 | |
+| dl_try | 1681 | 60.1% | 443 | 56.3% |
+| dl_free | 1665 | 99.0% | 409 | 92.3% |
+| wall | 819 | 49.2% of dl_free | 213 | 52.1% |
+| logo_try (side path) | 399 | 48.7% of wall | 97 | 45.5% |
+| logo_dl (side path) | 109 | 27.3% of logo_try | 28 | 28.9% |
+| signin | 264 | 32.2% of wall | 69 | 32.4% |
+| offer | 275 | 104.2% of signin | 72 | 104.3% |
+| pay_click | 104 | 37.8% of offer | 30 | 41.7% |
+| paid | 73 | 70.2% of pay_click | 22 | 73.3% |
+| unlock | 79 | | 24 | |
+
+**Price test:** ended 18 Dec by the owner, ARMS = [30]. No change this run. Script 7d by arm: ₹30 offer 254, paid 32 (only paid events before the lifetime test went live), ₹40 offer 27, paid 4. Paid events since 18 Dec are still recorded under the lifetime group (A 26 / B 10 in 7d; A 15 / B 7 in 1d), so the script's per-price ₹/offer is still unreliable. Real ₹ per offer user from Razorpay: last 24h ₹700 / 72 offers = **₹9.72** (all ₹30/₹50).
+
+**Lifetime ₹299 test (group B, 20%):** 0 ₹299 payments in Razorpay (7d). Group B paid 7 of 22 in the last 24h (32%), more than its 20% share. All B payments were ₹30/₹50, so the ₹299 option shown alongside isn't taking sales away from ₹30.
+
+**Real revenue (Razorpay, captured, last 7d; earliest payment 17 Dec):** 81 payments = 67 × ₹30 + 4 × ₹40 + 10 × ₹50 = **₹2,670 gross**. Last 24h: 22 payments = 20 × ₹30 + 2 × ₹50 = **₹700** (best day so far; 19 Dec was ₹520). Failed in 7d: 14; in 24h: 4, all UPI `payment_timed_out`. No duplicate captured payments by the same buyer in 24h, no refunds.
+
+**Biggest drop (≥100 entering, main pay path):** wall → signin, 819 → 264 (32.2% retained; 1d 32.4%, recovered from 28.0% on 19 Dec). offer → pay_click comes next at 37.8% (1d 41.7%, up from 32.8%). The logo side path is lower (27.3%) but isn't on the pay path.
+
+**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
+
+**Suggested (not made):** (1) Still open: fix scripts/funnel.mjs so 'paid' rows keep the price arm separate from the lifetime group A/B. (2) Split wall → signin by lifetime group, to see whether the ₹299 line affects sign-in. (3) UPI timeouts (4/day) are now the main loss after pay_click. Once the pause lifts, add an honest "finish the payment in your UPI app within a few minutes" note on the return/waiting screen.
