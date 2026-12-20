@@ -31,7 +31,10 @@ const SAVE_LIVE = false; // flip to true once the ₹20 page exists
 const YEAR_PAISE = 29900; // ₹299 lifetime
 const YEAR_MS = 100 * 365 * 864e5; // lifetime = 100 years
 const YEAR_PCT = 20;
-const YEAR_LIVE = true; // A/B test started 18 Dec 2026
+// A/B test started 18 Dec 2026; stops offering ₹299 to new group-B students at the end of 25 Dec 2026 IST.
+// (₹299 payments still unlock — YEAR_PAISE stays in PAID_PAISE.)
+const YEAR_LIVE_UNTIL = Date.UTC(2026, 11, 25, 18, 30); // 26 Dec 00:00 IST
+const yearLive = () => Date.now() < YEAR_LIVE_UNTIL;
 const PAID_PAISE = new Set([...ARMS.map((r) => r * 100), 5000, SAVE_PAISE, YEAR_PAISE]); // ₹40 removed permanently 18 Dec 2026
 async function groupFor(env: Env, key: string): Promise<'A' | 'B'> {
   const saved = await env.PASSES.get('grp:' + key);
@@ -373,7 +376,7 @@ export default {
         await env.PASSES.put('offer:' + key, String(start));
       }
       const launchPrice = start ? await armFor(env, key, body.arm) : 0;
-      const group = YEAR_LIVE && start ? await groupFor(env, key) : 'A';
+      const group = yearLive() && start ? await groupFor(env, key) : 'A';
       return json({ email, passUntil, freeUsed, offerEndsAt: start ? start + OFFER_MS : 0, launchPrice, group }, 200, h);
     }
 

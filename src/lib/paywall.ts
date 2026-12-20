@@ -69,6 +69,11 @@ export function hasPass(): boolean {
   const p = read<CachedPass>(PASS_KEY);
   return !!p && p.until > Date.now();
 }
+/** This browser had a real (signed-in) Pro pass that has now run out. */
+function proEnded(): boolean {
+  const p = read<CachedPass>(PASS_KEY);
+  return !!p && !!p.email && !p.email.startsWith('pay_') && !p.email.startsWith('page:') && p.until <= Date.now();
+}
 /** Lifetime count of successful (actually delivered) downloads in this browser. */
 function usedToday(): number {
   return read<{ n: number }>(FREE_KEY)?.n ?? 0;
@@ -346,7 +351,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
     offer.forEach((el) => (el.hidden = true));
     const intro = document.createElement('div');
     intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Your PDF is ready</div><div class="pbpw__hs">Your first PDF is free</div></div><p class="pbpw__p" style="margin:18px 0 14px">Sign in with Google to download it.</p>`;
-    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${proOnly ? 'Logo remover is a Pro feature' : 'You\'ve used your free PDF'}</div><div class="pbpw__hs">${proOnly ? 'Remove coaching logos &amp; watermarks from every page.' : 'Toppers don&#39;t stop at one PDF.'}</div></div><div class="pbpw__price" style="margin-top:18px"><s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s><span class="pbpw__rs">₹</span><span data-fp>${browserArm()}</span><span class="pbpw__per">${s.per}</span></div><p class="pbpw__chai">☕ Less than a samosa &amp; chai · launch price</p><p class="pbpw__ftimer" data-ft><span class="pbpw__dot"></span>Launch price ends in <b data-ftt>30:00</b></p><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul><p class="pbpw__pro">Sign in to pay · Already Pro? <b>Sign in to unlock</b></p>`;
+    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${proOnly ? 'Logo remover is a Pro feature' : proEnded() ? 'Your Pro has ended' : 'You\'ve used your free PDF'}</div><div class="pbpw__hs">${proOnly ? 'Remove coaching logos &amp; watermarks from every page.' : proEnded() ? 'Renew to keep unlimited PDFs and every tool.' : 'Toppers don&#39;t stop at one PDF.'}</div></div><div class="pbpw__price" style="margin-top:18px"><s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s><span class="pbpw__rs">₹</span><span data-fp>${browserArm()}</span><span class="pbpw__per">${s.per}</span></div><p class="pbpw__chai">☕ Less than a samosa &amp; chai · launch price</p><p class="pbpw__ftimer" data-ft><span class="pbpw__dot"></span>Launch price ends in <b data-ftt>30:00</b></p><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul><p class="pbpw__pro">Sign in to pay · Already Pro? <b>Sign in to unlock</b></p>`;
     wrap.querySelector('.pbpw__box')!.prepend(intro);
     // First-card countdown (before sign-in). Same window continues after sign-in (server honours firstSeen()).
     if (premiumOnly) {
@@ -358,7 +363,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
         const ft = wrap.querySelector<HTMLElement>('[data-ft]');
         if (!ft) return;
         const left = ends - Date.now();
-        if (left <= 0) { ft.hidden = true; const fp = wrap.querySelector('[data-fp]'); if (fp) fp.textContent = String(REGULAR_RUPEES); return clearInterval(tid); }
+        if (left <= 0) { ft.hidden = true; const fp = wrap.querySelector('[data-fp]'); if (fp) fp.textContent = String(REGULAR_RUPEES); const ch = wrap.querySelector('.pbpw__chai'); if (ch) ch.innerHTML = '☕ Less than a samosa &amp; chai'; return clearInterval(tid); }
         const b = ft.querySelector('[data-ftt]'); if (b) b.textContent = mmss(left);
       };
       const tid = setInterval(tick, 1000); tick();
@@ -368,6 +373,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
       if (!LAUNCH_LINKS[launch]) launch = PRICE_RUPEES;
       track('offer', launch);
       track('grp', group);
+      write('pb_grp', group);
       const ht = wrap.querySelector<HTMLElement>('.pbpw__emoji .pbpw__hs'); if (ht) ht.textContent = `Don't let ₹${launch} stand between you and your dream college.`;
       const strike = `<s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s>`;
       intro.remove();
@@ -498,23 +504,27 @@ function renewNudge() {
   const p = read<CachedPass>(PASS_KEY);
   if (!p || !p.email || p.email.startsWith('pay_') || p.email.startsWith('page:')) return;
   const left = p.until - Date.now();
-  if (left <= 0 || left > 7 * 864e5) return; // only the last 7 days (lifetime never)
+  if (left > 7 * 864e5 || left < -30 * 864e5) return; // last 7 days, or up to 30 days after it ended (lifetime never)
   if (read<string>('pb_renew_hide') === today()) return; // closed today → back tomorrow
   const days = Math.ceil(left / 864e5);
-  const when = days <= 1 && new Date(p.until).toDateString() === new Date().toDateString() ? 'ends today' : `ends in ${days} day${days > 1 ? 's' : ''}`;
+  const ended = left <= 0;
+  const when = ended ? 'has ended' : days <= 1 && new Date(p.until).toDateString() === new Date().toDateString() ? 'ends today' : `ends in ${days} day${days > 1 ? 's' : ''}`;
   const bar = document.createElement('div');
   bar.setAttribute('role', 'status');
+  bar.className = 'pb-renew';
+  if (!document.getElementById('pb-renew-css')) { const st = document.createElement('style'); st.id = 'pb-renew-css'; st.textContent = 'body:has([data-cs-ws]:not([hidden])) .pb-renew{bottom:auto!important;top:12px}'; document.head.appendChild(st); }
   bar.style.cssText = 'position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9998;width:min(600px,calc(100vw - 24px));box-sizing:border-box;background:linear-gradient(135deg,#1b1640 0%,#2a1f5c 60%,#3a2a6e 100%);color:#fff;padding:16px;border-radius:20px;box-shadow:0 18px 40px rgba(27,22,64,.35),inset 0 0 0 1px rgba(255,215,140,.25);font-family:inherit';
   const gold = 'linear-gradient(135deg,#ffe29a,#f5b041)';
-  bar.innerHTML = `<div style="display:flex;align-items:center;gap:12px"><div style="width:40px;height:40px;flex:none;border-radius:12px;background:${gold};display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z" fill="#2a1a00"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" fill="#2a1a00" opacity=".7"/></svg></div><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:15px">Your <span style="color:#ffd27a">Pro</span> ${when.replace(/(\d+ days?|today)/, '<span style="color:#ffd27a">$1</span>')}</div><div style="font-size:12.5px;opacity:.75;margin-top:2px">Keep unlimited PDFs and every tool. Remaining days carry over.</div></div><button aria-label="Close" style="background:none;border:0;color:#fff;opacity:.55;font-size:20px;cursor:pointer;padding:0 4px;align-self:flex-start">×</button></div><div style="display:flex;gap:10px;margin-top:14px"><a data-r="30" style="flex:1;text-align:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:14px;padding:9px 6px;text-decoration:none;font-weight:800;font-size:14px">Renew ₹30<div style="font-size:11px;font-weight:600;opacity:.7">30 days · ₹1/day</div></a><a data-r="299" style="flex:1.3;text-align:center;position:relative;background:${gold};color:#2a1a00;border-radius:14px;padding:9px 6px;text-decoration:none;font-weight:800;font-size:14px;box-shadow:0 6px 18px rgba(245,176,65,.4)"><span style="position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:#22c55e;color:#fff;font-size:10px;padding:2px 8px;border-radius:999px;letter-spacing:.4px;white-space:nowrap">BEST VALUE</span>Lifetime ₹299<div style="font-size:11px;font-weight:700;opacity:.8">Pay once · never renew</div></a></div>`;
+  bar.innerHTML = `<div style="display:flex;align-items:center;gap:12px"><div style="width:40px;height:40px;flex:none;border-radius:12px;background:${gold};display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z" fill="#2a1a00"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" fill="#2a1a00" opacity=".7"/></svg></div><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:15px">Your <span style="color:#ffd27a">Pro</span> ${when.replace(/(\d+ days?|today|ended)/, '<span style="color:#ffd27a">$1</span>')}</div><div style="font-size:12.5px;opacity:.75;margin-top:2px">${ended ? 'Renew to keep unlimited PDFs and every tool.' : 'Keep unlimited PDFs and every tool. Remaining days carry over.'}</div></div><button aria-label="Close" style="background:none;border:0;color:#fff;opacity:.55;font-size:20px;cursor:pointer;padding:0 4px;align-self:flex-start">×</button></div><div style="display:flex;gap:10px;margin-top:14px"><a data-r="30" style="flex:1;text-align:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:14px;padding:9px 6px;text-decoration:none;font-weight:800;font-size:14px">Renew ₹30<div style="font-size:11px;font-weight:600;opacity:.7">30 days · ₹1/day</div></a><a data-r="299" style="flex:1.3;text-align:center;position:relative;background:${gold};color:#2a1a00;border-radius:14px;padding:9px 6px;text-decoration:none;font-weight:800;font-size:14px;box-shadow:0 6px 18px rgba(245,176,65,.4)"><span style="position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:#22c55e;color:#fff;font-size:10px;padding:2px 8px;border-radius:999px;letter-spacing:.4px;white-space:nowrap">BEST VALUE</span>Lifetime ₹299<div style="font-size:11px;font-weight:700;opacity:.8">Pay once · never renew</div></a></div>`;
   const links: Record<string, string> = { 30: PAY_LINK, 299: YEAR_LINK };
+  if (read<string>('pb_grp') !== 'B') bar.querySelector('a[data-r="299"]')?.remove();
   bar.querySelectorAll<HTMLAnchorElement>('a[data-r]').forEach((a) => {
     a.href = payHref(links[a.dataset.r!], p.email); a.target = '_blank'; a.rel = 'noopener';
     a.addEventListener('click', () => track('pay_click', Number(a.dataset.r)));
   });
   bar.querySelector('button')!.addEventListener('click', () => { write('pb_renew_hide', today()); bar.remove(); });
   document.body.appendChild(bar);
-  track('renew_nudge', days);
+  track('renew_nudge', ended ? 0 : days);
 }
 
 export function claimLinkPayment() {
