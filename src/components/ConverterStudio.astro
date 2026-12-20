@@ -466,4 +466,19 @@ const sliders = [
     .cs-stage__bar, .cs-pages__bar { padding: var(--space-2) var(--space-4); }
     .cs-summary { padding: var(--space-3) var(--space-4); }
   }
+
+  /* ---- polish pass: buttons & segmented controls ---- */
+  .cs-btn, .cs-seg button { transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .08s ease, color .15s ease; -webkit-tap-highlight-color: transparent; }
+  .cs-btn:active:not(:disabled), .cs-seg button:active { transform: scale(0.97); }
+  .cs-btn:focus-visible, .cs-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .cs-btn--primary { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff) 0%, var(--accent) 100%); border-color: color-mix(in srgb, var(--accent) 80%, #000); letter-spacing: .01em; box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 8px 20px color-mix(in srgb, var(--accent) 32%, transparent); }
+  .cs-btn--primary:hover:not(:disabled) { background: linear-gradient(180deg, var(--accent) 0%, var(--accent-hover) 100%); box-shadow: 0 1px 0 rgba(255,255,255,.2) inset, 0 10px 24px color-mix(in srgb, var(--accent) 40%, transparent); }
+  .cs-btn--ghost { background: var(--bg-elev); border-color: color-mix(in srgb, var(--border) 80%, #000 8%); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .cs-btn--ghost:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent) 5%, var(--bg-elev)); }
+  .cs-seg { background: color-mix(in srgb, var(--bg-soft) 85%, #000 4%); border-color: color-mix(in srgb, var(--border) 85%, #000 6%); box-shadow: inset 0 1px 2px rgba(0,0,0,.05); }
+  .cs-seg button:hover:not([aria-checked='true']) { color: var(--fg); background: color-mix(in srgb, var(--bg-elev) 55%, transparent); }
+  .cs-seg button[aria-checked='true'] { background: var(--bg-elev); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.04); }
+  .cs-edit [data-cs-undo] { border-left: 0; margin-left: 2px; }
+  .cs-edit [data-cs-clear] { background: #fff; border-color: #f1c9c4; }
+  .cs-edit [data-cs-clear]:hover { background: #fff5f3; border-color: #d9302c; }
 </style>
