@@ -126,6 +126,7 @@ const others = platforms.filter((o) => o.slug !== p.slug);
         <p>Drag the slider — this is exactly what happens to your pages.</p>
       </header>
       <BeforeAfter />
+      <figure class="pb-shot"><img src={url(`/images/${p.slug}-dark-to-white-pdf.png`)} alt={`${p.name} notes PDF converted from black background to white A4 for printing – before and after`} width="1200" height="675" loading="lazy" decoding="async" /><figcaption>{`${p.name} notes: dark PDF (left) and the white A4 version from Padhle Beta (right).`}</figcaption></figure>
     </div>
   </section>
 
@@ -250,3 +251,5 @@ const others = platforms.filter((o) => o.slug !== p.slug);
   }
   .other-links a:hover { border-color: var(--accent); text-decoration: none; }
 </style>
+
+<style is:global>.pb-shot{margin:24px auto 0;max-width:820px}.pb-shot img{width:100%;height:auto;border-radius:14px;border:1px solid var(--border,#e5e7eb);display:block}.pb-shot figcaption{font-size:.85rem;opacity:.7;text-align:center;margin-top:8px}</style>

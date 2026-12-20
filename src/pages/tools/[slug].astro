@@ -125,6 +125,7 @@ import DarkToWhiteFeature from '~/components/DarkToWhiteFeature.astro';
           <p>Drag the slider — this is exactly what happens to your pages.</p>
         </header>
         <BeforeAfter />
+        <div class="pb-shots"><figure><img src={url('/images/dark-pdf-to-white-before-after.png')} alt="Black background notes PDF converted to white A4 PDF with Padhle Beta – before and after" width="1200" height="675" loading="lazy" decoding="async" /><figcaption>Physics notes: dark → white</figcaption></figure><figure><img src={url('/images/dark-biology-notes-to-white-pdf.png')} alt="Dark biology notes PDF converted to print-ready white PDF, diagram colours kept" width="1200" height="675" loading="lazy" decoding="async" /><figcaption>Biology notes: colours kept</figcaption></figure><figure><img src={url('/images/dark-maths-notes-to-white-pdf.png')} alt="Dark maths notes PDF converted to clean white A4 in black and white mode" width="1200" height="675" loading="lazy" decoding="async" /><figcaption>Maths notes: black & white</figcaption></figure><figure><img src={url('/images/current-affairs-pdf-print-white.png')} alt="Dark current affairs PDF converted to a cheap white print, 4 pages per sheet" width="1200" height="675" loading="lazy" decoding="async" /><figcaption>Current affairs: 4 per sheet</figcaption></figure></div>
       </div>
     </section>
   )}
@@ -409,3 +410,5 @@ import DarkToWhiteFeature from '~/components/DarkToWhiteFeature.astro';
     margin-top: var(--space-2);
   }
 </style>
+
+<style is:global>.pb-shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:24px}.pb-shots img{width:100%;height:auto;border-radius:12px;border:1px solid var(--border,#e5e7eb);display:block}.pb-shots figcaption{font-size:.85rem;opacity:.7;text-align:center;margin-top:6px}</style>

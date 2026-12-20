@@ -83,6 +83,13 @@ export default defineConfig({
         else if (path.startsWith('/tools/') || path.startsWith('/print/') || path.startsWith('/exam-tools/') || path.startsWith('/category/')) item.priority = 0.9;
         else if (path.startsWith('/blog/')) item.priority = 0.6;
         if (path === '/tools/dark-to-light/') item.priority = 1.0;
+        // Image sitemap entries so Google Images finds our before/after pictures.
+        const origin = new URL(item.url).origin + BASE_PREFIX;
+        const pm = path.match(/^\/(?:hi\/)?print\/([a-z0-9-]+-notes)\/$/);
+        const imgs = pm ? [`${pm[1]}-dark-to-white-pdf`]
+          : path === '/tools/dark-to-light/' ? ['dark-pdf-to-white-before-after', 'dark-biology-notes-to-white-pdf', 'dark-maths-notes-to-white-pdf', 'current-affairs-pdf-print-white']
+          : path === '/' ? ['dark-pdf-to-white-before-after', 'dark-biology-notes-to-white-pdf'] : [];
+        if (imgs.length) item.img = imgs.map((n) => ({ url: `${origin}/images/${n}.png` }));
         if (BLOG_DATES[path]) item.lastmod = new Date(BLOG_DATES[path]).toISOString();
         const links = hreflangLinks(path);
         if (links) item.links = links;

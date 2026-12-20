@@ -129,6 +129,7 @@ import HomeTasks from '~/components/HomeTasks.astro';
         <p data-i18n="sec.baSub">Drag the slider. Auto mode flips black board slides to pure white A4 while leaving white pages untouched.</p>
       </header>
       <BeforeAfter />
+      <div class="pb-shots"><figure><img src={url('/images/dark-pdf-to-white-before-after.png')} alt="Black background notes PDF converted to white A4 PDF with Padhle Beta – before and after" width="1200" height="675" loading="lazy" decoding="async" /><figcaption>Physics notes: dark → white</figcaption></figure><figure><img src={url('/images/dark-biology-notes-to-white-pdf.png')} alt="Dark biology notes PDF converted to print-ready white PDF, diagram colours kept" width="1200" height="675" loading="lazy" decoding="async" /><figcaption>Biology notes: colours kept</figcaption></figure></div>
     </div>
   </section>
 
@@ -512,3 +513,5 @@ import HomeTasks from '~/components/HomeTasks.astro';
   .steps3 h3 { font-size: 1.1875rem; margin-bottom: var(--space-2); }
   .steps3 p { font-family: var(--font-ui); font-size: 0.9375rem; line-height: 1.6; color: var(--fg-muted); margin: 0; }
 </style>
+
+<style is:global>.pb-shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:24px}.pb-shots img{width:100%;height:auto;border-radius:12px;border:1px solid var(--border,#e5e7eb);display:block}.pb-shots figcaption{font-size:.85rem;opacity:.7;text-align:center;margin-top:6px}</style>
