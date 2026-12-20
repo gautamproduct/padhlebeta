@@ -97,6 +97,23 @@ const THUMB_W = 240;
 const A4: [number, number] = [595.28, 841.89];
 const MM = 72 / 25.4;
 
+/** Small, quick celebration when a PDF downloads. Skipped for reduced-motion users. */
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const colors = ['#5a2fd0', '#f2cd6e', '#16a34a', '#1d5fd6', '#f07a1a'];
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483000;overflow:hidden';
+  for (let i = 0; i < 70; i++) {
+    const p = document.createElement('i');
+    const x = 50 + (Math.random() - 0.5) * 30, dx = (Math.random() - 0.5) * 90, dy = 60 + Math.random() * 50;
+    p.style.cssText = `position:absolute;left:${x}vw;top:38vh;width:8px;height:12px;border-radius:2px;background:${colors[i % colors.length]};opacity:1`;
+    box.appendChild(p);
+    p.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${dx}vw,${dy}vh) rotate(${Math.random() * 720}deg)`, opacity: 0 }], { duration: 1400 + Math.random() * 900, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' });
+  }
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 2600);
+}
+
 export function mountStudio(root: HTMLElement) {
   // The editor is moved to <body> below, so look up elements in both places.
   const wsEl = root.querySelector<HTMLElement>('[data-cs-ws]')!;
@@ -556,6 +573,7 @@ export function mountStudio(root: HTMLElement) {
   const setTool = (t: typeof tool) => {
     tool = t;
     previewWrap.dataset.tool = t;
+    $('[data-cs-edit]').dataset.tool = t;
     $$<HTMLButtonElement>('[data-cs-tool]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.csTool === t)));
     pensEl.hidden = t !== 'pen';
     $('[data-cs-edit-hint]').textContent = {
@@ -622,6 +640,7 @@ export function mountStudio(root: HTMLElement) {
     }
     drag = null;
     refreshPage(p);
+    const bar = $('[data-cs-edit]'); bar.classList.remove('is-saved'); void bar.offsetWidth; bar.classList.add('is-saved');
   };
   preview.addEventListener('pointerup', endDrag);
   preview.addEventListener('pointercancel', () => { drag = null; renderPreview(); });
@@ -698,6 +717,7 @@ export function mountStudio(root: HTMLElement) {
       lastDownload = { blob, name };
       busyText.textContent = 'Finishing your PDF…';
       const ok = await downloadNotesPdf(blob, name);
+      if (ok) confetti();
       busyText.textContent = '';
       $('[data-cs-done-msg]').textContent = ok
         ? `${name} has been downloaded. Print it at 100% scale (“Actual size”).`

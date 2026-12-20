@@ -184,12 +184,12 @@ const sliders = [
           </div>
           <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-original>Hold to see original</button>
         </div>
-        <div class="cs-edit" role="toolbar" aria-label="Edit this page">
+        <div class="cs-edit" data-cs-edit data-tool="none" role="toolbar" aria-label="Edit this page">
           <div class="cs-seg cs-seg--sm" role="radiogroup" aria-label="Edit tool">
-            <button type="button" data-cs-tool="none" aria-checked="true">No edit</button>
-            <button type="button" data-cs-tool="keep" title="Drag a box over a diagram to keep its original colours">Keep diagram as is</button>
-            <button type="button" data-cs-tool="cover" title="Drag a box to cover a logo, watermark or note with white">White-out</button>
-            <button type="button" data-cs-tool="pen" title="Draw or underline on the page">Draw</button>
+            <button type="button" data-cs-tool="none" aria-checked="true">○ No edit</button>
+            <button type="button" data-cs-tool="keep" title="Drag a box over a diagram to keep its original colours">🖼️ Keep diagram as is</button>
+            <button type="button" data-cs-tool="cover" title="Drag a box to cover a logo, watermark or note with white">⬜ White-out</button>
+            <button type="button" data-cs-tool="pen" title="Draw or underline on the page">✏️ Draw</button>
           </div>
           <span class="cs-edit__pens" data-cs-pens hidden>
             <button type="button" data-cs-pen="#1f1a33" aria-label="Black pen" style="--c:#1f1a33" aria-checked="true"></button>
@@ -197,7 +197,7 @@ const sliders = [
             <button type="button" data-cs-pen="#1d5fd6" aria-label="Blue pen" style="--c:#1d5fd6"></button>
             <button type="button" data-cs-pen="hl" aria-label="Yellow highlighter" style="--c:#ffe14d"></button>
           </span>
-          <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-undo>Undo</button>
+          <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-undo>↶ Undo</button>
           <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-clear>Clear page</button>
           <p class="cs-edit__hint" data-cs-edit-hint>Optional: fix a page before you download.</p>
         </div>
@@ -382,8 +382,22 @@ const sliders = [
     display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
     padding: var(--space-3) var(--space-5); font-family: var(--font-ui); font-size: 0.875rem; font-weight: 600;
   }
-  .cs-edit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 0 var(--space-5) var(--space-2); font-family: var(--font-ui); font-size: 0.8125rem; }
+  .cs-edit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-family: var(--font-ui); font-size: 0.8125rem; }
+  .cs-edit { margin: 0 var(--space-5) var(--space-2); padding: 8px 10px; background: #fff; border: 1px solid #e4dfd3; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .cs-edit .cs-seg { background: #f6f3ec; }
+  .cs-edit [data-cs-tool] { font-weight: 600; }
+  .cs-edit [data-cs-tool="keep"][aria-checked="true"] { background: #efe9ff; color: #5a2fd0; box-shadow: inset 0 0 0 1.5px #5a2fd0; }
+  .cs-edit [data-cs-tool="cover"][aria-checked="true"] { background: #fff0ee; color: #c2362b; box-shadow: inset 0 0 0 1.5px #d9302c; }
+  .cs-edit [data-cs-tool="pen"][aria-checked="true"] { background: #eaf1ff; color: #1d5fd6; box-shadow: inset 0 0 0 1.5px #1d5fd6; }
+  .cs-edit [data-cs-undo] { margin-left: 4px; padding-left: 12px; border-left: 1px solid #e4dfd3; border-radius: 0; }
+  .cs-edit [data-cs-clear] { color: #b42318; }
+  .cs-edit__hint { padding: 6px 10px; border-radius: 8px; border-left: 3px solid #c9c2b2; background: #f8f6f1; color: #5b5670; }
+  .cs-edit[data-tool="keep"] .cs-edit__hint { border-left-color: #5a2fd0; background: #f5f1ff; color: #3d2a86; }
+  .cs-edit[data-tool="cover"] .cs-edit__hint { border-left-color: #d9302c; background: #fff5f3; color: #8a2a21; }
+  .cs-edit[data-tool="pen"] .cs-edit__hint { border-left-color: #1d5fd6; background: #f1f6ff; color: #1b3f86; }
   .cs-edit__hint { flex-basis: 100%; margin: 0; color: var(--fg-muted, #666); font-weight: 500; font-size: 0.78rem; }
+  .cs-edit.is-saved { animation: csSaved .5s ease; }
+  @keyframes csSaved { 0% { box-shadow: 0 0 0 0 rgba(22,163,74,.45); } 100% { box-shadow: 0 0 0 10px rgba(22,163,74,0); } }
   .cs-edit__pens { display: inline-flex; gap: 6px; }
   .cs-edit__pens[hidden] { display: none; }
   .cs-edit__pens button { width: 22px; height: 22px; border-radius: 50%; background: var(--c); border: 2px solid var(--border); cursor: pointer; }
