@@ -561,15 +561,6 @@ export function mountStudio(root: HTMLElement) {
     if (t !== 'none' && view === 'sheet') { view = 'page'; syncControls(); renderPreview(); }
   };
   $$<HTMLButtonElement>('[data-cs-tool]').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.csTool as typeof tool)));
-  const editBar = $('[data-cs-edit]');
-  const editToggle = $('[data-cs-edit-toggle]');
-  editToggle.addEventListener('click', () => {
-    const open = editBar.hidden;
-    editBar.hidden = !open;
-    editToggle.setAttribute('aria-expanded', String(open));
-    editToggle.textContent = open ? '✓ Done editing' : '✏️ Edit page';
-    if (!open) setTool('none');
-  });
   $$<HTMLButtonElement>('[data-cs-pen]').forEach((b) => b.addEventListener('click', () => {
     penColor = b.dataset.csPen!;
     $$<HTMLButtonElement>('[data-cs-pen]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
