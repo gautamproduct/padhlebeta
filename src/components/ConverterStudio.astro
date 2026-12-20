@@ -186,10 +186,10 @@ const sliders = [
         </div>
         <div class="cs-edit" data-cs-edit data-tool="none" role="toolbar" aria-label="Edit this page">
           <div class="cs-seg cs-seg--sm" role="radiogroup" aria-label="Edit tool">
-            <button type="button" data-cs-tool="none" aria-checked="true">○ No edit</button>
-            <button type="button" data-cs-tool="keep" title="Drag a box over a diagram to keep its original colours">🖼️ Keep diagram as is</button>
-            <button type="button" data-cs-tool="cover" title="Drag a box to cover a logo, watermark or note with white">⬜ White-out</button>
-            <button type="button" data-cs-tool="pen" title="Draw or underline on the page">✏️ Draw</button>
+            <button type="button" data-cs-tool="none" aria-checked="true"><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3l7 17 2.5-7.5L21 10z"/></svg>No edit</button>
+            <button type="button" data-cs-tool="keep" title="Drag a box over a diagram to keep its original colours"><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Keep diagram as is</button>
+            <button type="button" data-cs-tool="cover" title="Drag a box to cover a logo, watermark or note with white"><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21h10"/><path d="M5.5 14.5l8-8a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H8.5z"/><path d="M9.5 10.5l5 5"/></svg>White-out</button>
+            <button type="button" data-cs-tool="pen" title="Draw or underline on the page"><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l5 5L9 20H4v-5z"/><path d="M13 6l5 5"/></svg>Draw</button>
           </div>
           <span class="cs-edit__pens" data-cs-pens hidden>
             <button type="button" data-cs-pen="#1f1a33" aria-label="Black pen" style="--c:#1f1a33" aria-checked="true"></button>
@@ -197,7 +197,7 @@ const sliders = [
             <button type="button" data-cs-pen="#1d5fd6" aria-label="Blue pen" style="--c:#1d5fd6"></button>
             <button type="button" data-cs-pen="hl" aria-label="Yellow highlighter" style="--c:#ffe14d"></button>
           </span>
-          <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-undo>↶ Undo</button>
+          <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-undo><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
           <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-clear>Clear page</button>
           <p class="cs-edit__hint" data-cs-edit-hint>Optional: fix a page before you download.</p>
         </div>
@@ -385,6 +385,7 @@ const sliders = [
   .cs-edit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-family: var(--font-ui); font-size: 0.8125rem; }
   .cs-edit { margin: 0 var(--space-5) var(--space-2); padding: 8px 10px; background: #fff; border: 1px solid #e4dfd3; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
   .cs-edit .cs-seg { background: #f6f3ec; }
+  .cs-ico { width: 15px; height: 15px; margin-right: 5px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .cs-edit [data-cs-tool] { font-weight: 600; }
   .cs-edit [data-cs-tool="keep"][aria-checked="true"] { background: #efe9ff; color: #5a2fd0; box-shadow: inset 0 0 0 1.5px #5a2fd0; }
   .cs-edit [data-cs-tool="cover"][aria-checked="true"] { background: #fff0ee; color: #c2362b; box-shadow: inset 0 0 0 1.5px #d9302c; }
@@ -417,6 +418,7 @@ const sliders = [
   .cs-thumbs {
     list-style: none; margin: 0; padding: var(--space-3) var(--space-5) var(--space-4);
     display: flex; gap: var(--space-3); overflow-x: auto; background: var(--bg-elev);
+    min-height: 150px; flex-shrink: 0;
   }
   .cs-thumbs :global(li) {
     position: relative; flex: 0 0 auto; width: 132px; padding: 5px; border-radius: 10px;
@@ -457,6 +459,9 @@ const sliders = [
     .cs-panel { grid-row: 2; border-right: 0; border-top: 1px solid var(--border); max-height: 44vh; }
     .cs-pane { padding: var(--space-4); }
     .cs-thumbs :global(li) { width: 96px; }
+    .cs-thumbs { min-height: 118px; }
+    .cs-edit { margin: 0 var(--space-4) var(--space-2); padding: 6px 8px; gap: 6px; }
+    .cs-edit__hint { padding: 4px 8px; }
     .cs-top__actions .cs-btn--ghost:first-of-type { display: none; }
     .cs-stage__bar, .cs-pages__bar { padding: var(--space-2) var(--space-4); }
     .cs-summary { padding: var(--space-3) var(--space-4); }
