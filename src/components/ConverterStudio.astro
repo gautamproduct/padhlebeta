@@ -186,9 +186,9 @@ const sliders = [
         </div>
         <div class="cs-edit" role="toolbar" aria-label="Edit this page">
           <div class="cs-seg cs-seg--sm" role="radiogroup" aria-label="Edit tool">
-            <button type="button" data-cs-tool="none" aria-checked="true">Move</button>
-            <button type="button" data-cs-tool="keep" title="Drag a box over a diagram to keep its original colours">Protect area</button>
-            <button type="button" data-cs-tool="cover" title="Drag a box to cover a logo, watermark or note with white">Cover area</button>
+            <button type="button" data-cs-tool="none" aria-checked="true">No edit</button>
+            <button type="button" data-cs-tool="keep" title="Drag a box over a diagram to keep its original colours">Keep diagram as is</button>
+            <button type="button" data-cs-tool="cover" title="Drag a box to cover a logo, watermark or note with white">White-out</button>
             <button type="button" data-cs-tool="pen" title="Draw or underline on the page">Draw</button>
           </div>
           <span class="cs-edit__pens" data-cs-pens hidden>
@@ -199,6 +199,7 @@ const sliders = [
           </span>
           <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-undo>Undo</button>
           <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-clear>Clear page</button>
+          <p class="cs-edit__hint" data-cs-edit-hint>Optional: fix a page before you download.</p>
         </div>
         <div class="cs-preview" data-cs-preview-wrap>
           <canvas data-cs-preview></canvas>
@@ -382,6 +383,7 @@ const sliders = [
     padding: var(--space-3) var(--space-5); font-family: var(--font-ui); font-size: 0.875rem; font-weight: 600;
   }
   .cs-edit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 0 var(--space-5) var(--space-2); font-family: var(--font-ui); font-size: 0.8125rem; }
+  .cs-edit__hint { flex-basis: 100%; margin: 0; color: var(--fg-muted, #666); font-weight: 500; font-size: 0.78rem; }
   .cs-edit__pens { display: inline-flex; gap: 6px; }
   .cs-edit__pens[hidden] { display: none; }
   .cs-edit__pens button { width: 22px; height: 22px; border-radius: 50%; background: var(--c); border: 2px solid var(--border); cursor: pointer; }

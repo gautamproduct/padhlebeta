@@ -558,6 +558,12 @@ export function mountStudio(root: HTMLElement) {
     previewWrap.dataset.tool = t;
     $$<HTMLButtonElement>('[data-cs-tool]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.csTool === t)));
     pensEl.hidden = t !== 'pen';
+    $('[data-cs-edit-hint]').textContent = {
+      none: 'Optional: fix a page before you download.',
+      keep: 'Drag a box over a diagram or photo on the page — it keeps its original colours.',
+      cover: 'Drag a box over a logo, watermark or anything you don’t want printed — it turns white.',
+      pen: 'Pick a colour and draw on the page to underline or mark. Undo removes the last mark.',
+    }[t];
     if (t !== 'none' && view === 'sheet') { view = 'page'; syncControls(); renderPreview(); }
   };
   $$<HTMLButtonElement>('[data-cs-tool]').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.csTool as typeof tool)));
