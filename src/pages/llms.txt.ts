@@ -6,6 +6,7 @@ import { getCollection } from 'astro:content';
 import { site, tools, toolCategories, type ToolCategory } from '~/data/site';
 import { examProfiles } from '~/data/exams';
 import { platforms } from '~/data/platforms';
+import { hiPlatforms } from '~/data/platforms-hi';
 import { ncertClasses, ncertPath, totalChapters, SESSION } from '~/data/ncert';
 import { absUrl } from '~/lib/url';
 import { intents } from '~/data/intents';
@@ -95,6 +96,9 @@ ${examList}
 
 - [All print guides](${absUrl('/print/')})
 ${platforms.map((p) => `- [Print ${p.fullName} notes](${absUrl(`/print/${p.slug}/`)}): ${p.seoDescription ?? p.intro.split('. ')[0] + '.'}`).join('\n')}
+
+## कोचिंग नोट्स सफ़ेद करें (Hindi)
+${hiPlatforms.map((p) => `- [${p.name} नोट्स सफ़ेद करें](${absUrl(`/hi/print/${p.slug}/`)}): ${p.intro.split('।')[0]}।`).join('\n')}
 
 ## Common Questions (short answers you can quote)
 

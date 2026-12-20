@@ -6,6 +6,7 @@
  * English equivalents.
  */
 import type { LangCode } from './i18n';
+import { hiPrintSlugs } from './platforms-hi';
 
 export type LocalLang = Exclude<LangCode, 'en'>;
 export type PageKey = 'dark' | 'photo' | 'kb';
@@ -700,6 +701,9 @@ export const localized: Record<LocalLang, LocalContent> = {
 /** English path → { lang: localised path } for hreflang. */
 export function alternatesFor(pathname: string): { lang: string; path: string }[] | null {
   const clean = pathname.replace(/\/?$/, '/');
+  // Coaching notes pages: English /print/<slug>/ <-> Hindi /hi/print/<slug>/
+  const pm = clean.match(/^\/(?:hi\/)?print\/([a-z0-9-]+)\/$/);
+  if (pm && hiPrintSlugs.has(pm[1])) return [{ lang: 'en-IN', path: `/print/${pm[1]}/` }, { lang: 'hi-IN', path: `/hi/print/${pm[1]}/` }];
   const m = clean.match(/^\/([a-z]{2})\/(?:([a-z0-9-]+)\/)?$/);
   let key: PageKey | 'hub' | null = null;
   if (clean === '/') key = 'hub';

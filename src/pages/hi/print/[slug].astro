@@ -1,0 +1,58 @@
+---
+/** Hindi coaching-notes landing page, e.g. /hi/print/physics-wallah-notes/. Paired with /print/<slug>/ via hreflang. */
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import ConverterStudio from '~/components/ConverterStudio.astro';
+import { hiPlatforms, type HiPlatform } from '~/data/platforms-hi';
+import { site } from '~/data/site';
+import { url, absUrl } from '~/lib/url';
+
+export function getStaticPaths() {
+  return hiPlatforms.map((p) => ({ params: { slug: p.slug }, props: { p } }));
+}
+const { p } = Astro.props as { p: HiPlatform };
+const h1 = `${p.name} के काले नोट्स सफ़ेद A4 पर प्रिंट करें`;
+const title = `${p.name} नोट्स PDF सफ़ेद करें – 60% इंक बचाएँ (मुफ़्त)`;
+const desc = `${p.name} की काली बैकग्राउंड वाली PDF को सफ़ेद, प्रिंट-रेडी A4 में बदलें। ${p.exams} के लिए। कुछ अपलोड नहीं होता, सब आपके फ़ोन में।`;
+const steps = [
+  `${p.name} की PDF अपने फ़ोन या लैपटॉप में डाउनलोड करें।`,
+  'ऊपर कन्वर्टर में PDF चुनें।',
+  `सुझाई सेटिंग (${p.perSheet} पेज प्रति शीट${p.grayscale ? ', ब्लैक एंड व्हाइट' : ''}) रखें और Download PDF दबाएँ।`,
+];
+const pageUrl = absUrl(`/hi/print/${p.slug}/`);
+const others = hiPlatforms.filter((o) => o.slug !== p.slug).slice(0, 10);
+const jsonLd = [
+  { '@context': 'https://schema.org', '@type': 'HowTo', name: h1, inLanguage: 'hi-IN', step: steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, text: s })) },
+  { '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: 'hi-IN', mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+  { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: site.name, item: absUrl('/') },
+    { '@type': 'ListItem', position: 2, name: 'हिन्दी', item: absUrl('/hi/') },
+    { '@type': 'ListItem', position: 3, name: h1, item: pageUrl },
+  ] },
+];
+---
+<BaseLayout title={title} rawTitle description={desc} jsonLd={jsonLd} lang="hi-IN" ogLocale="hi_IN" ogImage="/og/dark-to-light.png">
+  <section class="section page-hero" lang="hi-IN">
+    <div class="container">
+      <nav class="loc-crumbs" aria-label="Breadcrumb"><a href={url('/')}>{site.name}</a> › <a href={url('/hi/')}>हिन्दी</a> › <span>{p.name}</span></nav>
+      <header class="page-head">
+        <h1>{h1}</h1>
+        <p>{p.intro}</p>
+        <p><small>🔒 आपकी फ़ाइल किसी सर्वर पर नहीं जाती। <a href={url(`/print/${p.slug}/`)} hreflang="en">Read in English</a></small></p>
+      </header>
+      <div class="tool-card" id="tool"><ConverterStudio dropTitle={steps[0]} defaults={{ perSheet: p.perSheet, grayscale: p.grayscale }} /></div>
+      <div class="prose">
+        <h2>कैसे करें</h2>
+        <ol>{steps.map((s) => <li>{s}</li>)}</ol>
+        <p><strong>टिप:</strong> {p.tip}</p>
+        <h2>सवाल-जवाब</h2>
+        {p.faq.map(([q, a]) => <details open><summary><strong>{q}</strong></summary><p>{a}</p></details>)}
+        <h2>दूसरी कोचिंग के नोट्स</h2>
+        <ul>{others.map((o) => <li><a href={url(`/hi/print/${o.slug}/`)}>{o.name} नोट्स सफ़ेद करें</a></li>)}</ul>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+<style>
+  .loc-crumbs { font-size: .9rem; margin-bottom: 1rem; opacity: .85; }
+  .prose details { margin-bottom: .75rem; }
+</style>

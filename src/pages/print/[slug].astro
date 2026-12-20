@@ -8,6 +8,7 @@ import ConverterStudio from '~/components/ConverterStudio.astro';
 import { getTool, site } from '~/data/site';
 import { platforms, type Platform } from '~/data/platforms';
 import { url, absUrl } from '~/lib/url';
+import { hiPrintSlugs } from '~/data/platforms-hi';
 import type { GetStaticPaths } from 'astro';
 
 export const getStaticPaths: GetStaticPaths = () =>
@@ -108,6 +109,7 @@ const others = platforms.filter((o) => o.slug !== p.slug);
           <h1>How to print {p.fullName} {p.slug.endsWith('-notes') ? 'notes' : ''} without wasting ink</h1>
           <p class="lede">{p.intro}</p>
           <p class="aka">Also searched as: {p.aliases.join(', ')}</p>
+          {hiPrintSlugs.has(p.slug) && <p class="aka"><a href={url(`/hi/print/${p.slug}/`)} hreflang="hi" lang="hi">हिंदी में पढ़ें →</a></p>}
         </div>
         <div id="tool" class="tool-card">
           <ConverterStudio dropTitle={`Drop your ${p.name} PDF here`} defaults={{ perSheet: p.defaults.perSheet, grayscale: p.defaults.grayscale }} />
