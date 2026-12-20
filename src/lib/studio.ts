@@ -30,6 +30,7 @@ type Page = {
   thumbCanvas: HTMLCanvasElement;
   /** Per-page edits in 0–1 page coordinates. */
   edits: Edits;
+  redo?: Edits;
 };
 
 type Rect = { x: number; y: number; w: number; h: number };
@@ -60,6 +61,17 @@ function applyEdits(img: ImageData, orig: ImageData, edits: Edits): ImageData {
   return ctx.getImageData(0, 0, W, H);
 }
 
+/** Cut `pct`% off every edge. */
+function cropImage(img: ImageData, pct: number): ImageData {
+  if (!pct) return img;
+  const W = img.width, H = img.height;
+  const dx = Math.round(W * pct / 100), dy = Math.round(H * pct / 100);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
+  ctx.putImageData(img, 0, 0);
+  return ctx.getImageData(dx, dy, Math.max(1, W - dx * 2), Math.max(1, H - dy * 2));
+}
+
 function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke, W: number, H: number) {
   if (!s.pts.length) return;
   ctx.save();
@@ -87,6 +99,8 @@ type Settings = Omit<Enhance, 'invert'> & {
   paper: 'a4' | 'original';
   quality: number;
   eraseOn: boolean;
+  /** % trimmed off every edge (page crop). */
+  crop: number;
   /** Set when the grid came from a "slides per page" preset; re-optimised on orientation/page changes. */
   perPage: number | null;
 };
@@ -134,6 +148,7 @@ export function mountStudio(root: HTMLElement) {
     border: true,
     paper: init.paper ?? 'a4',
     quality: 150,
+    crop: 0,
   };
 
   const drop = $('[data-cs-drop]');
@@ -181,6 +196,9 @@ export function mountStudio(root: HTMLElement) {
   });
   const included = () => pages.filter((p) => p.include);
   const perSheet = () => s.cols * s.rows;
+  const cropK = () => 1 - (2 * s.crop) / 100;
+  const pw = (p: Page) => p.widthPt * cropK();
+  const ph = (p: Page) => p.heightPt * cropK();
   const cloneImg = (img: ImageData) => new ImageData(new Uint8ClampedArray(img.data), img.width, img.height);
 
   async function renderToImage(p: Page, targetWidthPx: number): Promise<ImageData> {
@@ -325,6 +343,7 @@ export function mountStudio(root: HTMLElement) {
   }
 
   function markCurrent() {
+    queueMicrotask(() => syncUndo());
     Array.from(thumbsEl.children).forEach((li, i) => li.classList.toggle('is-current', i === current));
     (thumbsEl.children[current] as HTMLElement | undefined)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
   }
@@ -333,7 +352,7 @@ export function mountStudio(root: HTMLElement) {
     if (!p.thumb) return;
     let img = cloneImg(p.thumb);
     applyEnhance(img, enhanceFor(p, true));
-    img = applyEdits(img, p.thumb, p.edits);
+    img = cropImage(applyEdits(img, p.thumb, p.edits), s.crop);
     drawImage(p.thumbCanvas, img);
     const li = thumbsEl.querySelector(`[data-id="${p.id}"] .cs-t__inv`);
     li?.setAttribute('aria-pressed', String(invertFor(p)));
@@ -371,6 +390,16 @@ export function mountStudio(root: HTMLElement) {
     if (!showOriginal) { applyEnhance(img, enhanceFor(p)); img = applyEdits(img, previewCache.img, p.edits); }
     lastPreview = img;
     drawImage(preview, img);
+    if (s.crop && !showOriginal) {
+      const ctx = preview.getContext('2d')!, W = preview.width, H = preview.height;
+      const dx = W * s.crop / 100, dy = H * s.crop / 100;
+      ctx.save();
+      ctx.fillStyle = 'rgba(31,26,51,0.38)';
+      ctx.fillRect(0, 0, W, dy); ctx.fillRect(0, H - dy, W, dy); ctx.fillRect(0, dy, dx, H - 2 * dy); ctx.fillRect(W - dx, dy, dx, H - 2 * dy);
+      ctx.strokeStyle = '#3b5bdb'; ctx.lineWidth = Math.max(2, W / 300); ctx.setLineDash([10, 6]);
+      ctx.strokeRect(dx, dy, W - 2 * dx, H - 2 * dy);
+      ctx.restore();
+    }
     fitPreview();
     previewLabel.textContent = showOriginal
       ? 'Original'
@@ -383,7 +412,7 @@ export function mountStudio(root: HTMLElement) {
       const m = s.margin * MM, g = s.gap * MM;
       const cellW = (sheet[0] - m * 2 - g * (s.cols - 1)) / s.cols;
       const cellH = (sheet[1] - m * 2 - g * (s.rows - 1)) / s.rows;
-      return { sheet, cellW, cellH, m, g, scale: Math.min(cellW / first.widthPt, cellH / first.heightPt) };
+      return { sheet, cellW, cellH, m, g, scale: Math.min(cellW / pw(first), cellH / ph(first)) };
     };
     const portrait = fit(A4);
     const landscape = fit([A4[1], A4[0]]);
@@ -405,8 +434,8 @@ export function mountStudio(root: HTMLElement) {
     const slice = inc.slice(sheetIdx * perSheet(), (sheetIdx + 1) * perSheet());
     slice.forEach((p, i) => {
       const col = i % s.cols, row = Math.floor(i / s.cols);
-      const k = Math.min(g.cellW / p.widthPt, g.cellH / p.heightPt);
-      const w = p.widthPt * k, h = p.heightPt * k;
+      const k = Math.min(g.cellW / pw(p), g.cellH / ph(p));
+      const w = pw(p) * k, h = ph(p) * k;
       const x = g.m + col * (g.cellW + g.g) + (g.cellW - w) / 2;
       const y = g.m + row * (g.cellH + g.g) + (g.cellH - h) / 2;
       if (p.thumbCanvas.width) ctx.drawImage(p.thumbCanvas, x * scale, y * scale, w * scale, h * scale);
@@ -480,7 +509,7 @@ export function mountStudio(root: HTMLElement) {
       if (el instanceof HTMLInputElement && el.type === 'checkbox') el.checked = Boolean(s[key]);
       else el.value = String(s[key]);
       const out = wsEl.querySelector(`[data-cs-out="${key}"]`);
-      if (out) out.textContent = key === 'margin' || key === 'gap' ? `${s[key]} mm` : `${s[key]}%`;
+      if (out) out.textContent = key === 'margin' || key === 'gap' ? `${s[key]} mm` : key === 'crop' ? (s.crop ? `${s.crop}%` : 'Off') : `${s[key]}%`;
     });
     $<HTMLInputElement>('[data-cs-erase-toggle]').checked = s.eraseOn; setProOnly(s.eraseOn);
     $('[data-cs-erase]').hidden = !s.eraseOn;
@@ -515,7 +544,7 @@ export function mountStudio(root: HTMLElement) {
     el.addEventListener('input', () => {
       (s as any)[key] = el instanceof HTMLInputElement && el.type === 'checkbox' ? el.checked : Number(el.value);
       if (key === 'cols' || key === 'rows') s.perPage = null; // manual grid wins
-      if (key === 'margin' || key === 'gap') applyPerPage();
+      if (key === 'margin' || key === 'gap' || key === 'crop') applyPerPage();
       const layoutOnly = ['cols', 'rows', 'margin', 'gap', 'border'].includes(key);
       if (layoutOnly) view = 'sheet';
       onChange(!layoutOnly);
@@ -570,6 +599,8 @@ export function mountStudio(root: HTMLElement) {
   // ---------- page edits: protect / cover / draw ----------
   let tool: 'none' | 'keep' | 'cover' | 'pen' = 'none';
   let penColor = '#1f1a33';
+  let penSize: 's' | 'm' | 'l' = 'm';
+  const PEN_W = { s: 0.0025, m: 0.004, l: 0.007 }, HL_W = { s: 0.012, m: 0.018, l: 0.028 };
   const pensEl = $('[data-cs-pens]');
   const setTool = (t: typeof tool) => {
     tool = t;
@@ -590,9 +621,20 @@ export function mountStudio(root: HTMLElement) {
     penColor = b.dataset.csPen!;
     $$<HTMLButtonElement>('[data-cs-pen]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
   }));
-  const refreshPage = (p: Page) => { renderPreview(); paintThumb(p); if (view === 'sheet') renderSheet(); };
-  $('[data-cs-undo]').addEventListener('click', () => { const p = pages[current]; if (p?.edits.length) { p.edits.pop(); refreshPage(p); } });
-  $('[data-cs-clear]').addEventListener('click', () => { const p = pages[current]; if (p?.edits.length) { p.edits = []; refreshPage(p); } });
+  const refreshPage = (p: Page) => { renderPreview(); paintThumb(p); if (view === 'sheet') renderSheet(); syncUndo(); };
+  $$<HTMLButtonElement>('[data-cs-pen-size]').forEach((b) => b.addEventListener('click', () => {
+    penSize = b.dataset.csPenSize as typeof penSize;
+    $$<HTMLButtonElement>('[data-cs-pen-size]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+  }));
+  const syncUndo = () => {
+    const p = pages[current];
+    $<HTMLButtonElement>('[data-cs-undo]').disabled = !p?.edits.length;
+    $<HTMLButtonElement>('[data-cs-redo]').disabled = !p?.redo?.length;
+    $<HTMLButtonElement>('[data-cs-clear]').disabled = !p?.edits.length;
+  };
+  $('[data-cs-undo]').addEventListener('click', () => { const p = pages[current]; const e = p?.edits.pop(); if (e) { (p.redo ??= []).push(e); refreshPage(p); } });
+  $('[data-cs-redo]').addEventListener('click', () => { const p = pages[current]; const e = p?.redo?.pop(); if (e) { p.edits.push(e); refreshPage(p); } });
+  $('[data-cs-clear]').addEventListener('click', () => { const p = pages[current]; if (p?.edits.length) { p.redo = [...(p.redo ?? []), ...p.edits.reverse()]; p.edits = []; refreshPage(p); } });
 
   const toPage = (e: PointerEvent): [number, number] => {
     const r = preview.getBoundingClientRect();
@@ -621,7 +663,7 @@ export function mountStudio(root: HTMLElement) {
     e.preventDefault();
     preview.setPointerCapture(e.pointerId);
     const pt = toPage(e);
-    drag = { start: pt, stroke: tool === 'pen' ? { c: penColor, w: penColor === 'hl' ? 0.018 : 0.004, pts: [pt] } : undefined };
+    drag = { start: pt, stroke: tool === 'pen' ? { c: penColor, w: (penColor === 'hl' ? HL_W : PEN_W)[penSize], pts: [pt] } : undefined };
     drawOverlay(pt);
   });
   preview.addEventListener('pointermove', (e) => {
@@ -634,11 +676,13 @@ export function mountStudio(root: HTMLElement) {
     if (!drag) return;
     const p = pages[current];
     const pt = toPage(e);
+    const before = p.edits.length;
     if (drag.stroke) p.edits.push({ k: 'pen', s: drag.stroke });
     else {
       const r = { x: Math.min(drag.start[0], pt[0]), y: Math.min(drag.start[1], pt[1]), w: Math.abs(pt[0] - drag.start[0]), h: Math.abs(pt[1] - drag.start[1]) };
       if (r.w > 0.005 && r.h > 0.005) p.edits.push({ k: tool as 'keep' | 'cover', r });
     }
+    if (p.edits.length > before) p.redo = [];
     drag = null;
     refreshPage(p);
     const bar = $('[data-cs-edit]'); bar.classList.remove('is-saved'); void bar.offsetWidth; bar.classList.add('is-saved');
@@ -700,11 +744,11 @@ export function mountStudio(root: HTMLElement) {
         if (!p.thumb) { p.dark = meanLuminance(img) < DARK_THRESHOLD; p.invert = p.dark; }
         const src = p.edits.length ? cloneImg(img) : img;
         applyEnhance(img, enhanceFor(p));
-        img = applyEdits(img, src, p.edits);
+        img = cropImage(applyEdits(img, src, p.edits), s.crop);
         const c = document.createElement('canvas');
         drawImage(c, img);
         const jpg = await out.embedJpg(await canvasToBytes(c, 'image/jpeg', 0.85));
-        out.addPage([p.widthPt, p.heightPt]).drawImage(jpg, { x: 0, y: 0, width: p.widthPt, height: p.heightPt });
+        out.addPage([pw(p), ph(p)]).drawImage(jpg, { x: 0, y: 0, width: pw(p), height: ph(p) });
       }
       busyText.textContent = 'Laying out pages…';
       busyBar.style.width = '94%';

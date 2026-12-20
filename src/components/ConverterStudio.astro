@@ -136,6 +136,11 @@ const sliders = [
             <button type="button" data-cs-orient="landscape">Landscape</button>
           </div>
           <label class="cs-slider">
+            <span>Page crop · trim edges <output data-cs-out="crop">Off</output></span>
+            <input type="range" min="0" max="20" value="0" data-cs-set="crop" />
+          </label>
+          <p class="cs-note">Cuts the same amount off every edge — removes borders and wasted margins so notes print bigger.</p>
+          <label class="cs-slider">
             <span>Margins <output data-cs-out="margin">10 mm</output></span>
             <input type="range" min="0" max="25" value="10" data-cs-set="margin" />
           </label>
@@ -191,13 +196,19 @@ const sliders = [
             <button type="button" data-cs-tool="cover" title="Drag a box to cover a logo, watermark or note with white"><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21h10"/><path d="M5.5 14.5l8-8a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H8.5z"/><path d="M9.5 10.5l5 5"/></svg>White-out</button>
             <button type="button" data-cs-tool="pen" title="Draw or underline on the page"><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l5 5L9 20H4v-5z"/><path d="M13 6l5 5"/></svg>Draw</button>
           </div>
-          <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-undo><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
-          <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-clear><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>Clear page</button>
+          <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-undo disabled><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
+          <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-redo disabled><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Redo</button>
+          <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-clear disabled><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>Clear page</button>
           <span class="cs-edit__pens" data-cs-pens hidden>
             <button type="button" data-cs-pen="#1f1a33" aria-label="Black pen" style="--c:#1f1a33" aria-checked="true"></button>
             <button type="button" data-cs-pen="#d9302c" aria-label="Red pen" style="--c:#d9302c"></button>
             <button type="button" data-cs-pen="#1d5fd6" aria-label="Blue pen" style="--c:#1d5fd6"></button>
             <button type="button" data-cs-pen="hl" aria-label="Yellow highlighter" style="--c:#ffe14d"></button>
+            <span class="cs-sizes" role="radiogroup" aria-label="Pen size">
+              <button type="button" data-cs-pen-size="s" aria-label="Thin"><i style="--d:4px"></i></button>
+              <button type="button" data-cs-pen-size="m" aria-label="Medium" aria-checked="true"><i style="--d:7px"></i></button>
+              <button type="button" data-cs-pen-size="l" aria-label="Thick"><i style="--d:11px"></i></button>
+            </span>
           </span>
           <p class="cs-edit__hint" data-cs-edit-hint>Optional: fix a page before you download.</p>
         </div>
@@ -540,5 +551,16 @@ const sliders = [
     .cs-tabs { position: sticky; top: 0; z-index: 3; }
     .cs-summary { position: sticky; bottom: 0; z-index: 4; background: var(--bg-elev); border-top: 1px solid var(--border); }
     .cs-thumbs { min-height: 124px; }
+  }
+  /* pen sizes + redo */
+  .cs-sizes { display: inline-flex; gap: 4px; margin-left: 10px; padding-left: 10px; border-left: 1px solid #e4dfd3; }
+  .cs-sizes button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #ddd6c8; background: #fff; display: grid; place-items: center; cursor: pointer; padding: 0; }
+  .cs-sizes button[aria-checked='true'] { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .cs-sizes i { width: var(--d); height: var(--d); border-radius: 50%; background: #1f1a33; }
+  .cs-edit [data-cs-redo] { flex-direction: column; gap: 5px; line-height: 1; padding: 8px 12px; min-width: 64px; font-size: 0.75rem; font-weight: 600; border-radius: 12px; align-self: stretch; background: #fff; border-color: #ddd6c8; align-items: center; justify-content: center; }
+  .cs-edit [data-cs-redo] .cs-ico { margin: 0; width: 16px; height: 16px; }
+  .cs-edit button:disabled { opacity: .45; cursor: default; box-shadow: none; }
+  @media (max-width: 860px) {
+    .cs-edit [data-cs-redo] { flex-direction: row; flex: 1 1 0; gap: 6px; padding: 9px 10px; }
   }
 </style>
