@@ -28,7 +28,53 @@ type Page = {
   invert: boolean;
   thumb?: ImageData;
   thumbCanvas: HTMLCanvasElement;
+  /** Per-page edits in 0–1 page coordinates. */
+  edits: Edits;
 };
+
+type Rect = { x: number; y: number; w: number; h: number };
+type Stroke = { c: string; w: number; pts: [number, number][] };
+type Edit = { k: 'keep' | 'cover'; r: Rect } | { k: 'pen'; s: Stroke };
+type Edits = Edit[];
+
+/** Protect areas keep original pixels, cover areas go white, pen strokes are drawn on top. */
+function applyEdits(img: ImageData, orig: ImageData, edits: Edits): ImageData {
+  if (!edits.length) return img;
+  const W = img.width, H = img.height, d = img.data, o = orig.data;
+  for (const e of edits) {
+    if (e.k === 'pen') continue;
+    const x0 = Math.max(0, Math.floor(e.r.x * W)), y0 = Math.max(0, Math.floor(e.r.y * H));
+    const x1 = Math.min(W, Math.ceil((e.r.x + e.r.w) * W)), y1 = Math.min(H, Math.ceil((e.r.y + e.r.h) * H));
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const i = (y * W + x) * 4;
+      if (e.k === 'cover') { d[i] = d[i + 1] = d[i + 2] = 255; } else { d[i] = o[i]; d[i + 1] = o[i + 1]; d[i + 2] = o[i + 2]; }
+    }
+  }
+  const pens = edits.filter((e): e is { k: 'pen'; s: Stroke } => e.k === 'pen');
+  if (!pens.length) return img;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
+  ctx.putImageData(img, 0, 0);
+  for (const { s } of pens) drawStroke(ctx, s, W, H);
+  return ctx.getImageData(0, 0, W, H);
+}
+
+function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke, W: number, H: number) {
+  if (!s.pts.length) return;
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const hl = s.c === 'hl';
+  ctx.strokeStyle = hl ? 'rgba(255,225,77,0.45)' : s.c;
+  ctx.globalCompositeOperation = hl ? 'multiply' : 'source-over';
+  ctx.lineWidth = Math.max(1, s.w * W);
+  ctx.beginPath();
+  ctx.moveTo(s.pts[0][0] * W, s.pts[0][1] * H);
+  for (const [x, y] of s.pts.slice(1)) ctx.lineTo(x * W, y * H);
+  if (s.pts.length === 1) ctx.lineTo(s.pts[0][0] * W + 0.1, s.pts[0][1] * H);
+  ctx.stroke();
+  ctx.restore();
+}
 
 type Settings = Omit<Enhance, 'invert'> & {
   invertMode: 'auto' | 'all' | 'custom' | 'off';
@@ -97,6 +143,7 @@ export function mountStudio(root: HTMLElement) {
   let view: 'page' | 'sheet' = 'page';
   let showOriginal = false;
   let previewCache: { id: number; img: ImageData } | null = null;
+  let lastPreview: ImageData | null = null;
   let lastDownload: { blob: Blob; name: string } | null = null;
   let baseName = 'notes';
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -167,7 +214,7 @@ export function mountStudio(root: HTMLElement) {
           const pg = await doc.getPage(n);
           const vp = pg.getViewport({ scale: 1 });
           const canvas = document.createElement('canvas');
-          fresh.push({ id: nextId++, doc, pageNo: n, widthPt: vp.width, heightPt: vp.height, include: true, dark: false, invert: false, thumbCanvas: canvas });
+          fresh.push({ id: nextId++, doc, pageNo: n, widthPt: vp.width, heightPt: vp.height, include: true, dark: false, invert: false, thumbCanvas: canvas, edits: [] });
         }
       }
     } catch (err: any) {
@@ -267,8 +314,9 @@ export function mountStudio(root: HTMLElement) {
 
   function paintThumb(p: Page) {
     if (!p.thumb) return;
-    const img = cloneImg(p.thumb);
+    let img = cloneImg(p.thumb);
     applyEnhance(img, enhanceFor(p, true));
+    img = applyEdits(img, p.thumb, p.edits);
     drawImage(p.thumbCanvas, img);
     const li = thumbsEl.querySelector(`[data-id="${p.id}"] .cs-t__inv`);
     li?.setAttribute('aria-pressed', String(invertFor(p)));
@@ -302,8 +350,9 @@ export function mountStudio(root: HTMLElement) {
       if (job !== previewJob) return;
       previewCache = { id: p.id, img };
     }
-    const img = cloneImg(previewCache.img);
-    if (!showOriginal) applyEnhance(img, enhanceFor(p));
+    let img = cloneImg(previewCache.img);
+    if (!showOriginal) { applyEnhance(img, enhanceFor(p)); img = applyEdits(img, previewCache.img, p.edits); }
+    lastPreview = img;
     drawImage(preview, img);
     fitPreview();
     previewLabel.textContent = showOriginal
@@ -500,6 +549,77 @@ export function mountStudio(root: HTMLElement) {
   orig.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') holdOn(); });
   orig.addEventListener('keyup', holdOff);
 
+  // ---------- page edits: protect / cover / draw ----------
+  let tool: 'none' | 'keep' | 'cover' | 'pen' = 'none';
+  let penColor = '#1f1a33';
+  const pensEl = $('[data-cs-pens]');
+  const setTool = (t: typeof tool) => {
+    tool = t;
+    previewWrap.dataset.tool = t;
+    $$<HTMLButtonElement>('[data-cs-tool]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.csTool === t)));
+    pensEl.hidden = t !== 'pen';
+    if (t !== 'none' && view === 'sheet') { view = 'page'; syncControls(); renderPreview(); }
+  };
+  $$<HTMLButtonElement>('[data-cs-tool]').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.csTool as typeof tool)));
+  $$<HTMLButtonElement>('[data-cs-pen]').forEach((b) => b.addEventListener('click', () => {
+    penColor = b.dataset.csPen!;
+    $$<HTMLButtonElement>('[data-cs-pen]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+  }));
+  const refreshPage = (p: Page) => { renderPreview(); paintThumb(p); if (view === 'sheet') renderSheet(); };
+  $('[data-cs-undo]').addEventListener('click', () => { const p = pages[current]; if (p?.edits.length) { p.edits.pop(); refreshPage(p); } });
+  $('[data-cs-clear]').addEventListener('click', () => { const p = pages[current]; if (p?.edits.length) { p.edits = []; refreshPage(p); } });
+
+  const toPage = (e: PointerEvent): [number, number] => {
+    const r = preview.getBoundingClientRect();
+    return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))];
+  };
+  let drag: { start: [number, number]; stroke?: Stroke } | null = null;
+  const drawOverlay = (end: [number, number]) => {
+    if (!lastPreview || !drag) return;
+    const ctx = preview.getContext('2d')!;
+    ctx.putImageData(lastPreview, 0, 0);
+    const W = preview.width, H = preview.height;
+    if (drag.stroke) { drawStroke(ctx, drag.stroke, W, H); return; }
+    const [x0, y0] = drag.start;
+    ctx.save();
+    ctx.fillStyle = tool === 'cover' ? 'rgba(255,255,255,0.85)' : 'rgba(90,47,208,0.12)';
+    ctx.strokeStyle = tool === 'cover' ? '#d9302c' : '#5a2fd0';
+    ctx.lineWidth = Math.max(2, W / 400);
+    ctx.setLineDash([8, 6]);
+    const rx = Math.min(x0, end[0]) * W, ry = Math.min(y0, end[1]) * H, rw = Math.abs(end[0] - x0) * W, rh = Math.abs(end[1] - y0) * H;
+    ctx.fillRect(rx, ry, rw, rh);
+    ctx.strokeRect(rx, ry, rw, rh);
+    ctx.restore();
+  };
+  preview.addEventListener('pointerdown', (e) => {
+    if (tool === 'none' || view !== 'page' || showOriginal || !pages.length) return;
+    e.preventDefault();
+    preview.setPointerCapture(e.pointerId);
+    const pt = toPage(e);
+    drag = { start: pt, stroke: tool === 'pen' ? { c: penColor, w: penColor === 'hl' ? 0.018 : 0.004, pts: [pt] } : undefined };
+    drawOverlay(pt);
+  });
+  preview.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const pt = toPage(e);
+    if (drag.stroke) drag.stroke.pts.push(pt);
+    drawOverlay(pt);
+  });
+  const endDrag = (e: PointerEvent) => {
+    if (!drag) return;
+    const p = pages[current];
+    const pt = toPage(e);
+    if (drag.stroke) p.edits.push({ k: 'pen', s: drag.stroke });
+    else {
+      const r = { x: Math.min(drag.start[0], pt[0]), y: Math.min(drag.start[1], pt[1]), w: Math.abs(pt[0] - drag.start[0]), h: Math.abs(pt[1] - drag.start[1]) };
+      if (r.w > 0.005 && r.h > 0.005) p.edits.push({ k: tool as 'keep' | 'cover', r });
+    }
+    drag = null;
+    refreshPage(p);
+  };
+  preview.addEventListener('pointerup', endDrag);
+  preview.addEventListener('pointercancel', () => { drag = null; renderPreview(); });
+
   // Keyboard: ←/→ move between pages, Esc closes.
   ws.addEventListener('keydown', (e) => {
     const t = e.target as HTMLElement;
@@ -549,10 +669,12 @@ export function mountStudio(root: HTMLElement) {
         let widthPx = (p.widthPt * s.quality) / 72;
         const area = widthPx * ((p.heightPt * s.quality) / 72);
         if (area > 14_000_000) widthPx *= Math.sqrt(14_000_000 / area);
-        const img = await renderToImage(p, Math.round(widthPx));
+        let img = await renderToImage(p, Math.round(widthPx));
         // Thumbnail not analysed yet (export started while loading): detect now.
         if (!p.thumb) { p.dark = meanLuminance(img) < DARK_THRESHOLD; p.invert = p.dark; }
+        const src = p.edits.length ? cloneImg(img) : img;
         applyEnhance(img, enhanceFor(p));
+        img = applyEdits(img, src, p.edits);
         const c = document.createElement('canvas');
         drawImage(c, img);
         const jpg = await out.embedJpg(await canvasToBytes(c, 'image/jpeg', 0.85));
