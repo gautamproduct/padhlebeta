@@ -139,13 +139,12 @@ export const tools: readonly Tool[] = [
     steps: [
       'Choose your dark-background PDF.',
       'Pick how many slides per sheet and whether you want black & white.',
-      'Click “Run tool”.',
-      'Your light, print-ready PDF downloads automatically.',
+      'Click “Download PDF” — your light, print-ready PDF saves straight away.',
     ],
     faq: [
       {
         q: 'How do I convert a dark PDF to a white background for printing?',
-        a: 'Open this page, choose your PDF, keep “Auto” selected and click Run tool. Every page with a dark background is inverted to black text on white, and the new PDF downloads straight away. It takes a few seconds for a 100-page file.',
+        a: 'Open this page, choose your PDF, keep “Auto” selected and click Download PDF. Every page with a dark background is inverted to black text on white, and the new PDF downloads straight away. It takes a few seconds for a 100-page file.',
       },
       {
         q: 'Will it also invert pages that are already white?',

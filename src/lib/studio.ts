@@ -460,7 +460,8 @@ export function mountStudio(root: HTMLElement) {
     const n = included().length;
     const sheets = s.paper === 'original' && perSheet() === 1 ? n : Math.ceil(n / perSheet());
     $('[data-cs-summary]').textContent = n ? `${n} page${n === 1 ? '' : 's'} → ${sheets} sheet${sheets === 1 ? '' : 's'}` : 'No pages selected';
-    $('[data-cs-summary-sub]').textContent = `${perSheet()} per page · ${s.paper === 'a4' || perSheet() > 1 ? 'A4' : 'original size'}`;
+    const saved = n > 1 && sheets < n ? Math.round((1 - sheets / n) * 100) : 0;
+    $('[data-cs-summary-sub]').textContent = `${perSheet()} per page · ${s.paper === 'a4' || perSheet() > 1 ? 'A4' : 'original size'}${saved ? ` · ${saved}% paper saved` : ''}`;
     $('[data-cs-selected]').textContent = `${n} of ${pages.length} pages selected`;
     $<HTMLButtonElement>('[data-cs-download]').disabled = n === 0;
     $('[data-cs-file]').textContent = `${baseName}.pdf · ${pages.length} page${pages.length === 1 ? '' : 's'}`;

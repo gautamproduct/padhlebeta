@@ -60,9 +60,9 @@ const sliders = [
     <div class="cs-body">
       <aside class="cs-panel">
         <div class="cs-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected="true" data-cs-tab="enhance">Enhance</button>
-          <button type="button" role="tab" aria-selected="false" data-cs-tab="layout">Layout</button>
-          <button type="button" role="tab" aria-selected="false" data-cs-tab="export">Export</button>
+          <button type="button" role="tab" aria-selected="true" data-cs-tab="enhance"><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3.5"/></svg>Enhance</button>
+          <button type="button" role="tab" aria-selected="false" data-cs-tab="layout"><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>Layout</button>
+          <button type="button" role="tab" aria-selected="false" data-cs-tab="export"><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>Export</button>
         </div>
 
         <div class="cs-pane" data-cs-pane="enhance">
@@ -114,12 +114,12 @@ const sliders = [
         <div class="cs-pane" data-cs-pane="layout" hidden>
           <p class="cs-label">Slides per page</p>
           <div class="cs-presets">
-            <button type="button" data-cs-count="1">1</button>
-            <button type="button" data-cs-count="2">2</button>
-            <button type="button" data-cs-count="4">4</button>
-            <button type="button" data-cs-count="6">6</button>
-            <button type="button" data-cs-count="9">9</button>
-            <button type="button" data-cs-count="16">16</button>
+            <button type="button" data-cs-count="1"><span class="cs-mini" style="--c:1;--r:1"><i></i></span>1</button>
+            <button type="button" data-cs-count="2"><span class="cs-mini" style="--c:1;--r:2"><i></i><i></i></span>2</button>
+            <button type="button" data-cs-count="4"><span class="cs-mini" style="--c:2;--r:2"><i></i><i></i><i></i><i></i></span>4</button>
+            <button type="button" data-cs-count="6"><span class="cs-mini" style="--c:2;--r:3"><i></i><i></i><i></i><i></i><i></i><i></i></span>6</button>
+            <button type="button" data-cs-count="9"><span class="cs-mini" style="--c:3;--r:3"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>9</button>
+            <button type="button" data-cs-count="16"><span class="cs-mini" style="--c:4;--r:4"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>16</button>
           </div>
           <div class="cs-two">
             <label class="cs-field">Columns
@@ -182,7 +182,7 @@ const sliders = [
             <button type="button" data-cs-view="page">Page</button>
             <button type="button" data-cs-view="sheet">Printed sheet</button>
           </div>
-          <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-original>Hold to see original</button>
+          <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-original><span class="cs-long">Hold to see original</span><span class="cs-short">Original</span></button>
         </div>
         <div class="cs-edit" data-cs-edit data-tool="none" role="toolbar" aria-label="Edit this page">
           <div class="cs-seg cs-seg--sm" role="radiogroup" aria-label="Edit tool">
@@ -191,14 +191,14 @@ const sliders = [
             <button type="button" data-cs-tool="cover" title="Drag a box to cover a logo, watermark or note with white"><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21h10"/><path d="M5.5 14.5l8-8a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H8.5z"/><path d="M9.5 10.5l5 5"/></svg>White-out</button>
             <button type="button" data-cs-tool="pen" title="Draw or underline on the page"><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l5 5L9 20H4v-5z"/><path d="M13 6l5 5"/></svg>Draw</button>
           </div>
+          <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-undo><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
+          <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-clear><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>Clear page</button>
           <span class="cs-edit__pens" data-cs-pens hidden>
             <button type="button" data-cs-pen="#1f1a33" aria-label="Black pen" style="--c:#1f1a33" aria-checked="true"></button>
             <button type="button" data-cs-pen="#d9302c" aria-label="Red pen" style="--c:#d9302c"></button>
             <button type="button" data-cs-pen="#1d5fd6" aria-label="Blue pen" style="--c:#1d5fd6"></button>
             <button type="button" data-cs-pen="hl" aria-label="Yellow highlighter" style="--c:#ffe14d"></button>
           </span>
-          <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-undo><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
-          <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-clear><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>Clear page</button>
           <p class="cs-edit__hint" data-cs-edit-hint>Optional: fix a page before you download.</p>
         </div>
         <div class="cs-preview" data-cs-preview-wrap>
@@ -467,6 +467,32 @@ const sliders = [
     .cs-summary { padding: var(--space-3) var(--space-4); }
   }
 
+
+  /* ---- Printify-inspired + UAT fixes ---- */
+  .cs-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .cs-tabs .cs-ico { margin: 0; }
+  .cs-presets button { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+  .cs-mini { display: grid; grid-template-columns: repeat(var(--c), 1fr); grid-template-rows: repeat(var(--r), 1fr); gap: 2px; width: 22px; height: 28px; padding: 2px; border: 1.5px solid currentColor; border-radius: 3px; opacity: .85; }
+  .cs-mini i { background: currentColor; opacity: .35; border-radius: 1px; }
+  .cs-edit__pens { flex-basis: 100%; }
+  .cs-edit__hint { min-height: 2.6em; display: flex; align-items: center; }
+  .cs-short { display: none; }
+  .cs-preview__label { white-space: nowrap; font-size: 0.72rem !important; bottom: 6px !important; padding: 3px 10px !important; opacity: .85; }
+  .cs-stage__bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; row-gap: 6px; min-width: 0; }
+  @media (max-width: 860px) {
+    .cs-long { display: none; } .cs-short { display: inline; }
+    .cs-tabs { position: sticky; top: 0; z-index: 3; background: var(--bg-elev); }
+    .cs-stage { overflow-y: auto; grid-template-rows: auto auto minmax(180px, 1fr) auto auto; }
+    .cs-edit[data-tool="none"] .cs-edit__hint { display: none; }
+    .cs-edit { min-width: 0; }
+    .cs-edit .cs-seg { min-width: 0; width: 100%; }
+    .cs-edit [data-cs-tool] { flex-direction: column; padding: 5px 2px; font-size: 0.6875rem; white-space: normal; line-height: 1.15; }
+    .cs-edit [data-cs-tool] .cs-ico { margin: 0 0 2px; }
+    .cs-edit [data-cs-undo], .cs-edit [data-cs-clear] { flex-direction: row; gap: 5px; padding: 5px 10px; font-size: 0.75rem; }
+    .cs-edit__hint { min-height: 2.4em; font-size: 0.72rem; }
+    .cs-thumbs { min-height: 0; }
+    .cs-thumbs { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  }
   /* ---- polish pass: buttons & segmented controls ---- */
   .cs-btn, .cs-seg button { transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .08s ease, color .15s ease; -webkit-tap-highlight-color: transparent; }
   .cs-btn:active:not(:disabled), .cs-seg button:active { transform: scale(0.97); }
