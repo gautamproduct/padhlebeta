@@ -389,6 +389,237 @@ export const platforms: readonly Platform[] = [
     ],
   },
   {
+    slug: 'resonance-notes',
+    name: 'Resonance',
+    fullName: 'Resonance Eduventures',
+    aliases: ['Resonance', 'Resonance Kota', 'Reso notes', 'Resonance DLP'],
+    exams: ['JEE Main', 'JEE Advanced', 'NEET'],
+    intro:
+      'Resonance students juggle classroom booklets, DLP modules and online lecture PDFs. The scanned and recorded material is where dark pages creep in: board screenshots and night-mode exports that eat a cartridge in a few chapters. Convert those and keep the printed modules as they are.',
+    materials: [
+      { title: 'Online lecture PDFs', note: 'Convert: dark board backgrounds, 2 per sheet.' },
+      { title: 'Scanned module pages', note: 'Use Black & white to clean up grey scan shadows.' },
+      { title: 'Exercise sheets', note: 'Usually already white: print directly or 4 per sheet for revision.' },
+    ],
+    defaults: { perSheet: '2', grayscale: true },
+    settingsWhy: 'Scans and board screenshots print cleanest in black & white; two per page keeps formulae readable.',
+    tips: ['Print the exercise answer key 4 per sheet as a slim checking booklet.', 'Number pages after converting so a mixed module stays in order.'],
+    faq: [
+      { q: 'How do I print Resonance DLP or lecture PDFs on white paper?', a: 'Choose the PDF in the converter above, keep 2 per sheet and black & white, and download. Everything runs in your browser. Padhle Beta is not affiliated with Resonance.' },
+      { q: 'Will the scanned pages look better?', a: 'Usually yes: black & white output removes most of the grey background from phone scans.' },
+    ],
+  },
+  {
+    slug: 'fiitjee-notes',
+    name: 'FIITJEE',
+    fullName: 'FIITJEE',
+    aliases: ['FIITJEE', 'FIITJEE notes', 'FIITJEE RSP', 'FIITJEE study material'],
+    exams: ['JEE Main', 'JEE Advanced', 'Olympiads'],
+    intro:
+      'FIITJEE students mostly study from printed packages, so the PDFs they end up printing are the extras: online class slides, doubt-session boards and teacher-shared notes, often dark-themed. Converting those keeps your add-on notes in the same clean white style as the package.',
+    materials: [
+      { title: 'Online class slides', note: 'Convert: dark slides, 2 per sheet.' },
+      { title: 'Doubt-session board photos', note: 'Convert with Black & white for crisp handwriting.' },
+    ],
+    defaults: { perSheet: '2', grayscale: true },
+    settingsWhy: 'Handwritten board work and slide screenshots stay sharp in black & white at two per page.',
+    tips: ['Use Crop to trim the video-player bars from board screenshots before printing.'],
+    faq: [
+      { q: 'Can I convert FIITJEE online class notes to a white background?', a: 'Yes. Choose the PDF above and download the white version. Nothing is uploaded. Padhle Beta is independent of FIITJEE.' },
+    ],
+  },
+  {
+    slug: 'sri-chaitanya-notes',
+    name: 'Sri Chaitanya',
+    fullName: 'Sri Chaitanya',
+    aliases: ['Sri Chaitanya', 'Sri Chaitanya notes', 'Chaitanya material'],
+    exams: ['JEE', 'NEET', 'EAMCET'],
+    intro:
+      'Sri Chaitanya students get a heavy weekly test rhythm, and a lot of revision material arrives as shared PDFs and phone photos. When those come in dark mode or as photos of a board, converting them first makes them cheap to print and easy to read at a hostel desk.',
+    materials: [
+      { title: 'Shared revision PDFs', note: 'Convert if dark; 2 per sheet.' },
+      { title: 'Board and notebook photos', note: 'Black & white output cleans up phone-camera grey.' },
+      { title: 'Test papers', note: 'Usually white: print directly.' },
+    ],
+    defaults: { perSheet: '2', grayscale: true },
+    settingsWhy: 'Most of this material is photos and scans, which print cleanest in black & white.',
+    tips: ['Print 4 per sheet for a pocket formula booklet before weekly tests.'],
+    faq: [
+      { q: 'How do I print Sri Chaitanya notes without a black background?', a: 'Open the PDF in the converter above and download the white A4 version. Padhle Beta is not affiliated with Sri Chaitanya.' },
+    ],
+  },
+  {
+    slug: 'narayana-notes',
+    name: 'Narayana',
+    fullName: 'Narayana',
+    aliases: ['Narayana', 'Narayana notes', 'Narayana IIT academy material'],
+    exams: ['JEE', 'NEET'],
+    intro:
+      'Narayana students often study from a mix of printed material and digital notes from online sessions. The digital half is where dark backgrounds show up. Convert it once and the whole chapter prints in the same white, readable style.',
+    materials: [
+      { title: 'Online session notes', note: 'Convert: 2 per sheet.' },
+      { title: 'Formula sheets', note: '4 per sheet makes a pocket revision set.' },
+    ],
+    defaults: { perSheet: '2', grayscale: false },
+    settingsWhy: 'Colour diagrams in biology and chemistry stay useful, so colour stays on by default.',
+    tips: ['Turn on Black & white for maths-only chapters to save colour ink.'],
+    faq: [
+      { q: 'Can I print Narayana PDF notes on white paper?', a: 'Yes. Choose the PDF in the converter above; it turns dark pages white and lays them out on A4. Padhle Beta is independent of Narayana.' },
+    ],
+  },
+  {
+    slug: 'adda247-notes',
+    name: 'Adda247',
+    fullName: 'Adda247',
+    aliases: ['Adda247', 'Adda 247 notes', 'Adda247 PDF', 'Bankers Adda notes'],
+    exams: ['SSC', 'Banking', 'Railways', 'State PSC'],
+    intro:
+      'Government-exam aspirants collect a lot of short PDFs: current-affairs capsules, topic notes and class slides. Many are designed for screens, with dark or coloured backgrounds. Converting them before printing turns a month of capsules into a cheap, readable binder.',
+    materials: [
+      { title: 'Current-affairs capsules', note: '4 per sheet: short facts stay readable.' },
+      { title: 'Class slides', note: 'Convert: 2 per sheet.' },
+    ],
+    defaults: { perSheet: '4', grayscale: true },
+    settingsWhy: 'Fact-heavy capsules work well 4 per sheet in black & white, cutting paper by three quarters.',
+    tips: ['Merge a month of capsules into one PDF first, then convert once.'],
+    faq: [
+      { q: 'How do I print Adda247 PDFs cheaply?', a: 'Convert them above at 4 per sheet in black & white. That uses a quarter of the paper and very little ink. Padhle Beta is not affiliated with Adda247.' },
+    ],
+  },
+  {
+    slug: 'testbook-notes',
+    name: 'Testbook',
+    fullName: 'Testbook',
+    aliases: ['Testbook', 'Testbook notes', 'Testbook PDF', 'Testbook Pass notes'],
+    exams: ['SSC', 'Banking', 'Railways', 'Teaching exams'],
+    intro:
+      'Testbook learners mostly practise online, but the notes and solution PDFs are what you want on paper for revision. When they come with dark or tinted pages, converting them first keeps a long revision stack affordable.',
+    materials: [
+      { title: 'Topic notes', note: '2 per sheet for maths and reasoning, 4 for GK.' },
+      { title: 'Solution PDFs', note: 'Convert if dark; extract only the questions you got wrong.' },
+    ],
+    defaults: { perSheet: '2', grayscale: true },
+    settingsWhy: 'Quant and reasoning steps need room, so two per page; black & white keeps it cheap.',
+    tips: ['Print only your wrong answers: extract those pages, then convert.'],
+    faq: [
+      { q: 'Can I print Testbook notes with a white background?', a: 'Yes. Choose the PDF in the converter above and download the white A4 version. Padhle Beta is independent of Testbook.' },
+    ],
+  },
+  {
+    slug: 'studyiq-notes',
+    name: 'StudyIQ',
+    fullName: 'StudyIQ',
+    aliases: ['StudyIQ', 'Study IQ notes', 'StudyIQ PDF'],
+    exams: ['UPSC', 'State PSC', 'SSC'],
+    intro:
+      'StudyIQ videos come with handouts and slide PDFs that many aspirants print for revision. Slides made for video are often dark or heavily coloured. Converting them gives you white, annotatable pages that fit an answer-writing routine.',
+    materials: [
+      { title: 'Video handouts and slides', note: 'Convert: 2 per sheet.' },
+      { title: 'Monthly magazines', note: 'Black & white, 2 per sheet.' },
+    ],
+    defaults: { perSheet: '2', grayscale: true },
+    settingsWhy: 'Two per page leaves margin space for your own notes beside each slide.',
+    tips: ['Keep a wider margin in Layout if you annotate by hand.'],
+    faq: [
+      { q: 'How do I print StudyIQ slides on white paper?', a: 'Choose the PDF in the converter above; dark slides become white A4 pages. Padhle Beta is not affiliated with StudyIQ.' },
+    ],
+  },
+  {
+    slug: 'drishti-ias-notes',
+    name: 'Drishti IAS',
+    fullName: 'Drishti IAS',
+    aliases: ['Drishti IAS', 'Drishti notes', 'Drishti IAS PDF', 'दृष्टि आईएएस नोट्स'],
+    exams: ['UPSC CSE', 'State PSC'],
+    intro:
+      'Drishti IAS material is widely read in both Hindi and English, and aspirants print a lot of it: current-affairs compilations, class notes and test discussions. Converting dark or coloured PDFs first keeps a year of current affairs from costing a fortune in ink.',
+    materials: [
+      { title: 'Current-affairs compilations', note: 'Black & white, 2 per sheet.' },
+      { title: 'Class notes', note: 'Convert if dark.' },
+    ],
+    defaults: { perSheet: '2', grayscale: true },
+    settingsWhy: 'Text-heavy Hindi and English pages stay readable at two per page in black & white.',
+    tips: ['Hindi text converts just as cleanly as English: nothing is re-typed, only recoloured.'],
+    faq: [
+      { q: 'Can I print Drishti IAS PDFs with less ink?', a: 'Yes. Convert them above in black & white at 2 per sheet. Padhle Beta is independent of Drishti IAS.' },
+    ],
+  },
+  {
+    slug: 'vision-ias-notes',
+    name: 'Vision IAS',
+    fullName: 'Vision IAS',
+    aliases: ['Vision IAS', 'Vision IAS notes', 'Vision IAS monthly magazine PDF'],
+    exams: ['UPSC CSE'],
+    intro:
+      'UPSC aspirants print monthly current-affairs magazines and test-series papers in bulk. Those PDFs are long and often full of coloured boxes and tinted backgrounds. Black & white conversion trims the ink bill on every month you print.',
+    materials: [
+      { title: 'Monthly current-affairs magazines', note: 'Black & white, 2 per sheet.' },
+      { title: 'Test-series papers', note: 'Print 1 per sheet if you write answers on them.' },
+    ],
+    defaults: { perSheet: '2', grayscale: true },
+    settingsWhy: 'Coloured boxes and tints use the most ink; black & white keeps them readable for a fraction of the cost.',
+    tips: ['Print 1 per sheet for answer-writing practice so you have room to write.'],
+    faq: [
+      { q: 'How do I print Vision IAS magazines cheaply?', a: 'Convert them above in black & white at 2 per sheet. Padhle Beta is not affiliated with Vision IAS.' },
+    ],
+  },
+  {
+    slug: 'careerwill-notes',
+    name: 'Careerwill',
+    fullName: 'Careerwill',
+    aliases: ['Careerwill', 'Career Will notes', 'Careerwill PDF'],
+    exams: ['SSC', 'Railways', 'Police', 'Defence'],
+    intro:
+      'Careerwill classes are long, and their class PDFs and board screenshots pile up fast. Printed as they are, dark boards drain a cartridge. Converted, they read like a clean notebook you can carry to the library.',
+    materials: [
+      { title: 'Class PDFs', note: 'Convert: 2 per sheet.' },
+      { title: 'Board screenshots', note: 'Black & white for clean handwriting.' },
+    ],
+    defaults: { perSheet: '2', grayscale: true },
+    settingsWhy: 'Board handwriting stays sharpest in black & white at two per page.',
+    tips: ['Crop away player bars from screenshots before printing.'],
+    faq: [
+      { q: 'Can I print Careerwill notes on white paper?', a: 'Yes. Choose the PDF in the converter above and download the white version. Padhle Beta is independent of Careerwill.' },
+    ],
+  },
+  {
+    slug: 'utkarsh-notes',
+    name: 'Utkarsh',
+    fullName: 'Utkarsh Classes',
+    aliases: ['Utkarsh', 'Utkarsh Classes notes', 'Utkarsh PDF'],
+    exams: ['Rajasthan exams', 'SSC', 'Teaching exams'],
+    intro:
+      'Utkarsh students preparing for state and central exams collect many Hindi-medium PDFs: GK notes, class slides and current affairs. Converting the dark or colourful ones keeps printing cheap without losing any Hindi text.',
+    materials: [
+      { title: 'GK and current-affairs PDFs', note: '4 per sheet, black & white.' },
+      { title: 'Class slides', note: 'Convert: 2 per sheet.' },
+    ],
+    defaults: { perSheet: '2', grayscale: true },
+    settingsWhy: 'Hindi text stays crisp at two per page in black & white.',
+    tips: ['Switch to 4 per sheet for one-liner GK lists.'],
+    faq: [
+      { q: 'Does it work for Hindi PDFs?', a: 'Yes. Pages are recoloured, not re-typed, so Hindi text prints exactly as it appears. Padhle Beta is not affiliated with Utkarsh Classes.' },
+    ],
+  },
+  {
+    slug: 'rankers-gurukul-notes',
+    name: 'Rankers Gurukul',
+    fullName: 'Rankers Gurukul',
+    aliases: ['Rankers Gurukul', 'Rankers Gurukul notes', 'Rankers Gurukul PDF'],
+    exams: ['SSC', 'Banking', 'Railways'],
+    intro:
+      'Rankers Gurukul maths and reasoning classes produce long PDFs full of worked steps. If they come dark, converting them first gives you printable practice notes where every step is easy to follow.',
+    materials: [
+      { title: 'Maths and reasoning notes', note: 'Convert: 2 per sheet.' },
+      { title: 'Practice sets', note: 'Print 1 per sheet if you solve on paper.' },
+    ],
+    defaults: { perSheet: '2', grayscale: true },
+    settingsWhy: 'Worked steps need room; two per page in black & white balances size and paper.',
+    tips: ['Print practice sets 1 per sheet to leave space for rough work.'],
+    faq: [
+      { q: 'How do I print Rankers Gurukul notes with a white background?', a: 'Choose the PDF in the converter above and download the white A4 version. Padhle Beta is independent of Rankers Gurukul.' },
+    ],
+  },
+  {
     slug: 'college-lecture-slides',
     name: 'College lecture slides',
     fullName: 'College & university lecture slides',
