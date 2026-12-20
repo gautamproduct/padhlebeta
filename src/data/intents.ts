@@ -683,6 +683,180 @@ export const intents: readonly Intent[] = [
       },
     ],
   },
+  {
+    slug: 'grayscale-still-prints-black',
+    lang: 'en-IN',
+    title: 'Grayscale Still Prints a Black Page? Here’s the Fix (Free)',
+    h1: 'Why grayscale and toner-save still print your notes black',
+    answer:
+      'Grayscale only removes colour — a black background stays black (or dark grey), so the printer still floods the page with toner. To fix it, the page colours must be inverted and the leftover grey pushed to pure white. Drop the PDF in the converter below and it does both in one step.',
+    description:
+      'Printed dark notes in grayscale or toner-save mode and still got a black page? Grayscale keeps the dark background. Invert it to white with dark text instead — free, no upload.',
+    eyebrow: 'Grayscale didn’t work?',
+    linkText: 'Grayscale still prints black',
+    intro:
+      'You set the printer to grayscale or “toner save”, hit print, and out came the same dark slab. That’s expected: those modes change colour, not brightness. A black background has no colour to remove, so it prints just as dark.',
+    sections: [
+      {
+        h2: 'What grayscale, toner-save and “negative” actually do',
+        body: [
+          'Grayscale turns colours into shades of grey — black stays black. Toner-save prints everything lighter, so the background becomes a muddy grey and your text gets faint too.',
+          'The “negative” or “invert” option in some printer dialogs flips colours, but often leaves a grey background and is ignored by many printers and phone print services.',
+        ],
+      },
+      {
+        h2: 'The fix: invert, then clean the background to pure white',
+        body: [
+          'The converter above draws each page, flips dark to light, then pushes the leftover grey to pure white so the printer uses ink only for the text and diagrams.',
+          'You get a normal-looking white A4 page. Tick “Black & white” if you also want plain black text for the cheapest print.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: 'Why does my PDF still print black in grayscale?',
+        a: 'Grayscale only removes colour. A black background has no colour, so it prints black. You need to invert the page colours instead.',
+      },
+      {
+        q: 'Will toner-save mode save ink on dark slides?',
+        a: 'A little, but the background still prints grey and the text gets faint. Converting the page to a white background saves far more ink and keeps text sharp.',
+      },
+      {
+        q: 'Does this need an app or upload?',
+        a: 'No. It runs in your browser on phone or laptop, and the PDF never leaves your device.',
+      },
+    ],
+    defaults: { mode: 'all' },
+  },
+  {
+    slug: 'invert-pdf-colors-on-phone',
+    lang: 'en-IN',
+    title: 'Invert PDF Colors on iPhone & Android – No App (Free)',
+    h1: 'Invert PDF colours on your phone — no app needed',
+    answer:
+      'Open this page in Chrome (Android) or Safari (iPhone), tap Choose PDF, and download the white version. Phone “invert colours” settings only change the screen, not the file you print — this changes the PDF itself.',
+    description:
+      'Turn a dark PDF white on iPhone or Android without installing an app. Works in Chrome or Safari, saves a printable A4 PDF, no upload, free.',
+    eyebrow: 'iPhone & Android',
+    linkText: 'Invert PDF colours on phone',
+    intro:
+      'Most notes arrive on your phone — Telegram, WhatsApp, the coaching app. You don’t need a laptop or an app to make them printable: the converter runs right in your phone browser.',
+    sections: [
+      {
+        h2: 'On Android',
+        body: [
+          'Download the PDF to your phone, open this page in Chrome, tap Choose PDF and pick it from Downloads (or Telegram/WhatsApp folder). Tap Download — the white PDF is saved to Downloads, ready to send to the print shop.',
+        ],
+      },
+      {
+        h2: 'On iPhone or iPad',
+        body: [
+          'Save the PDF to Files first (Share → Save to Files). Open this page in Safari, tap Choose PDF, pick it from Files, then download. The white PDF lands in Files → Downloads.',
+          'Smart Invert and Classic Invert in iPhone settings only flip the screen — anything you print or share stays dark.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: 'Do I need to install an app?',
+        a: 'No. It works in Chrome or Safari on any phone. Nothing is installed and the PDF is not uploaded.',
+      },
+      {
+        q: 'Why doesn’t my phone’s invert colours setting work for printing?',
+        a: 'Accessibility invert only changes how the screen looks. The PDF file and the printout stay the same. You need to convert the file itself.',
+      },
+      {
+        q: 'My phone is slow — will a big PDF work?',
+        a: 'Yes. Choose Draft quality in Export for large files; it uses less memory and still prints clearly.',
+      },
+    ],
+  },
+  {
+    slug: 'remove-coaching-logo-from-pdf',
+    lang: 'en-IN',
+    title: 'Remove Coaching Logo / Watermark Strip from PDF Notes',
+    h1: 'Remove the coaching logo strip from your PDF notes',
+    answer:
+      'Turn on “Remove logo / watermark” in the converter, set how much of the top and bottom to erase, and every page is printed without the header or footer strip — while the notes are converted to white at the same time.',
+    description:
+      'Erase the header or footer logo strip from coaching PDF notes before printing, and turn dark pages white. Works on every page at once. In your browser, no upload.',
+    eyebrow: 'Clean, logo-free prints',
+    linkText: 'Remove coaching logo from PDF',
+    intro:
+      'Coaching PDFs often carry a logo bar, channel name or page footer on every slide. On paper it wastes ink and clutters your notes. The converter can wipe that strip off every page while making the notes print-ready.',
+    sections: [
+      {
+        h2: 'How to remove the logo strip',
+        body: [
+          'Open your PDF in the converter, switch on “Remove logo / watermark”, then slide “Erase top” and “Erase bottom” until the logo bar disappears in the preview. The same setting applies to every page.',
+          'Use the preview to check nothing important sits in that strip — you can always go back and reduce it.',
+        ],
+      },
+      {
+        h2: 'Good to know',
+        body: [
+          'This is for printing your own study copy. It removes a band at the top or bottom of each page; it doesn’t edit text or images in the middle of the page.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: 'Can I remove a watermark in the middle of the page?',
+        a: 'The tool erases strips at the top and bottom of each page, where coaching logos usually sit. Marks in the middle of the page are left as they are.',
+      },
+      {
+        q: 'Does it work on all pages at once?',
+        a: 'Yes. Set it once and every selected page is cleaned the same way.',
+      },
+      {
+        q: 'Is my PDF uploaded anywhere?',
+        a: 'No. Everything runs in your browser and the file never leaves your device.',
+      },
+    ],
+  },
+  {
+    slug: 'convert-pdf-without-uploading',
+    lang: 'en-IN',
+    title: 'Convert Dark PDF to White Without Uploading – Private & Free',
+    h1: 'Convert dark PDFs to white without uploading them',
+    answer:
+      'This converter runs entirely in your browser: the PDF is opened and converted on your own phone or laptop and never sent to a server. There’s no upload wait, no file-size cap from a server, and it keeps working even if your internet drops after the page loads.',
+    description:
+      'Turn dark PDF notes white for printing with no upload — the file stays on your device. No size limit, no signup, works offline after loading. Free.',
+    eyebrow: 'Private · on-device',
+    linkText: 'Convert PDF without uploading',
+    intro:
+      'Most online PDF sites upload your file to their server, make you wait, cap the size, and then add their own watermark. Here the work happens on your device, so big coaching PDFs convert quickly and stay private.',
+    sections: [
+      {
+        h2: 'Why no-upload is faster and safer',
+        body: [
+          'No upload means no waiting on slow mobile data and no server queue. Your notes, answer sheets or forms are never stored on anyone else’s computer.',
+          'Because there’s no server limit, 200-page PDFs work too — the only limit is your device’s memory (choose Draft quality for very large files).',
+        ],
+      },
+      {
+        h2: 'How to check it yourself',
+        body: [
+          'Load the page, then turn on aeroplane mode and convert a PDF — it still works, because nothing is sent over the internet.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: 'Is my PDF uploaded to your server?',
+        a: 'No. The PDF is read and converted in your browser and never leaves your device.',
+      },
+      {
+        q: 'Is there a file size limit?',
+        a: 'There is no server limit. Very large files depend on your phone or laptop’s memory — use Draft quality if a big file is slow.',
+      },
+      {
+        q: 'Is it free?',
+        a: 'Your first PDF is free with no signup. Pro unlocks unlimited PDFs, logo removal and more slides per page.',
+      },
+    ],
+  },
 ];
 
 export function getIntent(slug: string): Intent | undefined {
