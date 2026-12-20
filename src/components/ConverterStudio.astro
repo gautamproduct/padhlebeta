@@ -531,9 +531,14 @@ const sliders = [
   .cs-edit .cs-seg { gap: 4px; }
   .cs-edit [data-cs-tool] { min-width: max-content; padding-left: 12px; padding-right: 12px; }
   @media (max-width: 400px) { .cs-edit [data-cs-tool] { padding-left: 6px; padding-right: 6px; } }
-  /* phones: page picker stays pinned, only the area above it scrolls */
+  /* phones: ONE continuous scroll — edit area first, then settings below; Download stays pinned */
   @media (max-width: 860px) {
-    .cs-thumbs { position: sticky; bottom: 0; z-index: 2; background: var(--bg-elev); height: 124px; box-sizing: border-box; }
-    .cs-pages__bar { position: sticky; bottom: 124px; z-index: 2; background: var(--bg-elev); }
+    .cs-body { display: flex; flex-direction: column; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    .cs-stage { order: 1; flex: none; overflow: visible; grid-template-rows: auto auto 300px auto auto; }
+    .cs-panel { order: 2; flex: none; display: block; max-height: none; overflow: visible; }
+    .cs-pane { overflow: visible; }
+    .cs-tabs { position: sticky; top: 0; z-index: 3; }
+    .cs-summary { position: sticky; bottom: 0; z-index: 4; background: var(--bg-elev); border-top: 1px solid var(--border); }
+    .cs-thumbs { min-height: 124px; }
   }
 </style>
