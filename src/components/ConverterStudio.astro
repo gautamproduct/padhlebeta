@@ -198,7 +198,7 @@ const sliders = [
             <button type="button" data-cs-pen="hl" aria-label="Yellow highlighter" style="--c:#ffe14d"></button>
           </span>
           <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-undo><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
-          <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-clear>Clear page</button>
+          <button type="button" class="cs-btn cs-btn--ghost cs-btn--sm" data-cs-clear><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>Clear page</button>
           <p class="cs-edit__hint" data-cs-edit-hint>Optional: fix a page before you download.</p>
         </div>
         <div class="cs-preview" data-cs-preview-wrap>
@@ -481,4 +481,8 @@ const sliders = [
   .cs-edit [data-cs-undo] { border-left: 0; margin-left: 2px; }
   .cs-edit [data-cs-clear] { background: #fff; border-color: #f1c9c4; }
   .cs-edit [data-cs-clear]:hover { background: #fff5f3; border-color: #d9302c; }
+  .cs-edit [data-cs-undo], .cs-edit [data-cs-clear] { flex-direction: column; gap: 2px; align-self: stretch; min-width: 64px; padding: 6px 12px; border-radius: 12px; font-weight: 600; font-size: 0.8125rem; }
+  .cs-edit [data-cs-undo] { background: #fff; border-color: #ddd6c8; color: var(--fg); }
+  .cs-edit [data-cs-undo]:hover { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, #fff); }
+  .cs-edit [data-cs-undo] .cs-ico, .cs-edit [data-cs-clear] .cs-ico { margin: 0; width: 16px; height: 16px; }
 </style>
