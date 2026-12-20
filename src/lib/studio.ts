@@ -31,6 +31,8 @@ type Page = {
   /** Per-page edits in 0–1 page coordinates. */
   edits: Edits;
   redo?: Edits;
+  /** Edits removed by Clear page, so Undo can bring them back. */
+  cleared?: Edits;
 };
 
 type Rect = { x: number; y: number; w: number; h: number };
@@ -631,13 +633,17 @@ export function mountStudio(root: HTMLElement) {
   }));
   const syncUndo = () => {
     const p = pages[current];
-    $<HTMLButtonElement>('[data-cs-undo]').disabled = !p?.edits.length;
+    $<HTMLButtonElement>('[data-cs-undo]').disabled = !p?.edits.length && !p?.cleared?.length;
     $<HTMLButtonElement>('[data-cs-redo]').disabled = !p?.redo?.length;
     $<HTMLButtonElement>('[data-cs-clear]').disabled = !p?.edits.length;
   };
-  $('[data-cs-undo]').addEventListener('click', () => { const p = pages[current]; const e = p?.edits.pop(); if (e) { (p.redo ??= []).push(e); refreshPage(p); } });
+  $('[data-cs-undo]').addEventListener('click', () => {
+    const p = pages[current]; if (!p) return;
+    if (!p.edits.length && p.cleared?.length) { p.edits = p.cleared; p.cleared = undefined; refreshPage(p); return; }
+    const e = p.edits.pop(); if (e) { (p.redo ??= []).push(e); refreshPage(p); }
+  });
   $('[data-cs-redo]').addEventListener('click', () => { const p = pages[current]; const e = p?.redo?.pop(); if (e) { p.edits.push(e); refreshPage(p); } });
-  $('[data-cs-clear]').addEventListener('click', () => { const p = pages[current]; if (p?.edits.length) { p.redo = [...(p.redo ?? []), ...p.edits.reverse()]; p.edits = []; refreshPage(p); } });
+  $('[data-cs-clear]').addEventListener('click', () => { const p = pages[current]; if (p?.edits.length) { p.cleared = p.edits; p.edits = []; p.redo = []; refreshPage(p); } });
 
   const toPage = (e: PointerEvent): [number, number] => {
     const r = preview.getBoundingClientRect();
@@ -685,7 +691,7 @@ export function mountStudio(root: HTMLElement) {
       const r = { x: Math.min(drag.start[0], pt[0]), y: Math.min(drag.start[1], pt[1]), w: Math.abs(pt[0] - drag.start[0]), h: Math.abs(pt[1] - drag.start[1]) };
       if (r.w > 0.005 && r.h > 0.005) p.edits.push({ k: tool as 'keep' | 'cover', r });
     }
-    if (p.edits.length > before) p.redo = [];
+    if (p.edits.length > before) { p.redo = []; p.cleared = undefined; }
     drag = null;
     refreshPage(p);
     const bar = $('[data-cs-edit]'); bar.classList.remove('is-saved'); void bar.offsetWidth; bar.classList.add('is-saved');
@@ -707,15 +713,18 @@ export function mountStudio(root: HTMLElement) {
     if (!ws.hidden) return;
     ws.hidden = false;
     document.documentElement.style.overflow = 'hidden';
+    if (!history.state?.pbws) history.pushState({ pbws: 1 }, '');
     syncControls();
     (ws.querySelector('[data-cs-close]') as HTMLElement).focus();
   }
-  function closeWorkspace() {
+  function closeWorkspace(fromBack = false) {
+    if (!fromBack && history.state?.pbws) { history.back(); return; }
     ws.hidden = true;
     document.documentElement.style.overflow = '';
     drop.scrollIntoView({ block: 'center' });
   }
-  $('[data-cs-close]').addEventListener('click', closeWorkspace);
+  $('[data-cs-close]').addEventListener('click', () => closeWorkspace());
+  addEventListener('popstate', () => { if (!ws.hidden) closeWorkspace(true); });
   $('[data-cs-restart]').addEventListener('click', () => { closeWorkspace(); pages = []; thumbsEl.replaceChildren(); input.click(); });
 
   // ---------- busy ----------
