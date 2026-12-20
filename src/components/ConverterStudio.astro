@@ -549,7 +549,9 @@ const sliders = [
     .cs-panel { order: 2; flex: none; display: block; max-height: none; overflow: visible; }
     .cs-pane { overflow: visible; }
     .cs-tabs { position: sticky; top: 0; z-index: 3; }
-    .cs-summary { position: sticky; bottom: 0; z-index: 4; background: var(--bg-elev); border-top: 1px solid var(--border); }
+    /* pinned to the screen bottom no matter how tall the edit area gets */
+    .cs-summary { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; background: var(--bg-elev); border-top: 1px solid var(--border); padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom)); }
+    .cs-body { padding-bottom: 96px; }
     .cs-thumbs { min-height: 124px; }
   }
   /* pen sizes + redo */

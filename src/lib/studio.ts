@@ -33,6 +33,8 @@ type Page = {
   redo?: Edits;
   /** Edits removed by Clear page, so Undo can bring them back. */
   cleared?: Edits;
+  /** Undo just restored a cleared page: Redo clears it again. */
+  reclear?: boolean;
 };
 
 type Rect = { x: number; y: number; w: number; h: number };
@@ -634,16 +636,17 @@ export function mountStudio(root: HTMLElement) {
   const syncUndo = () => {
     const p = pages[current];
     $<HTMLButtonElement>('[data-cs-undo]').disabled = !p?.edits.length && !p?.cleared?.length;
-    $<HTMLButtonElement>('[data-cs-redo]').disabled = !p?.redo?.length;
+    $<HTMLButtonElement>('[data-cs-redo]').disabled = !p?.redo?.length && !p?.reclear;
     $<HTMLButtonElement>('[data-cs-clear]').disabled = !p?.edits.length;
   };
   $('[data-cs-undo]').addEventListener('click', () => {
     const p = pages[current]; if (!p) return;
-    if (!p.edits.length && p.cleared?.length) { p.edits = p.cleared; p.cleared = undefined; refreshPage(p); return; }
+    if (!p.edits.length && p.cleared?.length) { p.edits = p.cleared; p.cleared = undefined; p.reclear = true; refreshPage(p); return; }
+    p.reclear = false;
     const e = p.edits.pop(); if (e) { (p.redo ??= []).push(e); refreshPage(p); }
   });
-  $('[data-cs-redo]').addEventListener('click', () => { const p = pages[current]; const e = p?.redo?.pop(); if (e) { p.edits.push(e); refreshPage(p); } });
-  $('[data-cs-clear]').addEventListener('click', () => { const p = pages[current]; if (p?.edits.length) { p.cleared = p.edits; p.edits = []; p.redo = []; refreshPage(p); } });
+  $('[data-cs-redo]').addEventListener('click', () => { const p = pages[current]; if (p?.reclear && p.edits.length) { p.reclear = false; p.cleared = p.edits; p.edits = []; refreshPage(p); return; } const e = p?.redo?.pop(); if (e) { p.edits.push(e); refreshPage(p); } });
+  $('[data-cs-clear]').addEventListener('click', () => { const p = pages[current]; if (p?.edits.length) { p.cleared = p.edits; p.edits = []; p.redo = []; p.reclear = false; refreshPage(p); } });
 
   const toPage = (e: PointerEvent): [number, number] => {
     const r = preview.getBoundingClientRect();
@@ -691,7 +694,7 @@ export function mountStudio(root: HTMLElement) {
       const r = { x: Math.min(drag.start[0], pt[0]), y: Math.min(drag.start[1], pt[1]), w: Math.abs(pt[0] - drag.start[0]), h: Math.abs(pt[1] - drag.start[1]) };
       if (r.w > 0.005 && r.h > 0.005) p.edits.push({ k: tool as 'keep' | 'cover', r });
     }
-    if (p.edits.length > before) { p.redo = []; p.cleared = undefined; }
+    if (p.edits.length > before) { p.redo = []; p.cleared = undefined; p.reclear = false; }
     drag = null;
     refreshPage(p);
     const bar = $('[data-cs-edit]'); bar.classList.remove('is-saved'); void bar.offsetWidth; bar.classList.add('is-saved');
