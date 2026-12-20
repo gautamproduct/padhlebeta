@@ -566,4 +566,13 @@ const sliders = [
   /* QA polish: matched action buttons everywhere; tighter gap above preview on phones */
   .cs-edit [data-cs-undo], .cs-edit [data-cs-redo], .cs-edit [data-cs-clear] { min-width: 92px; }
   @media (max-width: 860px) { .cs-preview { padding-top: 6px; padding-bottom: 6px; } .cs-edit { margin-bottom: 4px; } }
+  /* visibility: the edit card is always light, so pin its own readable colours (works in dark theme too) */
+  .cs-edit { color-scheme: light; color: #1f1a33; }
+  .cs-edit [data-cs-tool] { color: #4a4560; }
+  .cs-edit [data-cs-tool]:hover:not([aria-checked='true']) { color: #1f1a33; background: rgba(255,255,255,.7); }
+  .cs-edit [data-cs-tool="none"][aria-checked='true'] { background: #fff; color: #1f1a33; box-shadow: 0 1px 3px rgba(0,0,0,.14), 0 0 0 1px rgba(0,0,0,.06); }
+  .cs-edit [data-cs-undo], .cs-edit [data-cs-redo] { color: #1f1a33; background: #fff; }
+  .cs-edit [data-cs-clear] { color: #b42318; background: #fff; }
+  .cs-edit button:disabled { opacity: 1; color: #8d889c !important; background: #faf8f4 !important; border-color: #e7e2d8 !important; }
+  .cs-edit .cs-edit__hint { color: #5b5670; }
 </style>
