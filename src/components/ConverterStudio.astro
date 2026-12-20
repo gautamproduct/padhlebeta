@@ -527,4 +527,13 @@ const sliders = [
     .cs-edit .cs-seg { gap: 2px; padding: 2px; }
     .cs-edit [data-cs-tool] { font-size: 0.625rem; letter-spacing: -0.01em; }
   }
+  /* tools never touch: each keeps its own breathing room */
+  .cs-edit .cs-seg { gap: 4px; }
+  .cs-edit [data-cs-tool] { min-width: max-content; padding-left: 12px; padding-right: 12px; }
+  @media (max-width: 400px) { .cs-edit [data-cs-tool] { padding-left: 6px; padding-right: 6px; } }
+  /* phones: page picker stays pinned, only the area above it scrolls */
+  @media (max-width: 860px) {
+    .cs-thumbs { position: sticky; bottom: 0; z-index: 2; background: var(--bg-elev); height: 124px; box-sizing: border-box; }
+    .cs-pages__bar { position: sticky; bottom: 124px; z-index: 2; background: var(--bg-elev); }
+  }
 </style>
