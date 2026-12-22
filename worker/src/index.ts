@@ -31,9 +31,9 @@ const SAVE_LIVE = false; // flip to true once the ₹20 page exists
 const YEAR_PAISE = 29900; // ₹299 lifetime
 const YEAR_MS = 100 * 365 * 864e5; // lifetime = 100 years
 const YEAR_PCT = 20;
-// A/B test started 18 Dec 2026; extended 22 Dec (user) to the end of 10 Jan 2027 IST to reach ~300 group-B students.
+// A/B test started 18 Dec 2026; extended 22 Dec (user) to the end of Feb 2027 IST.
 // (₹299 payments still unlock — YEAR_PAISE stays in PAID_PAISE.)
-const YEAR_LIVE_UNTIL = Date.UTC(2027, 0, 10, 18, 30); // 11 Jan 2027 00:00 IST
+const YEAR_LIVE_UNTIL = Date.UTC(2027, 1, 28, 18, 30); // 1 Mar 2027 00:00 IST
 const yearLive = () => Date.now() < YEAR_LIVE_UNTIL;
 const PAID_PAISE = new Set([...ARMS.map((r) => r * 100), 5000, SAVE_PAISE, YEAR_PAISE]); // ₹40 removed permanently 18 Dec 2026
 async function groupFor(env: Env, key: string): Promise<'A' | 'B'> {
