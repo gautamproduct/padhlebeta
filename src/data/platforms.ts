@@ -24,6 +24,10 @@ export type Platform = {
   settingsWhy: string;
   tips: readonly string[];
   faq: readonly { q: string; a: string }[];
+  /** The company, when `fullName` also names a class ("Next Toppers Class 10"). Defaults to fullName. */
+  owner?: string;
+  /** Reuse another page's before/after image (slug). Defaults to this slug. */
+  imageSlug?: string;
   /** Optional SERP title override (≤ 60 chars) matching how students actually search. */
   seoTitle?: string;
   /** Optional meta description override (≤ 158 chars). */
@@ -660,6 +664,60 @@ export const platforms: readonly Platform[] = [
       {
         q: 'How do I print dark-mode code screenshots?',
         a: 'Put the screenshots into a PDF with Image to PDF, then convert on this page with Black & white output ticked.',
+      },
+    ],
+  },
+  {
+    slug: 'next-toppers-class-10-notes',
+    // Search Console, Dec 2026: "next toppers notes class 10 pdf" had 459 impressions at position 6
+    // on the Class 9 page. Keep this page strictly Class 10 so the two never compete.
+    seoTitle: 'Next Toppers Class 10 Notes PDF – Print in White, Save Ink',
+    seoDescription:
+      'Next Toppers Class 10 notes PDF: where to find them officially, and how to print dark Science, Maths and SST notes on white A4 before the board exam.',
+    name: 'Next Toppers Class 10',
+    fullName: 'Next Toppers Class 10',
+    owner: 'Next Toppers',
+    imageSlug: 'next-toppers-notes',
+    aliases: ['Next Toppers notes class 10', 'Next Topper Class 10 notes PDF', 'Class 10 Next Toppers notes'],
+    exams: ['Class 10', 'CBSE Boards'],
+    intro:
+      'Class 10 boards mean a lot of revision on paper: Science diagrams, Maths steps and long SST answers. If your Next Toppers notes have a dark background, turn them white first so every page is easy to read and to write on.',
+    lookingFor: {
+      h2: 'Where to find Next Toppers Class 10 notes',
+      body: [
+        'They come from Next Toppers itself, through its app, website or official channels. Open your Class 10 batch and check the lecture or study-material section. What you can download depends on your batch. Padhle Beta does not host or share their notes.',
+        'Be careful with “free PDF” copies on random sites and channels. They can be old, incomplete or from another syllabus year.',
+        'Revising from the textbook too? The NCERT Class 10 books are free here, chapter by chapter.',
+      ],
+      links: [
+        { label: 'NCERT Class 10 Science PDF', href: '/ncert-pdf/class-10/science/' },
+        { label: 'NCERT Class 10 Maths PDF', href: '/ncert-pdf/class-10/maths/' },
+        { label: 'NCERT Class 10 Social Science PDF', href: '/ncert-pdf/class-10/social-science/' },
+        { label: 'NCERT Class 10 English PDF', href: '/ncert-pdf/class-10/english/' },
+      ],
+    },
+    materials: [
+      { title: 'Science notes', note: '1 or 2 per sheet, so ray diagrams and circuits stay clear.' },
+      { title: 'Maths notes', note: '2 per sheet. Leave space to redo the steps.' },
+      { title: 'SST notes', note: '2 per sheet in black & white. Mostly text, so it stays readable.' },
+      { title: 'Last-week revision', note: '4 per sheet for a quick look before the paper.' },
+    ],
+    defaults: { perSheet: '2', grayscale: true },
+    settingsWhy:
+      'Two pages per sheet in black & white is readable and halves the paper. For Biology diagrams where colour matters, turn black & white off.',
+    tips: [
+      'Print one chapter at a time, just before you revise it, instead of the whole year at once.',
+      'Punch and file by subject, with the NCERT exercise questions behind each chapter.',
+      'Print sample papers 1 per sheet and solve them with a timer.',
+    ],
+    faq: [
+      {
+        q: 'How do I print Next Toppers Class 10 notes with a white background?',
+        a: 'Choose the Class 10 PDF in the converter above. Dark pages turn white with dark writing, pages that are already white stay as they are, and you download an A4 PDF to print.',
+      },
+      {
+        q: 'Should I print Class 10 notes in colour or black and white?',
+        a: 'Black and white is fine for Maths and SST, and is usually cheaper at a print shop. Keep colour only for Science diagrams where the colours carry meaning.',
       },
     ],
   },

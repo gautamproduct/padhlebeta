@@ -1,5 +1,5 @@
 ---
-title: "NCERT Biology for NEET 2027: Every Class 11 & 12 Chapter (Free PDF)"
+title: "NCERT Biology for NEET 2027: All 32 Chapters, Class 11 & 12"
 description: "The complete NCERT Biology chapter list for NEET — all 32 chapters of Class 11 and 12 with free PDF links, page counts, and a simple order to read them in."
 pubDate: 2026-10-05
 author: "Padhle Beta"

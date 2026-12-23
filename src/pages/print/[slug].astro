@@ -16,6 +16,8 @@ export const getStaticPaths: GetStaticPaths = () =>
 
 const { platform: p } = Astro.props as { platform: Platform };
 const tool = getTool('dark-to-light')!;
+/** Who publishes the notes; differs from fullName on class-specific pages. */
+const owner = p.owner ?? p.fullName;
 const label = p.slug.endsWith('-notes') ? `${p.name} Notes` : p.name;
 // Searchers type the brand + "notes pdf", so the title leads with that.
 const pdfLabel = `${label} PDF`;
@@ -58,7 +60,7 @@ const faq = [
   ...p.faq,
   {
     q: `How do I download ${p.name} notes as a PDF?`,
-    a: `Download the class notes from the official ${p.fullName} app or website (usually under the lecture’s notes or attachments). If the PDF has a black background, open it on this page to turn it white before printing. Padhle Beta is not affiliated with ${p.fullName} and does not host their notes.`,
+    a: `Download the class notes from the official ${owner} app or website (usually under the lecture’s notes or attachments). If the PDF has a black background, open it on this page to turn it white before printing. Padhle Beta is not affiliated with ${owner} and does not host their notes.`,
   },
   {
     q: `How much ink does converting ${p.name} notes save?`,
@@ -92,7 +94,7 @@ const lookingFor = p.lookingFor ?? (p.slug.endsWith('-notes') ? {
 if (!p.lookingFor && lookingFor) {
   faq.splice(1, 0, {
     q: `Where can I get ${p.name} notes PDF for free?`,
-    a: `From ${p.fullName}’s own app or website — notes are usually attached to each lecture. Padhle Beta does not host them. For free official textbooks, NCERT books are available chapter-wise on this site.`,
+    a: `From ${owner}’s own app or website — notes are usually attached to each lecture. Padhle Beta does not host them. For free official textbooks, NCERT books are available chapter-wise on this site.`,
   });
 }
 
@@ -126,7 +128,7 @@ const others = platforms.filter((o) => o.slug !== p.slug);
         <p>Drag the slider — this is exactly what happens to your pages.</p>
       </header>
       <BeforeAfter />
-      <figure class="pb-shot"><img src={url(`/images/${p.slug}-dark-to-white-pdf.png`)} alt={`${p.name} notes PDF converted from black background to white A4 for printing – before and after`} width="1200" height="675" loading="lazy" decoding="async" /><figcaption>{`${p.name} notes: dark PDF (left) and the white A4 version from Padhle Beta (right).`}</figcaption></figure>
+      <figure class="pb-shot"><img src={url(`/images/${p.imageSlug ?? p.slug}-dark-to-white-pdf.png`)} alt={`${p.name} notes PDF converted from black background to white A4 for printing – before and after`} width="1200" height="675" loading="lazy" decoding="async" /><figcaption>{`${p.name} notes: dark PDF (left) and the white A4 version from Padhle Beta (right).`}</figcaption></figure>
     </div>
   </section>
 
@@ -182,7 +184,7 @@ const others = platforms.filter((o) => o.slug !== p.slug);
       </p>
 
       <p class="disclaimer">
-        {site.name} is an independent tool and is not affiliated with, endorsed by, or sponsored by {p.fullName}.
+        {site.name} is an independent tool and is not affiliated with, endorsed by, or sponsored by {owner}.
         All trademarks belong to their owners. We do not host or distribute any course material — the tool only
         converts files already on your device.
       </p>
