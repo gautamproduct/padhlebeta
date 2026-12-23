@@ -44,6 +44,12 @@ jobs:
           PUBLIC_PAY_LINK: ${{ vars.PUBLIC_PAY_LINK }}
           PUBLIC_PAY_LINK_FULL: ${{ vars.PUBLIC_PAY_LINK_FULL }}
 
+      # Pages students already have open still ask for the previous build's files.
+      - name: Keep recent old assets
+        continue-on-error: true
+        timeout-minutes: 3
+        run: node scripts/keep-old-assets.mjs
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

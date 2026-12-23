@@ -203,8 +203,11 @@ html[data-theme='dark'] .pbpw__feat li:before{background:rgba(18,128,74,.25);col
 .pbpw__fine{font-size:11.5px;color:var(--fg-subtle,#6b7085);margin:6px 0 0;line-height:1.5}
 body:has([data-cs-ws]:not([hidden])) .pbpw__pill{display:none!important}.pbpw__pill{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;transform:translateX(-50%);z-index:9998;border:0;border-radius:999px;padding:12px 18px;font:inherit;font-weight:800;font-size:15px;background:var(--accent,#3554f5);color:var(--accent-fg,#fff);box-shadow:var(--shadow-xl,0 10px 30px rgba(0,0,0,.25));cursor:pointer}
 .pbpw__msg{font-size:13px;color:var(--fg-subtle,#6b7085);margin:10px 0 0;min-height:1em}
-.pbpw__msg--err{color:#b42318}
-html[data-theme='dark'] .pbpw__msg--err{color:#ff8a80}
+.pbpw__msg:not(:empty){position:sticky;bottom:0;z-index:2;margin:8px -24px 0;padding:8px 24px;background:var(--bg-elev,#fff);font-size:14px;font-weight:600;color:var(--fg,#14161f)}
+.pbpw__msg--err:not(:empty){color:#b42318}
+.pbpw__why{font-size:13.5px;line-height:1.4;font-weight:600;color:var(--fg,#14161f);background:var(--bg-sunken,#f3f4f8);border-radius:12px;padding:9px 12px;margin:0 0 12px}
+.pbpw__retry{display:block;width:100%;max-width:280px;margin:0 auto;min-height:44px;border:1.5px solid var(--accent,#3554f5);border-radius:999px;background:none;color:var(--accent,#3554f5);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+html[data-theme='dark'] .pbpw__msg--err:not(:empty){color:#ff8a80}
 .pbpw__x{background:none;border:0;color:var(--fg-subtle,#6b7085);font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:12px 16px;cursor:pointer}
 .pbpw__x:hover{color:var(--fg,#14161f)}
 `;
@@ -252,7 +255,12 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
     </div>`;
   const step = wrap.querySelector<HTMLElement>('[data-step]')!;
   const msg = wrap.querySelector<HTMLElement>('[data-msg]')!;
-  const say = (t: string, err = false) => { msg.textContent = t; msg.classList.toggle('pbpw__msg--err', err); };
+  const say = (t: string, err = false, reveal = err) => {
+    msg.textContent = t;
+    msg.classList.toggle('pbpw__msg--err', err);
+    // Small phones: scroll the card down so the message and the button to press are both in view.
+    if (t && reveal) { const box = wrap.querySelector<HTMLElement>('.pbpw__box')!; box.scrollTop = box.scrollHeight; }
+  };
   const opener = document.activeElement as HTMLElement | null;
   const prevOverflow = document.body.style.overflow;
   let unlocked = false;
@@ -372,8 +380,10 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
       };
       const tid = setInterval(tick, 1000); tick(); requestAnimationFrame(tick); // second call runs once the card is on the page (no 30:00 / ₹30 flash)
     }
-    const payStep = (email: string, endsAt: number, launch = PRICE_RUPEES, group = 'A') => {
-      const renew = proEnded(); // returning students renew at ₹30 (user decision 20 Dec)
+    const payStep = (email: string, endsAt: number, launch = PRICE_RUPEES, group = 'A', hadPro = false) => {
+      // The first card goes by this browser's timer; the account's own window may have ended earlier (new phone, cleared browser).
+      const sawLaunch = premiumOnly && !proEnded() && firstSeen() + 30 * 60e3 > Date.now();
+      const renew = hadPro || proEnded(); // also when the old pass was bought on another phone; returning students renew at ₹30 (user decision 20 Dec)
       const offerOn = (e: number) => renew || offerOnBase(e);
       if (renew) launch = 30;
       const LAUNCH_LINKS: Record<number, string> = { 30: PAY_LINK };
@@ -413,13 +423,23 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
       const href = payHref(link(), email);
       step.innerHTML = `<a class="pbpw__btn" data-pay href="${href}" target="_blank" rel="noopener" style="text-decoration:none">${payLabel()}</a>
         <div class="pbpw__trust"><span>🔒 Secured by Razorpay</span><span>UPI · Cards · Netbanking</span></div><p class="pbpw__fine">Unlocks in seconds for <b>${email.replace(/[<>&"]/g, '')}</b> · No auto-renew</p>`;
-      step.querySelector<HTMLElement>('[data-pay]')!.addEventListener('click', () => { track('pay_click', offerOn(endsAt) ? launch : REGULAR_RUPEES); say('Waiting for payment… this unlocks by itself.'); });
+      step.querySelector<HTMLElement>('[data-pay]')!.addEventListener('click', () => { track('pay_click', offerOn(endsAt) ? launch : REGULAR_RUPEES); say('Waiting for payment… this unlocks by itself.', false, true); });
+      if (sawLaunch && !offerOn(endsAt) && endsAt > 0) {
+        const on = new Date(endsAt).toLocaleDateString(HI() ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' });
+        wrap.querySelector('.pbpw__why')?.remove(); // two sign-ins at once: show it only once
+        const why = document.createElement('p');
+        why.className = 'pbpw__why';
+        why.textContent = tx(`Your ₹${launch} price on this Google account ended on ${on}. It is ₹${REGULAR_RUPEES} now.`, `इस Google अकाउंट पर आपका ₹${launch} वाला प्राइस ${on} को खत्म हो गया। अब कीमत ₹${REGULAR_RUPEES} है।`);
+        const used = wrap.querySelector<HTMLElement>('.pbpw__p')!; // takes the place of "You've used your free PDF", right above Pay
+        used.hidden = true;
+        used.insertAdjacentElement('afterend', why);
+      }
       if (group === 'B') {
         const y = document.createElement('a');
         y.href = payHref(YEAR_LINK, email); y.target = '_blank'; y.rel = 'noopener';
         y.innerHTML = `or <b style="color:#1d7a46">₹${YEAR_RUPEES} for lifetime</b> <span style="background:#e6f6ec;color:#1d7a46;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:800;margin-left:4px">pay once, Pro forever</span>`;
         y.style.cssText = 'display:block;text-align:center;margin:10px auto 2px;font-size:15px;color:inherit;text-decoration:none;border:1.5px solid #bfe5cc;border-radius:12px;padding:9px 10px;max-width:320px;background:#f6fcf8';
-        y.addEventListener('click', () => { track('pay_click', YEAR_RUPEES); say('Waiting for payment… this unlocks by itself.'); });
+        y.addEventListener('click', () => { track('pay_click', YEAR_RUPEES); say('Waiting for payment… this unlocks by itself.', false, true); });
         step.querySelector('[data-pay]')!.insertAdjacentElement('afterend', y);
       }
       step.querySelector<HTMLElement>('[data-pay]')!.focus();
@@ -430,8 +450,28 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
     document.body.appendChild(wrap);
     document.body.style.overflow = 'hidden';
     wrap.querySelector<HTMLElement>('.pbpw__box')!.focus();
-    loadScript('https://accounts.google.com/gsi/client')
+    const GSI = 'https://accounts.google.com/gsi/client';
+    let run = 0;
+    const buttonShown = () => !!step.querySelector('[data-g] iframe, [data-g] div[role=button]');
+    /** Google's button did not appear: say so and offer another try (never once the student has signed in). */
+    const offerRetry = () => {
+      const box = step.querySelector<HTMLElement>('[data-g]');
+      if (!box || token || !wrap.isConnected || buttonShown()) return;
+      box.innerHTML = `<button type="button" class="pbpw__retry">${tx('Try again', 'फिर से कोशिश करें')}</button>`;
+      box.firstElementChild!.addEventListener('click', () => {
+        if (!(window as any).google?.accounts) document.querySelector(`script[src="${GSI}"]`)?.remove();
+        box.innerHTML = '';
+        startGoogle();
+      });
+      say(tx('Google sign-in did not load. Check your internet and try again.', 'Google साइन-इन लोड नहीं हुआ। इंटरनेट देखें और फिर कोशिश करें।'), true);
+    };
+    const startGoogle = () => {
+    const mine = ++run;
+    say(tx('Loading Google sign-in…', 'Google साइन-इन लोड हो रहा है…'));
+    setTimeout(() => { if (mine === run) offerRetry(); }, 8000);
+    loadScript(GSI)
       .then(() => {
+        if (mine !== run || !wrap.isConnected) return; // a newer try took over, or the card was closed
         const g = (window as any).google.accounts.id;
         const cb = async ({ credential }: { credential: string }) => {
             token = credential;
@@ -446,10 +486,12 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
                 if (f.ok) { unlocked = true; serverFreeGrant = true; stop(); close(); onUnlocked(); return; }
               }
               say('');
-              payStep(me.email, endsAt, me.launchPrice || PRICE_RUPEES, me.group === 'B' ? 'B' : 'A');
+              payStep(me.email, endsAt, me.launchPrice || PRICE_RUPEES, me.group === 'B' ? 'B' : 'A', me.passUntil > 0);
             } catch {
               track('signin_err');
               say('Sign-in failed. Please try again.', true);
+              // Still on the sign-in step with no Google button: give the student something to press.
+              if (step.querySelector('[data-g]')) { token = ''; offerRetry(); }
             }
           };
         g.initialize({ client_id: GOOGLE_ID, callback: cb, auto_select: true, cancel_on_tap_outside: false, use_fedcm_for_prompt: true, context: 'signin', itp_support: true });
@@ -458,12 +500,17 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
         // Reopened after "Not now": reuse the recent sign-in instead of asking again.
         if (lastCred && Date.now() - lastCredAt < 50 * 60e3) { void cb({ credential: lastCred }); }
         const dark = document.documentElement.dataset.theme === 'dark';
-        g.renderButton(step.querySelector('[data-g]'), { theme: dark ? 'filled_black' : 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', width: 280, locale: (localStorage.getItem('pb-lang2') || 'en') });
-        say('');
+        const slot = step.querySelector<HTMLElement>('[data-g]');
+        if (!slot) return;
+        slot.innerHTML = '';
+        g.renderButton(slot, { theme: dark ? 'filled_black' : 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', width: 280, locale: (localStorage.getItem('pb-lang2') || 'en') });
+        if (!token) say(''); // keep "Checking your account…" when a recent sign-in is being reused
         // Diagnostics: did the Google button actually appear?
-        setTimeout(() => { const gb = step.querySelector('[data-g] iframe, [data-g] div[role=button]'); track(gb ? 'g_shown' : 'g_blank'); }, 2500);
+        setTimeout(() => { const gb = step.querySelector('[data-g] iframe, [data-g] div[role=button]'); track(gb ? 'g_shown' : 'g_blank'); if (mine === run) offerRetry(); }, 2500);
       })
-      .catch(() => { track('g_fail'); say('Could not load Google sign-in. Check internet.', true); });
+      .catch(() => { track('g_fail'); if (mine === run) offerRetry(); });
+    };
+    startGoogle();
     return;
   }
 
