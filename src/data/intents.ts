@@ -354,6 +354,12 @@ export const intents: readonly Intent[] = [
         ],
       },
       {
+        h2: 'Turn digital notes into printable notes',
+        body: [
+          'Digital notes are made for a screen: dark pages, bright text and wide slides. Paper needs the opposite. Open your PDF above and the dark pages turn white, the writing turns dark, and every page is fitted to A4. Check the preview, then download the printable PDF.',
+        ],
+      },
+      {
         h2: 'Printing at a Xerox shop',
         body: [
           'Tell the shop to print at “actual size / 100%”. The file is already A4, so no scaling is needed and nothing gets cropped.',

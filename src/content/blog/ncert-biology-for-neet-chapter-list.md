@@ -5,6 +5,9 @@ pubDate: 2026-10-05
 author: "Padhle Beta"
 category: "NEET"
 tags: ["ncert biology", "neet 2027", "ncert pdf", "class 11 biology", "class 12 biology"]
+faq:
+  - q: "How many chapters are there in Biology Class 11 and 12 for NEET 2027?"
+    a: "The current NCERT Biology books have 32 chapters: 19 in Class 11 and 13 in Class 12. The exact topics for NEET are set by the official NEET syllabus, so check that too."
 ---
 
 If you are preparing for NEET, NCERT Biology is not one source among many — it is *the* source. Biology is half the paper, and the questions are written from the language, diagrams and examples of the NCERT textbooks.
