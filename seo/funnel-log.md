@@ -178,3 +178,33 @@
 **Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
 
 **Suggested (not made):** unchanged from the morning run (keep price arm separate from lifetime group in scripts/funnel.mjs; split wall -> signin by group; a UPI "finish payment in time" note once the pause lifts).
+
+## 2026-12-23 (day 7 of tracking; run at 21:34 IST; 7d window)
+
+**Funnel (unique browsers/accounts)**
+
+| stage | 7d | step conv | 1d | step conv |
+|---|---|---|---|---|
+| land | 5422 | | 1009 | |
+| dl_try | 3249 | 59.9% | 572 | 56.7% |
+| dl_free | 3225 | 99.3% | 512 | 89.5% |
+| wall | 1509 | 46.8% of dl_free | 238 | 46.5% of dl_free |
+| logo_try (side path) | 720 | 47.7% of wall | 115 | 48.3% of wall |
+| logo_dl (side path) | 200 | 27.8% of logo_try | 24 | 20.9% of logo_try |
+| signin | 493 | 32.7% of wall | 65 | 27.3% of wall |
+| offer | 507 | 102.8% of signin | 67 | 103.1% of signin |
+| pay_click | 200 | 39.4% of offer | 31 | 46.3% of offer |
+| paid | 144 | 72.0% of pay_click | 19 | 61.3% of pay_click |
+| unlock | 153 | | 20 | |
+
+**Price test:** ended 18 Dec by the owner, ARMS = [30]. No decision this run. Script arms (7d): 30 = 486 offers / 32 paid (₹2.18 per offer), 40 = 27 / 4 (₹5.93 per offer). These two figures are not comparable: paid events since 18 Dec sit under lifetime group A (73) / B (34), so almost all recent ₹30 sales are missing from the 30 row. Real ₹ per offer user, last 24h: ₹1,108 / 67 offers = **₹16.54**, of which ₹598 is two ₹299 sales; without them, ₹510 / 67 = ₹7.61.
+
+**Real revenue (Razorpay, captured, last 7d; earliest payment 17 Dec):** 152 payments = 127 × ₹30 + 4 × ₹40 + 18 × ₹50 + 3 × ₹299 = **₹5,767 gross**, no refunds. Last 24h: 19 payments = 17 × ₹30 + 2 × ₹299 = **₹1,108**. By calendar day: 17th ₹690, 18th ₹670, 19th ₹610, 20th ₹700, 21st ₹920, 22nd ₹1,069, 23rd ₹1,108 (to 21:34). Failed attempts: 30 in 7d (24 UPI payment_timed_out), 4 in 24h (3 timeouts). One buyer paid ₹30 three times within 8 minutes on 19 Dec: possible ₹60 duplicate, owner to check.
+
+**Lifetime ₹299 test:** 3 sales so far (22 Dec 09:07, 23 Dec 12:08 and 15:35 IST). The share of new students seeing it went 20% -> 50% -> 70% during 23 Dec (owner), so today mixes three splits. Decision is the owner's, due 30 Dec.
+
+**Biggest drop (>=100 entering, main pay path):** wall -> signin, 1509 -> 493 (32.7%; 1d 27.3%, after 28.5% in last night's run). offer -> pay_click next at 39.4%. The logo side path is lower (27.8%) but off the pay path.
+
+**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
+
+**Suggested (not made):** (1) wall -> signin has been under 30% in two 1d windows running; check the signin_err, g_blank and g_fail events first, to see if Google sign-in is failing or students are just leaving. (2) Keep the price arm separate from the lifetime group in scripts/funnel.mjs. (3) A UPI "finish payment in time" note once the pause lifts.
