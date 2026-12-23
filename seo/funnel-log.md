@@ -139,7 +139,7 @@
 
 **Price test:** ended 18 Dec by the owner, ARMS = [30]. No decision this run. Script per-price rows are still unreliable (paid events are stored under lifetime group A/B). Real ₹ per offer user from Razorpay, last 24h: ₹890 / 103 offers = **₹8.64**.
 
-**Real revenue (Razorpay, captured, last 7d; 131 attempts):** 110 payments = 92 × ₹30 + 4 × ₹40 + 14 × ₹50 = **₹3,620 gross**. Last 24h: 27 payments = 23 × ₹30 + 4 × ₹50 = **₹890** (best day so far, previous best ₹700). Failed in 7d: 21 (mostly UPI payment_timed_out). One email (harshagv28@gmail.com) has more than one captured payment in the window; owner may want to check for a duplicate refund.
+**Real revenue (Razorpay, captured, last 7d; 131 attempts):** 110 payments = 92 × ₹30 + 4 × ₹40 + 14 × ₹50 = **₹3,620 gross**. Last 24h: 27 payments = 23 × ₹30 + 4 × ₹50 = **₹890** (best day so far, previous best ₹700). Failed in 7d: 21 (mostly UPI payment_timed_out). One buyer has more than one captured payment in the window; owner may want to check for a duplicate refund.
 
 **Biggest drop (>=100 entering, main pay path):** wall -> signin, 1072 -> 369 (34.4% retained; 1d 38.7%, better than 32.4% on 20 Dec). offer -> pay_click next at 37.7% (1d 35.0%). Logo side path (logo_dl 13.6% of logo_try... note stage order in script) is lower but off the pay path.
 
@@ -148,3 +148,33 @@
 **Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
 
 **Suggested (not made):** (1) Fix scripts/funnel.mjs so 'paid' rows keep the price arm separate from lifetime group A/B. (2) Split wall -> signin by lifetime group. (3) UPI timeouts remain the main loss after pay_click: once the pause lifts, add an honest "finish the payment in your UPI app within a few minutes" note on the waiting screen.
+
+## 2026-12-22, second run (day 6 of tracking; run at 23:46 IST; 7d window)
+
+**Funnel (unique browsers/accounts)**
+
+| stage | 7d | step conv | 1d | step conv |
+|---|---|---|---|---|
+| land | 4610 | | 1103 | |
+| dl_try | 2768 | 60.0% | 646 | 58.6% |
+| dl_free | 2747 | 99.2% | 572 | 88.5% |
+| wall | 1317 | 47.9% of dl_free | 298 | 52.1% of dl_free |
+| logo_try (side path) | 620 | 47.1% of wall | 124 | 41.6% of wall |
+| logo_dl (side path) | 182 | 29.4% of logo_try | 38 | 30.6% of logo_try |
+| signin | 438 | 33.3% of wall | 85 | 28.5% of wall |
+| offer | 450 | 102.7% of signin | 91 | 107.1% of signin |
+| pay_click | 172 | 38.2% of offer | 34 | 37.4% of offer |
+| paid | 125 | 72.7% of pay_click | 24 | 70.6% of pay_click |
+| unlock | 133 | | 24 | |
+
+**Price test:** ended 18 Dec by the owner, ARMS = [30]. No decision this run. Script arms (7d): 30 = 429 offers / 32 paid, 40 = 27 / 4; paid events since 18 Dec sit under lifetime group A (63) / B (25), so per-price ₹/offer from the script is not usable. Real ₹ per offer user, last 24h: ₹1,039 / 91 offers = **₹11.42**.
+
+**Real revenue (Razorpay, captured; window from 15 Dec 23:46, earliest payment 17 Dec):** 133 payments = 110 × ₹30 + 4 × ₹40 + 18 × ₹50 + 1 × ₹299 = **₹4,659 gross**, no refunds. Last 24h: 23 payments = 18 × ₹30 + 4 × ₹50 + 1 × ₹299 = **₹1,039**. By calendar day: 17th ₹690, 18th ₹670, 19th ₹610, 20th ₹700, 21st ₹920, 22nd ₹1,069 (to 22:23). Failed: 27 in 7d (22 UPI payment_timed_out), 6 in 24h (4 timeouts).
+
+**Lifetime ₹299 test:** first ₹299 sale, 22 Dec 09:07 IST.
+
+**Biggest drop (>=100 entering, main pay path):** wall -> signin, 1317 -> 438 (33.3%; 1d 28.5%, down from 38.7% in the morning run's 1d window). offer -> pay_click next at 38.2%.
+
+**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
+
+**Suggested (not made):** unchanged from the morning run (keep price arm separate from lifetime group in scripts/funnel.mjs; split wall -> signin by group; a UPI "finish payment in time" note once the pause lifts).
