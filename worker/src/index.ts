@@ -30,7 +30,7 @@ const SAVE_LIVE = false; // flip to true once the ₹20 page exists
 /** Lifetime-pack test: group B (YEAR_PCT % of accounts, fixed per account) also sees "₹299 lifetime". */
 const YEAR_PAISE = 29900; // ₹299 lifetime
 const YEAR_MS = 100 * 365 * 864e5; // lifetime = 100 years
-const YEAR_PCT = 50; // was 20 until 23 Dec 2026; 50/50 for new students (user decision), saved groups stay
+const YEAR_PCT = 70; // 20 until 23 Dec 2026 12:50 IST, 50 until 23 Dec ~17:35 IST, now 70% of new students (user decision); saved groups stay
 // A/B test started 18 Dec 2026; extended 22 Dec (user) to the end of Feb 2027 IST.
 // (₹299 payments still unlock — YEAR_PAISE stays in PAID_PAISE.)
 const YEAR_LIVE_UNTIL = Date.UTC(2027, 1, 28, 18, 30); // 1 Mar 2027 00:00 IST
