@@ -155,8 +155,8 @@ async function webhook(req: Request, env: Env): Promise<Response> {
 /* ---------------- Emails (Resend) ---------------- */
 const EMAIL_LIVE = true; // switched on 19 Dec 2026 after the owner approved the test emails
 const MAX_PER_RUN = 25; // small batches while the new domain warms up
-const FROM = 'Ria from PadhleBeta <hello@padhlebeta.live>'; // a person's name reads less like a promotion
-const REPLY_TO = 'gautamcoder@gmail.com';
+const FROM = 'PadhleBeta by Team ZenRocket <hello@padhlebeta.live>'; // user decision 23 Dec 2026
+const REPLY_TO = 'teamzenrocket@gmail.com';
 const API_BASE = 'https://padhlebeta-pay.padhlebeta.workers.dev';
 const SITE = 'https://padhlebeta.live/tools/dark-to-light/';
 const LINKS: Record<string, string> = {
@@ -297,7 +297,7 @@ export async function sendEmails(env: Env, now = Date.now()): Promise<string[]> 
 }
 
 
-const ALERT_TO = 'gautamcoder@gmail.com';
+const ALERT_TO = 'teamzenrocket@gmail.com';
 /**
  * Watchdog (hourly): asks Razorpay for the last 6 hours of captured payments and unlocks anyone
  * the webhook missed (e.g. a wrong webhook secret). grant() skips payments already counted, so a

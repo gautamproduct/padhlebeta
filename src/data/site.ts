@@ -12,7 +12,7 @@ export const site = {
   locale: 'en-IN',
   twitterHandle: '@padhlebeta',
   founder: 'Padhle Beta',
-  contactEmail: 'gautamcoder@gmail.com',
+  contactEmail: 'teamzenrocket@gmail.com',
   ogImage: '/og/default.png',
   github: {
     org: 'gautamproduct',

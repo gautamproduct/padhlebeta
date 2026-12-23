@@ -141,7 +141,7 @@ function loadScript(src: string): Promise<void> {
 
 import { paywallStrings } from './paywall-i18n';
 
-const HELP = 'gautamcoder@gmail.com';
+const HELP = 'teamzenrocket@gmail.com';
 
 async function api<T>(path: string, body: unknown, tries = 1): Promise<T> {
   for (let i = 1; ; i++) {
@@ -570,7 +570,7 @@ function proToast(msg: string) {
   const b = document.createElement('div');
   b.setAttribute('role', 'status');
   b.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:9999;max-width:calc(100vw - 24px);box-sizing:border-box;text-align:center;background:#12804a;color:#fff;padding:12px 18px;border-radius:18px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.25)';
-  b.innerHTML = '<div></div><div style="font-weight:600;font-size:13px;margin-top:4px;opacity:.95">Any issue? Email <a href="mailto:gautamcoder@gmail.com" style="color:#fff;text-decoration:underline">gautamcoder@gmail.com</a></div>';
+  b.innerHTML = '<div></div><div style="font-weight:600;font-size:13px;margin-top:4px;opacity:.95">Any issue? Email <a href="mailto:teamzenrocket@gmail.com" style="color:#fff;text-decoration:underline">teamzenrocket@gmail.com</a></div>';
   b.firstElementChild!.textContent = msg;
   document.body.appendChild(b);
   setTimeout(() => b.remove(), 15000);
