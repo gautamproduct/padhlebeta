@@ -17,6 +17,8 @@ export const getStaticPaths: GetStaticPaths = () =>
 const { intent: it } = Astro.props as { intent: Intent };
 const tool = getTool('dark-to-light')!;
 const hi = it.lang === 'hi-IN';
+/** White → black page: the shared dark → white copy, demo and steps would be wrong there. */
+const toDark = it.slug === 'white-pdf-to-dark-mode';
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -47,7 +49,7 @@ const howTo = {
 const related = intents.filter((o) => o.slug !== it.slug && o.lang === it.lang).slice(0, 8);
 ---
 
-<BaseLayout title={it.title} rawTitle description={it.description} lang={it.lang} ogImage="/og/dark-to-light.png" jsonLd={[jsonLd, howTo]}>
+<BaseLayout title={it.title} rawTitle description={it.description} lang={it.lang} ogImage="/og/dark-to-light.png" jsonLd={toDark ? [jsonLd] : [jsonLd, howTo]}>
   <section class="section page-hero">
     <div class="container">
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: it.linkText }]} />
@@ -59,12 +61,13 @@ const related = intents.filter((o) => o.slug !== it.slug && o.lang === it.lang).
           <p class="lede">{it.intro}</p>
         </div>
         <div id="tool" class="tool-card">
-          <ConverterStudio dropTitle={hi ? 'Apni PDF yahan daalein' : 'Drop your dark PDF here'} defaults={it.defaults} />
+          <ConverterStudio dropTitle={toDark ? 'Drop your white PDF here' : hi ? 'Apni PDF yahan daalein' : 'Drop your dark PDF here'} defaults={it.defaults} />
         </div>
       </div>
     </div>
   </section>
 
+  {!toDark && (
   <section class="section ba-section">
     <div class="container">
       <header class="center-head">
@@ -75,6 +78,7 @@ const related = intents.filter((o) => o.slug !== it.slug && o.lang === it.lang).
       <BeforeAfter />
     </div>
   </section>
+  )}
 
   <section class="section section--tight">
     <div class="container body">

@@ -72,7 +72,8 @@ ${intents.map((i) => `- [${i.title}](${absUrl('/' + i.slug + '/')}): ${i.descrip
 
 Key facts:
 - 100% browser-local: files, photos, signatures, and IDs never leave the user's device.
-- Zero login, zero watermarks, works offline after first load.
+- Dark-to-white converter pricing: the first PDF is free with no sign-in; unlimited PDFs need a one-time Pro pass (${absUrl('/pricing/')}). No watermark is added.
+- Unlike a plain colour inverter, it flips only the dark pages, clears grey haze, fits pages to A4 and can put several slides on one sheet. Output pages are images, so text is not searchable.
 - Targets high-volume Indian student & aspirant portals first — JEE Main/Adv, NEET UG/PG, UPSC CSE, Class 10/12 CBSE/ICSE/State Boards, SSC CGL/CHSL/GD, Railway RRB NTPC/Group D — while also supporting Banking/Regulatory (IBPS, SBI, RBI, LIC), State PSCs (UPPSC, BPSC, RPSC, MPSC, WBCS), GATE, CUET, Defence (NDA/CDS/AFCAT), CAT MBA, CLAT Law, CTET/UGC NET & ICAI CA/CS/CMA plus Custom KB/pixel sizing.
 - Converts dark-background coaching PDFs (Physics Wallah, Unacademy, ALLEN, Aakash, Next Toppers, college slides) to ink-saving white A4 PDFs.
 - NCERT PDFs: ${totalChapters} chapters from ${SESSION} Class 9–12 textbooks.

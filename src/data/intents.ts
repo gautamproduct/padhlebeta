@@ -857,6 +857,255 @@ export const intents: readonly Intent[] = [
       },
     ],
   },
+  {
+    slug: 'ilovepdf-black-background-to-white',
+    lang: 'en-IN',
+    title: 'iLovePDF Black Background to White: Is There a Tool?',
+    h1: 'Can iLovePDF change a black PDF background to white?',
+    answer:
+      'iLovePDF does not list a tool for changing or inverting a PDF’s background colour (checked December 2026). It is good for merging, splitting and compressing. To turn black pages white, use a colour converter like the one on this page.',
+    description:
+      'iLovePDF and Smallpdf list no black-to-white background tool. See what each one does, which free tools can invert a PDF, and convert your dark notes here.',
+    eyebrow: 'iLovePDF & Smallpdf users',
+    linkText: 'iLovePDF black background to white',
+    intro:
+      'Many students open iLovePDF or Smallpdf first, look for “background colour”, and don’t find it. Those sites edit and organise PDFs. Making dark notes printable is a different job, so here is what to use for each step.',
+    sections: [
+      {
+        h2: 'What iLovePDF and Smallpdf do well',
+        body: [
+          'Both can merge, split, compress, rotate and convert PDFs to Word or JPG. If your notes are already white and you only need to join chapters or reduce the file size, they are a fine choice.',
+          'Neither one lists an “invert colours” or “change background” tool on its tools page. Their grayscale or compress options will not turn a black page white either: black stays black.',
+        ],
+      },
+      {
+        h2: 'Which tools can turn a black PDF white?',
+        body: [
+          'PDF24 and PDFResizer both have a free colour inverter. They suit an ordinary PDF where you only want the colours swapped. PDF24 also keeps the text searchable, which our converter does not.',
+          'Padhle Beta is made for coaching notes. It checks each page and flips only the dark ones, clears the leftover grey so it doesn’t print as a haze, fits everything to A4 and can put several slides on one sheet. Your first PDF is free, and unlimited PDFs need a paid pass.',
+        ],
+      },
+      {
+        h2: 'Using both together',
+        body: [
+          'Convert first, then merge or compress. Compressing a dark PDF first can blur thin handwriting, and that blur shows more once the page is white.',
+          'You can also do it all here: the merge and compress tools on this site work on the converted file, without uploading it.',
+        ],
+      },
+    ],
+    seeAlso: {
+      before: 'Choosing between the free inverters? See ',
+      anchor: 'PDF24 vs PDFResizer vs PadhleBeta',
+      slug: 'padhlebeta-vs-pdf24-vs-pdfresizer',
+      after: '.',
+    },
+    faq: [
+      {
+        q: 'Does iLovePDF have an invert colours tool?',
+        a: 'No such tool was listed on iLovePDF’s website in December 2026. Its tools cover merging, splitting, compressing, converting, editing and signing PDFs.',
+      },
+      {
+        q: 'Can Smallpdf change a PDF background to white?',
+        a: 'Smallpdf’s tools page did not list a background or invert-colour tool in December 2026. Use a PDF colour inverter instead, such as the converter on this page.',
+      },
+      {
+        q: 'Is Padhle Beta connected to iLovePDF or Smallpdf?',
+        a: 'No. Padhle Beta is a separate website for Indian students. iLovePDF, Smallpdf, PDF24 and PDFResizer belong to their own owners and are named here only to compare what they do.',
+      },
+      {
+        q: 'Is my PDF uploaded when I convert it here?',
+        a: 'No. The conversion happens in your browser, so the PDF stays on your phone or laptop.',
+      },
+    ],
+  },
+  {
+    slug: 'white-pdf-to-dark-mode',
+    lang: 'en-IN',
+    title: 'White PDF to Dark Mode: Make PDF Background Black',
+    h1: 'Turn a white PDF into dark mode for night reading',
+    answer:
+      'To make a white PDF black, open it in the converter on this page. Every page is inverted, so white paper turns black and black text turns white. Download the dark copy and read it in any PDF app.',
+    description:
+      'Change a PDF background from white to black for night study. Get a dark-mode copy of NCERT chapters or notes that works in any PDF app. No upload.',
+    eyebrow: 'White → black',
+    linkText: 'White PDF to dark mode',
+    intro:
+      'Late-night revision on a bright white page is hard on the eyes. If your PDF app has no night mode, make a dark copy of the file itself. It then stays dark on your phone, tablet or laptop.',
+    sections: [
+      {
+        h2: 'How to make the background black',
+        body: [
+          'Choose your PDF in the converter. On this page it is already set to invert every page, so a white page becomes black with light text. If a few pages were dark to begin with, set those back in the page list so they don’t turn white.',
+        ],
+      },
+      {
+        h2: 'Try your PDF app’s night mode first',
+        body: [
+          'Some PDF readers have a night or dark mode that changes the page while you read. If yours does, that is quicker, and it keeps the text searchable. A converted copy helps when your app has no such mode, or when you want to share a dark version.',
+        ],
+      },
+      {
+        h2: 'Don’t print the dark copy',
+        body: [
+          'A black page uses a lot of ink or toner. Keep the original white PDF for printing and use the dark one only on screen.',
+        ],
+      },
+    ],
+    seeAlso: {
+      before: 'Need the opposite? Use the ',
+      anchor: 'black background PDF to white converter',
+      slug: 'black-background-pdf-to-white',
+      after: ' before you print.',
+    },
+    faq: [
+      {
+        q: 'How do I change a PDF background from white to black?',
+        a: 'Open the PDF in the converter on this page. It inverts every page, giving you a black background with light text, and you can download the result.',
+      },
+      {
+        q: 'What happens to photos and diagrams?',
+        a: 'They are inverted along with the page, so photos look like negatives. Line diagrams and graphs stay easy to read.',
+      },
+      {
+        q: 'Can I change it back to white?',
+        a: 'Yes, by converting it again, but it is better to keep your original file, which stays unchanged on your device.',
+      },
+    ],
+    defaults: { mode: 'all' },
+  },
+  {
+    slug: 'black-pdf-white-karne-wala-app',
+    lang: 'hi-IN',
+    title: 'Black PDF ko White Karne Wala App? Bina App ke Karein',
+    h1: 'Black PDF ko white karne wala app kaunsa hai?',
+    answer:
+      'Iske liye app download karne ki zaroorat nahi hai. Is page par apni PDF chunein, kaale pages white ho jaate hain aur nayi PDF phone me save ho jaati hai. Pehli PDF free hai.',
+    description:
+      'Black PDF ko white karne ke liye app dhoondh rahe ho? Bina app install kiye phone ke browser me karein. Pehli PDF free, file upload nahi hoti.',
+    eyebrow: 'App ki zaroorat nahi',
+    linkText: 'Black PDF white karne wala app',
+    intro:
+      'Play Store par bahut saare PDF apps hain, lekin zyada tar PDF padhne, jodne ya scan karne ke liye bane hain. Kaale notes ko print ke layak banane ke liye phone ka browser hi kaafi hai.',
+    sections: [
+      {
+        h2: 'Phone me kaise karein',
+        body: [
+          'Pehle notes ki PDF phone me save karein. Phir ye page Chrome ya Safari me kholein, PDF chunein aur Download dabayein. White PDF aapke Downloads folder me aa jaati hai. Use WhatsApp se print shop ko bhej sakte ho.',
+        ],
+      },
+      {
+        h2: 'App install karne se pehle ye dekhein',
+        body: [
+          'Kya app sach me PDF ka background badalta hai, ya sirf screen ko dark ya light dikhata hai? Sirf screen badalne wale app se print kaala hi aayega.',
+          'Kya app aapki file apne server par upload karta hai? Aur kya wo download ki hui PDF par apna watermark lagata hai? Install karne se pehle reviews aur permissions zaroor dekhein.',
+        ],
+      },
+      {
+        h2: 'Kya ye poori tarah free hai?',
+        body: [
+          'Pehli PDF free hai, bina sign-in ke. Uske baad unlimited PDF ke liye Pro pass lena hota hai. Payment ek baar ki hoti hai, apne aap dobara paisa nahi katta. Agar sirf simple colour invert chahiye, to PDF24 jaisi free website bhi kaam aa sakti hai.',
+        ],
+      },
+      {
+        h2: 'Home screen par app jaisa icon',
+        body: [
+          'Chrome ke menu me “Add to Home screen” dabayein. PadhleBeta ka icon phone par aa jayega aur ek tap me khulega, bina Play Store ke.',
+        ],
+      },
+    ],
+    seeAlso: {
+      before: 'Poora tareeka step by step chahiye? Padhein: ',
+      anchor: 'PDF ka background white kaise kare',
+      slug: 'pdf-background-white-kaise-kare',
+      after: '.',
+    },
+    faq: [
+      {
+        q: 'Black PDF ko white karne ke liye kaunsa app chahiye?',
+        a: 'Koi app nahi chahiye. PadhleBeta phone ke browser me chalta hai: PDF chunein, kaale pages white ho jaate hain, phir download karein.',
+      },
+      {
+        q: 'Kya ye iPhone aur Android dono me chalega?',
+        a: 'Haan. Android me Chrome aur iPhone me Safari use karein.',
+      },
+      {
+        q: 'Kya meri PDF kahin upload hoti hai?',
+        a: 'Nahi. PDF aapke phone me hi convert hoti hai, kisi server par nahi jaati.',
+      },
+      {
+        q: 'Kya ye free hai?',
+        a: 'Pehli PDF free hai aur sign-in bhi nahi chahiye. Zyada PDF ke liye Pro pass hai, jiska daam pricing page par likha hai.',
+      },
+    ],
+  },
+  {
+    slug: 'padhlebeta-vs-pdf24-vs-pdfresizer',
+    lang: 'en-IN',
+    title: 'PDF24 vs PDFResizer vs PadhleBeta: Black PDF to White',
+    h1: 'PDF24, PDFResizer or PadhleBeta for black notes?',
+    answer:
+      'For a PDF where every page is black, the free inverters on PDF24 and PDFResizer do the job. For coaching notes that mix black and white pages, PadhleBeta flips only the dark ones, clears the grey haze and fits slides to A4.',
+    description:
+      'Honest comparison of free alternatives for turning black PDF notes white: PDF24, PDFResizer and PadhleBeta. Price, mixed pages, A4 fitting and searchable text.',
+    eyebrow: 'Free alternatives compared',
+    linkText: 'PDF24 vs PDFResizer vs PadhleBeta',
+    intro:
+      'Looking for a free alternative before you pay for anything? Fair enough. Here is what each tool’s own page said in December 2026, and which one suits which kind of notes. PadhleBeta is our tool, so test your own PDF and decide.',
+    sections: [
+      {
+        h2: 'Price and limits',
+        body: [
+          'PDF24 is free, paid for by advertising, and says it has no limits. PDFResizer’s inverter is also free, with no watermark and no file-size limit according to its page.',
+          'PadhleBeta gives you the first PDF free without sign-in. After that, unlimited PDFs need a one-time pass, with no auto-renewal.',
+        ],
+      },
+      {
+        h2: 'Notes with both black and white pages',
+        body: [
+          'This is the biggest difference. Coaching PDFs often have black board pages next to white question sheets. A plain inverter swaps every colour on every page, so the white sheets come out black.',
+          'PadhleBeta measures each page first and flips only the dark ones. You can still change any page by hand.',
+        ],
+      },
+      {
+        h2: 'Grey haze and ink',
+        body: [
+          'Many “black” boards are really dark grey, so a straight inversion gives light grey paper, and the printer still puts ink on it. PadhleBeta has a clean-up step that pushes that grey to pure white.',
+        ],
+      },
+      {
+        h2: 'Slides per page',
+        body: [
+          'PadhleBeta fits pages to A4 and can place several slides on one sheet in the same step. PDF24 and PDFResizer have separate tools for putting multiple pages on a sheet.',
+        ],
+      },
+      {
+        h2: 'Where the others are better',
+        body: [
+          'PDF24 says its dark mode keeps text searchable and photos in their real colours. PadhleBeta’s pages are saved as pictures, so you can’t search or copy the text. For making a reading copy of a typed book, PDF24 is the better pick.',
+        ],
+      },
+      {
+        h2: 'Privacy',
+        body: [
+          'All three say the colour change runs in your browser, so the PDF is not uploaded for that step.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: 'Is there a free alternative to PadhleBeta?',
+        a: 'Yes. PDF24 and PDFResizer have free PDF colour inverters. They suit PDFs where every page is dark. For mixed black and white coaching notes, PadhleBeta flips only the dark pages, and the first PDF is free.',
+      },
+      {
+        q: 'Why did my white pages turn black?',
+        a: 'The tool inverted every page. Use one that checks each page first, or set the white pages to stay as they are before you download.',
+      },
+      {
+        q: 'Which tool saves the most ink?',
+        a: 'The one that leaves the paper truly white. If the background is still light grey after converting, the printer uses ink on the whole page, so check the result before printing.',
+      },
+    ],
+  },
 ];
 
 export function getIntent(slug: string): Intent | undefined {
