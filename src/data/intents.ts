@@ -104,7 +104,7 @@ export const intents: readonly Intent[] = [
       },
       {
         q: 'Is it free?',
-        a: 'Yes — your first PDF is free with no signup and no watermark. Need more? Unlimited is ₹30 for a month.',
+        a: 'Yes — your first PDF is free with no signup and no watermark. Need more? Unlimited for 30 days is ₹30 in the first 30 minutes after you see the price, then ₹50.',
       },
     ],
   },
