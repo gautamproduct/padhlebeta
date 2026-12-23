@@ -257,6 +257,17 @@ async function listAll(env: Env, prefix: string): Promise<string[]> {
   return out;
 }
 
+/** Read many keys at once: KV counts one bulk read (up to 100 keys) as a single operation. */
+async function getMany<T = string>(env: Env, keys: string[], json = false): Promise<Map<string, T | null>> {
+  const out = new Map<string, T | null>();
+  for (let i = 0; i < keys.length; i += 100) {
+    const part = keys.slice(i, i + 100);
+    const m = (json ? await env.PASSES.get(part, 'json') : await env.PASSES.get(part)) as Map<string, T | null>;
+    for (const [k, v] of m) out.set(k, v);
+  }
+  return out;
+}
+
 /** Hourly: welcome new buyers, 7-day and 1-day renewal nudges (evenings, IST), and "almost paid" ~1 hour after the price was seen. */
 export async function sendEmails(env: Env, now = Date.now()): Promise<string[]> {
   let budget = MAX_PER_RUN; const done: string[] = [];
@@ -266,29 +277,39 @@ export async function sendEmails(env: Env, now = Date.now()): Promise<string[]> 
   };
   const evening = istHour(now) === 19;
   // Priority order (owner's call): almost-paid, welcome to newest buyers first (then older ones), 1-day renewal, 7-day renewal.
-  const almostKeys = [...new Set([...(await listAll(env, 'offer:')), ...(await listAll(env, 'fail:'))])];
+  // A run may do about 1,000 KV operations. Reading students one by one passed that at ~330 students and
+  // silently dropped everyone later in the alphabet, so skip by key lists first and read the rest in bulk.
+  const offers = new Set(await listAll(env, 'offer:')), fails = new Set(await listAll(env, 'fail:'));
+  const paid = new Set(await listAll(env, 'pass:')), unsub = new Set(await listAll(env, 'unsub:'));
+  const sentAlmost = new Set(await listAll(env, 'sent:almost:'));
+  const almostKeys = [...new Set([...offers, ...fails])].filter((k) => !k.startsWith('qa') && !paid.has(k) && !unsub.has(k) && !sentAlmost.has(k));
+  const starts = await getMany(env, almostKeys.map((k) => (offers.has(k) ? 'offer:' : 'fail:') + k));
   for (const key of almostKeys) {
-    if (key.startsWith('qa')) continue;
-    const start = Number((await env.PASSES.get('offer:' + key)) ?? (await env.PASSES.get('fail:' + key)));
+    if (budget <= 0) break;
+    const start = Number(starts.get((offers.has(key) ? 'offer:' : 'fail:') + key));
     if (!(start > 0 && now - start >= 3600e3)) continue; // includes everyone who saw the price before go-live (one email each)
-    if (await getPass(env, key)) continue; // ever paid: never send "payment didn't finish"
+    if (await getPass(env, key)) continue; // ever paid (fresh read): never send "payment didn't finish"
     await once('sent:almost:' + key, key, 'almost');
   }
   // #6: signed in but never opened the Pro price and never paid (one email each, 2nd priority).
+  const sentTryit = new Set(await listAll(env, 'sent:tryit:'));
   for (const key of await listAll(env, 'free:')) {
-    if (key.startsWith('qa') || !key.includes('@')) continue;
+    if (budget <= 0) break;
+    if (key.startsWith('qa') || !key.includes('@') || offers.has(key) || paid.has(key) || unsub.has(key) || sentTryit.has(key)) continue;
     if ((await env.PASSES.get('offer:' + key)) || (await getPass(env, key))) continue;
     await once('sent:tryit:' + key, key, 'tryit');
   }
   const passes: { key: string; left: number; life: boolean; until: string; at: number }[] = [];
-  for (const key of await listAll(env, 'pass:')) {
-    if (key.startsWith('qa')) continue;
-    const p = await getPass(env, key); if (!p) continue;
+  const buyers = [...paid].filter((k) => !k.startsWith('qa') && !unsub.has(k));
+  const passOf = await getMany<Pass>(env, buyers.map((k) => 'pass:' + k), true);
+  for (const key of buyers) {
+    const p = passOf.get('pass:' + key); if (!p) continue;
     const left = p.until - now, life = left > 365 * DAY;
     passes.push({ key, left, life, until: life ? 'for life' : dateIN(p.until), at: p.until });
   }
   passes.sort((a, b) => b.at - a.at); // newest buyer first
-  for (const x of passes) await once('sent:welcome:' + x.key, x.key, 'welcome', { until_date: x.until });
+  const welcomed = new Set(await listAll(env, 'sent:welcome:'));
+  for (const x of passes) if (!welcomed.has(x.key)) await once('sent:welcome:' + x.key, x.key, 'welcome', { until_date: x.until });
   if (evening) {
     for (const x of passes) if (!x.life && x.left > 0 && x.left <= DAY) await once(`sent:renew1:${x.key}:${x.at}`, x.key, 'renew1', { until_date: x.until });
     for (const x of passes) if (!x.life && x.left > 6 * DAY && x.left <= 7 * DAY) await once(`sent:renew7:${x.key}:${x.at}`, x.key, 'renew7', { until_date: x.until });
