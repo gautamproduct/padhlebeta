@@ -208,3 +208,37 @@
 **Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
 
 **Suggested (not made):** (1) wall -> signin has been under 30% in two 1d windows running; check the signin_err, g_blank and g_fail events first, to see if Google sign-in is failing or students are just leaving. (2) Keep the price arm separate from the lifetime group in scripts/funnel.mjs. (3) A UPI "finish payment in time" note once the pause lifts.
+
+## 2026-12-24 (day 8 of tracking; run at 21:34 IST; 7d window)
+
+**Funnel (unique browsers/accounts)**
+
+| stage | 7d | step conv | 1d | step conv |
+|---|---|---|---|---|
+| land | 5821 | | 1001 | |
+| dl_try | 3431 | 58.9% | 543 | 54.2% |
+| dl_free | 3354 | 97.8% | 473 | 87.1% |
+| wall | 1577 | 47.0% of dl_free | 243 | 51.4% of dl_free |
+| logo_try (side path) | 753 | 47.7% of wall | 117 | 48.1% of wall |
+| logo_dl (side path) | 213 | 28.3% of logo_try | 34 | 29.1% of logo_try |
+| signin | 513 | 32.5% of wall | 79 | 32.5% of wall |
+| offer | 518 | 101.0% of signin | 74 | 93.7% of signin |
+| pay_click | 200 | 38.6% of offer | 18 | 24.3% of offer |
+| paid | 142 | 71.0% of pay_click | 16 | 88.9% of pay_click |
+| unlock | 153 | | 20 | |
+
+**Price test:** ended 18 Dec by the owner, ARMS = [30]. No decision this run. Script arms (7d): 30 = 515 offers / 19 paid (3.7%, ₹1.26 per offer), 40 = 6 / 0. Not usable: paid events since 18 Dec sit under lifetime group A (78) / B (45). Real ₹ per offer user, last 24h: ₹500 / 74 offers = **₹6.76** (yesterday ₹16.54, or ₹7.61 without its two ₹299 sales).
+
+**Real revenue (Razorpay, captured, last 7d from 17 Dec 21:34):** 148 payments = 127 × ₹30 + 18 × ₹50 + 3 × ₹299 = **₹5,607 gross**, no refunds. Last 24h: 16 payments = 15 × ₹30 + 1 × ₹50 = **₹500**. By calendar day: 18th ₹670, 19th ₹610, 20th ₹700, 21st ₹920, 22nd ₹1,069, 23rd ₹1,138, 24th ₹470 (to 21:34). Failed attempts: 31 in 7d (24 UPI payment_timed_out), 1 in 24h. The buyer who paid ₹30 three times within 8 minutes on 19 Dec is still not refunded: owner to check.
+
+**Lifetime ₹299 test:** no new sale in the last 24h; 3 in total. Decision is the owner's, due 30 Dec.
+
+**Biggest drop (>=100 entering, main pay path):** wall -> signin, 1577 -> 513 (32.5%; 1d 32.5%, up from 27.3% yesterday).
+
+**Watch: offer -> pay_click fell.** By calendar day (IST): 18-23 Dec 184 clicks / 481 offers = 38.3% (daily range 32-45%); 24 Dec 16 / 68 = 23.5% (to 21:34). The timing matches the pay-screen releases (7332304 on 23 Dec 21:58, fb80af1 on 24 Dec 15:45), and the pay_click tracking condition did not change in them. Paid / offer moved less: 126 / 481 = 26.2% before, 15 / 68 = 22.1% on 24 Dec, which is within normal noise. One day, on 24 Dec, does not prove the cause. Not reverted: the owner approved both changes and paywall edits are paused.
+
+**Google sign-in check (yesterday's suggestion):** signin_err 0 recorded in 7d. g_fail 5 browsers in 7d, 2 in 1d. g_blank 174 browsers vs g_shown 1152 in 7d; 34 vs 262 in 1d. g_blank can also fire when the student has already signed in or closed the card within 2.5s, so it overstates real failures, and one browser can be in both counts. Failed loads and account-check errors are too few to explain the wall -> signin drop; how much of g_blank is real is unknown.
+
+**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
+
+**Suggested (not made):** (1) Re-check offer -> pay_click after 2-3 more full days; if it stays under 30%, ask the owner about undoing the new pay-screen text, starting with the "₹30 price ended, it is ₹50 now" line. (2) Fire g_blank only when the sign-in step is still open, so it counts real failures. (3) Keep the price arm separate from the lifetime group in scripts/funnel.mjs.
