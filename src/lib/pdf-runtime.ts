@@ -36,7 +36,7 @@ export async function getPdfLib(): Promise<PdfLib> {
 /** Returns false when the paywall blocked it (the file downloads after unlock). */
 export function downloadBlob(blob: Blob, filename: string): boolean {
   if (!allowDownload(blob)) {
-    showPaywall(() => downloadBlob(blob, filename));
+    showPaywall(() => downloadBlob(blob, filename), false, filename);
     return false;
   }
   saveBlob(blob, filename);
@@ -49,7 +49,7 @@ export function downloadBlob(blob: Blob, filename: string): boolean {
  */
 export async function downloadNotesPdf(clean: Blob, filename: string): Promise<boolean> {
   if (!allowDownload(clean)) {
-    showPaywall(() => { void downloadNotesPdf(clean, filename); });
+    showPaywall(() => { void downloadNotesPdf(clean, filename); }, false, filename);
     return false;
   }
   let out = clean;

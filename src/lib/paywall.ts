@@ -81,6 +81,11 @@ function proEnded(): boolean {
 function usedToday(): number {
   return read<{ n: number }>(FREE_KEY)?.n ?? 0;
 }
+/** Came back after using the free PDF on an earlier day (records saved before 24 Dec 2026 have no day: treated as earlier). */
+function freeOnEarlierDay(): boolean {
+  const f = read<{ n: number; d?: string }>(FREE_KEY);
+  return !!f && f.n >= FREE_PER_DAY && f.d !== today();
+}
 
 const counted = new WeakSet<Blob>();
 /** Auth mode: the server approved one free download; the next download uses it. */
@@ -114,7 +119,7 @@ export function allowDownload(blob: Blob): boolean {
   if (AUTH_MODE && proOnly) { track('logo_dl'); return false; }
   track('dl_try');
   if (AUTH_MODE) {
-    if (usedToday() < FREE_PER_DAY) { track('dl_free'); counted.add(blob); write(FREE_KEY, { n: usedToday() + 1 }); return true; }
+    if (usedToday() < FREE_PER_DAY) { track('dl_free'); counted.add(blob); write(FREE_KEY, { n: usedToday() + 1, d: today() }); return true; }
     if (!serverFreeGrant) return false;
     serverFreeGrant = false;
     counted.add(blob);
@@ -123,7 +128,7 @@ export function allowDownload(blob: Blob): boolean {
   const n = usedToday();
   if (n >= FREE_PER_DAY) return false;
   counted.add(blob);
-  write(FREE_KEY, { n: n + 1 });
+  write(FREE_KEY, { n: n + 1, d: today() });
   return true;
 }
 
@@ -208,23 +213,29 @@ body:has([data-cs-ws]:not([hidden])) .pbpw__pill{display:none!important}.pbpw__p
 .pbpw__why{font-size:13.5px;line-height:1.4;font-weight:600;color:var(--fg,#14161f);background:var(--bg-sunken,#f3f4f8);border-radius:12px;padding:9px 12px;margin:0 0 12px}
 .pbpw__retry{display:block;width:100%;max-width:280px;margin:0 auto;min-height:44px;border:1.5px solid var(--accent,#3554f5);border-radius:999px;background:none;color:var(--accent,#3554f5);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 html[data-theme='dark'] .pbpw__msg--err:not(:empty){color:#ff8a80}
+.pbpw--file .pbpw__feat{margin-bottom:18px}
+.pbpw__file{display:flex;align-items:center;gap:11px;margin-top:12px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);position:relative;z-index:1}
+.pbpw__file svg{flex:none}
+.pbpw__file div{min-width:0}
+.pbpw__file b{display:block;font-size:14px;font-weight:700;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbpw__file span{display:block;font-size:12.5px;line-height:1.5;opacity:.85}
 .pbpw__x{background:none;border:0;color:var(--fg-subtle,#6b7085);font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:12px 16px;cursor:pointer}
 .pbpw__x:hover{color:var(--fg,#14161f)}
 `;
 
 /** After closing the offer, keep the processed PDF one tap away. */
-function showPill(onUnlocked: () => void, premiumOnly = false) {
+function showPill(onUnlocked: () => void, premiumOnly = false, fileName = '') {
   document.querySelector('.pbpw__pill')?.remove();
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'pbpw__pill';
   b.textContent = premiumOnly ? '★ Unlock PadhleBeta Pro' : '🔒 Your PDF is ready · Unlock Pro';
-  b.addEventListener('click', () => { b.remove(); showPaywall(onUnlocked, premiumOnly); });
+  b.addEventListener('click', () => { b.remove(); showPaywall(onUnlocked, premiumOnly, fileName); });
   document.body.appendChild(b);
 }
 
 /** Show the ₹30 offer; onUnlocked runs once the account has an active pass. */
-export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
+export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileName = '') {
   if (AUTH_MODE && (usedToday() >= FREE_PER_DAY || proOnly)) premiumOnly = true;
   if (document.querySelector('.pbpw')) return;
   if (!wallTracked) { wallTracked = true; track('wall'); }
@@ -273,7 +284,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
     window.removeEventListener('popstate', onPop);
     if (!popped && history.state?.pbpw) history.back();
     if (!unlocked) track('close');
-    if (!unlocked) showPill(onUnlocked, premiumOnly);
+    if (!unlocked) showPill(onUnlocked, premiumOnly, fileName);
     wrap.remove();
     document.removeEventListener('keydown', onKey);
     document.body.style.overflow = prevOverflow;
@@ -339,7 +350,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
       } catch (e) {
         btn.disabled = false;
         btn.textContent = s.pay;
-        if ((e as Error).message === 'auth') { close(); showPaywall(onUnlocked); return; } // token expired → sign in again
+        if ((e as Error).message === 'auth') { close(); showPaywall(onUnlocked, premiumOnly, fileName); return; } // token expired → sign in again
         say('Could not open payment. Check internet and try again.', true);
       }
     });
@@ -395,6 +406,20 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false) {
       const strike = `<s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s>`;
       intro.remove();
       offer.forEach((el) => (el.hidden = false));
+      // Students back from an earlier day see the PDF they came for (user approved 24 Dec). Logo remover, renewals and non-PDF files keep the usual header.
+      if (premiumOnly && !proOnly && !renew && /\.pdf$/i.test(fileName) && freeOnEarlierDay()) {
+        const hero = wrap.querySelector<HTMLElement>('.pbpw__emoji .pbpw__hero')!;
+        wrap.classList.add('pbpw--file');
+        hero.querySelector('.pbpw__ht')!.textContent = tx('Your PDF is ready', 'आपकी PDF तैयार है');
+        hero.querySelector('.pbpw__hs')?.remove();
+        hero.querySelector('.pbpw__file')?.remove(); // two sign-ins at once: show it only once
+        const f = document.createElement('div');
+        f.className = 'pbpw__file';
+        f.innerHTML = `<svg width="28" height="34" viewBox="0 0 28 34"><path d="M4 0h14l10 10v20a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4V4a4 4 0 0 1 4-4z" fill="#fff"/><path d="M18 0l10 10h-7a3 3 0 0 1-3-3z" fill="#c9d1ff"/><path d="M6 17h16M6 22h16M6 27h10" stroke="#3554f5" stroke-width="2" stroke-linecap="round"/></svg><div><b></b><span>${tx('Unlock to download', 'डाउनलोड के लिए अनलॉक करें')}</span></div>`;
+        f.querySelector('b')!.textContent = fileName.replace(/-(?:light|print-ready)(?=\.pdf$)/i, ''); // their own file name, never as HTML
+        hero.append(f);
+        wrap.querySelector<HTMLElement>('.pbpw__p')!.hidden = true;
+      }
       const priceEl = wrap.querySelector<HTMLElement>('.pbpw__price')!;
       const subEl = wrap.querySelector<HTMLElement>('.pbpw__sub')!;
       const hEl = wrap.querySelector<HTMLElement>('.pbpw__h')!;
