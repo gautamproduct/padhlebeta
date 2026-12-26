@@ -12,6 +12,7 @@ export type NewTool = {
 const shell = (slug: string, name: string, options: ToolOption[]): Tool => ({ slug, name, shortName: name, seoTitle: '', metaDescription: '', category: 'print', description: '', longDescription: '', accept: 'pdf', multiple: false, options, benefits: [], faq: [], steps: [], keywords: [] });
 const DEVICE = 'Made on your device', FIRST = 'First PDF is free';
 const COST = { q: 'Is it free?', a: 'Your first PDF download is free. After that, PadhleBeta Pro gives unlimited downloads on every tool.' };
+const SITE = { q: 'Is anything added to my PDF?', a: 'Yes, one small line with our website name, www.padhlebeta.live, near the bottom of the page. It does not cover your work.' };
 const SAFE = { q: 'Is my file uploaded anywhere?', a: 'No. The work happens in your browser, on your own phone or laptop. Your file is not sent to us.' };
 
 export const newTools = {
@@ -34,7 +35,7 @@ export const newTools = {
       { h: 'What it cannot fix', p: ['Cleaning changes the light on the page, not the focus. A blurred photo stays blurred, and a word hidden by a finger cannot come back. In both cases, take the photo again in daylight with the page flat.', 'Every page becomes a picture, so you cannot select its text afterwards. Keep your original file.'] },
       { h: 'Is your PDF black with white writing?', p: ['That is a dark slide, not a shadow, and it needs a different tool. Use Dark to Light for class slides and blackboard notes.'] },
     ],
-    faq: [{ q: 'How do I remove a shadow from a PDF on my phone?', a: 'Open this page in your phone browser, choose the PDF, and press Clean my PDF. You do not need an app.' }, { q: 'Will my blue and red pen marks stay?', a: 'Yes, with "Keep pen colours" selected. Black and white removes all colour.' }, { q: 'Why is some light pencil writing gone?', a: 'The cleaning was too strong for it. Try again with Light.' }, SAFE, COST],
+    faq: [{ q: 'How do I remove a shadow from a PDF on my phone?', a: 'Open this page in your phone browser, choose the PDF, and press Clean my PDF. You do not need an app.' }, { q: 'Will my blue and red pen marks stay?', a: 'Yes, with "Keep pen colours" selected. Black and white removes all colour.' }, { q: 'Why is some light pencil writing gone?', a: 'The cleaning was too strong for it. Try again with Light.' }, SAFE, SITE, COST],
     links: [['/tools/dark-to-light/', 'Turn black slides into white pages'], ['/tools/crop-pdf/', 'Crop extra edges from a PDF'], ['/tools/pages-per-sheet/', 'Print 2 or 4 pages on one sheet']],
   },
   'cbse-blank-answer-sheet-pdf': {
@@ -57,7 +58,7 @@ export const newTools = {
       { h: 'Get more from each practice paper', list: ['Write the question number in the left margin exactly as it is in the paper.', 'Leave a line between two answers, so the checker can see where each one ends.', 'Start a new section on a new page.', 'Do rough work at the back and cross it out.', 'Note your start and end time on the cover, so you can see your speed improve.', 'Ask a teacher or friend to fill in the marks table.'] },
       { h: 'Print it for less', p: ['Sixteen pages printed on both sides use only 8 sheets of paper. For daily practice, print one set without the cover page and photocopy it.'] },
     ],
-    faq: [{ q: 'How many pages should I print?', a: 'Start with 16 pages for one paper. If your writing is big, or it is a long theory paper, take 24 or 32.' }, { q: 'Can I use it for other boards?', a: 'Yes. ICSE and state board students can use it for practice too, as it has no board name on it.' }, { q: 'Can I use it for Class 9 and 11?', a: 'Yes. Choose "No, only ruled pages" under More options, and there is no class name anywhere.' }, COST],
+    faq: [{ q: 'How many pages should I print?', a: 'Start with 16 pages for one paper. If your writing is big, or it is a long theory paper, take 24 or 32.' }, { q: 'Can I use it for other boards?', a: 'Yes. ICSE and state board students can use it for practice too, as it has no board name on it.' }, { q: 'Can I use it for Class 9 and 11?', a: 'Yes. Choose "No, only ruled pages" under More options, and there is no class name anywhere.' }, SITE, COST],
     links: [['/tools/board-percentage-calculator/', 'Work out your board percentage'], ['/tools/exam-countdown-planner/', 'Days left to your board exam'], ['/tools/omr-sheet-pdf/', 'Printable OMR sheet']],
   },
   'omr-sheet-pdf': {
@@ -80,7 +81,7 @@ export const newTools = {
       { h: 'Mistakes that cost marks on OMR', list: ['Filling the answer one row above or below after skipping a question.', 'Marking two circles for the same question.', 'Ticking or half filling the circle in place of filling it fully.', 'Keeping all the bubbling for the last five minutes.'] },
       { h: 'Want to check answers on screen?', p: ['Use our online OMR sheet instead. You tap A, B, C or D, and it marks your score from the answer key.'] },
     ],
-    faq: [{ q: 'Can a scanner read this sheet?', a: 'It is made for practice and checking by hand. An OMR machine needs a sheet made for that machine.' }, { q: 'Why does NEET use 180 questions here?', a: 'NEET UG 2025 had 180 compulsory questions: 45 Physics, 45 Chemistry and 90 Biology. Check the NTA notice for your year.' }, { q: 'Can I make a sheet with 5 options?', a: 'Yes. Open More options and choose 5 (A to E).' }, COST],
+    faq: [{ q: 'Can a scanner read this sheet?', a: 'It is made for practice and checking by hand. An OMR machine needs a sheet made for that machine.' }, { q: 'Why does NEET use 180 questions here?', a: 'NEET UG 2025 had 180 compulsory questions: 45 Physics, 45 Chemistry and 90 Biology. Check the NTA notice for your year.' }, { q: 'Can I make a sheet with 5 options?', a: 'Yes. Open More options and choose 5 (A to E).' }, SITE, COST],
     links: [['/tools/mcq-omr-sheet/', 'Online OMR sheet with auto checking'], ['/tools/answer-key-calculator/', 'Count your marks from the answer key'], ['/tools/cbse-blank-answer-sheet-pdf/', 'Blank answer sheet for board practice']],
   },
   'pdf-booklet-maker': {
@@ -103,7 +104,7 @@ export const newTools = {
       { h: 'If the back side is upside down', p: ['The printer flipped on the other edge. Change the printer setting, or choose "Flip on long edge" here and make the file again.'] },
       { h: 'Will the text be readable?', p: ['Each page becomes A5, about 70% of A4 size. Typed notes read well. For very small text, or slides with a lot on them, print full size. For a thick chapter, make booklets of about 60 pages each so they fold flat.'] },
     ],
-    faq: [{ q: 'Can I tell a print shop to do it?', a: 'Yes. Give them the booklet file and say: A4, both sides, flip on short edge, no scaling.' }, { q: 'Why do the pages look mixed up in the file?', a: 'That is the booklet order. Page 1 sits next to the last page so that everything is right after folding.' }, SAFE, COST],
+    faq: [{ q: 'Can I tell a print shop to do it?', a: 'Yes. Give them the booklet file and say: A4, both sides, flip on short edge, no scaling.' }, { q: 'Why do the pages look mixed up in the file?', a: 'That is the booklet order. Page 1 sits next to the last page so that everything is right after folding.' }, SAFE, SITE, COST],
     links: [['/tools/pages-per-sheet/', 'Put 2, 4, 6 or 9 pages on one sheet'], ['/tools/dark-to-light/', 'Make black slides white before printing'], ['/tools/add-page-numbers/', 'Add page numbers first']],
   },
   'graph-and-lined-paper-pdf': {
@@ -125,7 +126,7 @@ export const newTools = {
       { h: 'Which paper do I need?', table: [['Use', 'Paper'], ['Maths and physics graphs', 'Graph paper, 1 mm'], ['Rough graphs and tables', 'Graph paper, 5 mm squares'], ['Homework and answers', 'Lined paper with margin'], ['Handwriting practice', 'Four-line English paper'], ['Diagrams and neat notes', 'Dot grid, 5 mm']] },
       { h: 'Check the scale', p: ['On the 1 mm graph sheet, a thicker line comes every 1 cm. Put a ruler on the print: ten big squares should measure 10 cm. If not, your printer has scaled the page.'] },
     ],
-    faq: [{ q: 'Can I use this graph in my exam?', a: 'Use the graph sheet your school or board gives you. This one is for practice, homework and project files.' }, { q: 'How big is the graph area?', a: 'It is 19 cm by 27 cm on an A4 page, with a white edge so home printers do not cut it.' }, { q: 'Will light lines photocopy well?', a: 'Grey and blue lines may fade in a photocopy. Print every page if you need clear lines.' }, COST],
+    faq: [{ q: 'Can I use this graph in my exam?', a: 'Use the graph sheet your school or board gives you. This one is for practice, homework and project files.' }, { q: 'How big is the graph area?', a: 'It is 19 cm by 27 cm on an A4 page, with a white edge so home printers do not cut it.' }, { q: 'Will light lines photocopy well?', a: 'Grey and blue lines may fade in a photocopy. Print every page if you need clear lines.' }, SITE, COST],
     links: [['/tools/cbse-blank-answer-sheet-pdf/', 'Blank answer sheet for board practice'], ['/tools/assignment-front-page-maker/', 'Front page for your project file'], ['/tools/pdf-booklet-maker/', 'Print pages as a small booklet']],
   },
   'assignment-front-page-maker': {
@@ -156,7 +157,7 @@ export const newTools = {
       { h: 'Assignment, project or practical file?', table: [['Type', 'What to add'], ['Assignment', 'Topic and date'], ['Project file', 'Topic, session and teacher'], ['Practical file', 'Subject, roll number and session'], ['Holiday homework', 'Class and subject']] },
       { h: 'Make it part of one PDF', p: ['Submitting online? Download the front page, then use our Merge tool to put it before your assignment pages.'] },
     ],
-    faq: [{ q: 'Can I type my name in Hindi?', a: 'Yes. Type in Hindi or any language your phone can show, and it will appear on the page.' }, { q: 'Can I add my school logo?', a: 'Not yet. Leave space and paste a printed logo, or ask your school for its own format.' }, { q: 'Are my details saved?', a: 'No. The page is made on your device, and what you type is not sent to us.' }, COST],
+    faq: [{ q: 'Can I type my name in Hindi?', a: 'Yes. Type in Hindi or any language your phone can show, and it will appear on the page.' }, { q: 'Can I add my school logo?', a: 'Not yet. Leave space and paste a printed logo, or ask your school for its own format.' }, { q: 'Are my details saved?', a: 'No. The page is made on your device, and what you type is not sent to us.' }, SITE, COST],
     links: [['/tools/merge/', 'Join the front page with your assignment'], ['/tools/image-to-pdf/', 'Turn photos of your pages into a PDF'], ['/tools/graph-and-lined-paper-pdf/', 'Graph and lined paper to print']],
   },
 } satisfies Record<string, NewTool> as Record<string, NewTool>;

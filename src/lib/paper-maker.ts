@@ -1,5 +1,6 @@
 /** Printable A4 sheets made in the browser: OMR, answer sheets, ruled/graph paper, front pages. */
 import { getPdfLib, canvasToBytes, MM_TO_PT as MM } from './pdf-runtime';
+import { urlLine, SITE_TEXT } from './pdf-url-line';
 import type { PDFPage, PDFFont, RGB } from 'pdf-lib';
 
 export type PaperKind = 'omr' | 'answer' | 'paper' | 'front';
@@ -46,7 +47,7 @@ async function omr(o: PaperOpts) {
     }
   }
   p.drawText('Fill the circle fully with a blue or black ball pen. One answer per question.', { x: M, y: 17, size: 7.5, font, color: text });
-  const url = 'padhlebeta.live'; p.drawText(url, { x: W - M - font.widthOfTextAtSize(url, 7.5), y: 17, size: 7.5, font, color: text });
+  p.drawText(SITE_TEXT, { x: W - M - bold.widthOfTextAtSize(SITE_TEXT, 8), y: 17, size: 8, font: bold, color: text });
   return doc.save();
 }
 
@@ -54,7 +55,7 @@ async function answer(o: PaperOpts) {
   const { doc, rgb, font, bold } = await setup();
   const pages = Math.min(40, Math.max(4, Number(o.pages) || 16)), t = rgb(0.1, 0.1, 0.1), g = rgb(0.62, 0.68, 0.78), red = rgb(0.85, 0.35, 0.4);
   const gap = (Number(o.spacing) || 8) * MM, L = 25 * MM, R = W - 15 * MM;
-  const cover = o.cover !== 'no';
+  const cover = o.cover !== 'no', site = await urlLine(doc);
   if (cover) {
     const p = doc.addPage([W, H]);
     p.drawRectangle({ x: 28, y: 28, width: W - 56, height: H - 56, borderColor: t, borderWidth: 1.2 });
@@ -68,7 +69,7 @@ async function answer(o: PaperOpts) {
     for (let r = 0; r < 4; r++) for (let c = 0; c < 10; c++) { const x = 56 + c * cw, y = 330 - r * 50; p.drawRectangle({ x, y, width: cw, height: 32, borderColor: t, borderWidth: 0.6 }); p.drawRectangle({ x, y, width: cw, height: 13, borderColor: t, borderWidth: 0.6, color: rgb(1, 1, 1) }); mid(p, String(r * 10 + c + 1), x + cw / 2, y + 18, 9, bold, t); }
     p.drawText('Total marks:', { x: 56, y: 140, size: 12, font: bold, color: t }); line(p, 140, 137, 250, 137, t);
     mid(p, 'Practice sheet. This is not an official CBSE answer book.', W / 2, 62, 9, font, t);
-    mid(p, 'padhlebeta.live', W / 2, 46, 8, font, t);
+    site(p, W / 2, 44, 9);
   }
   for (let n = 1; n <= pages - (cover ? 1 : 0); n++) {
     const p = doc.addPage([W, H]);
@@ -76,6 +77,7 @@ async function answer(o: PaperOpts) {
     const num = `Page ${n + (cover ? 1 : 0)}`; p.drawText(num, { x: R - 5 - font.widthOfTextAtSize(num, 8), y: H - 13 * MM, size: 8, font, color: t });
     for (let y = H - 16 * MM; y >= 12 * MM; y -= gap) line(p, 8 * MM, y, W - 8 * MM, y, g, 0.5);
     line(p, L, 8 * MM, L, H - 8 * MM, red, 0.8); line(p, R, 8 * MM, R, H - 8 * MM, red, 0.8);
+    site(p, W / 2, 17);
   }
   return doc.save();
 }
@@ -98,6 +100,7 @@ async function paper(o: PaperOpts) {
     for (let y = 297 - 25; y >= 12; y -= gap) line(p, 0, y * MM, W, y * MM, c, 0.5);
     if (type === 'margin') { line(p, 25 * MM, 0, 25 * MM, H, red, 0.8); line(p, 0, (297 - 25) * MM, W, (297 - 25) * MM, red, 0.8); }
   }
+  (await urlLine(doc))(p, W / 2, 17);
   const n = Math.min(100, Math.max(1, Number(o.pages) || 1));
   if (n === 1) return doc.save();
   const { PDFDocument } = await getPdfLib();
@@ -148,7 +151,9 @@ async function front(o: PaperOpts) {
   pair('Submitted to', [['Teacher', o.teacher], ['Date', o.date], ['Signature', '']], 318, 205);
   const { PDFDocument } = await getPdfLib();
   const doc = await PDFDocument.create();
-  doc.addPage([W, H]).drawImage(await doc.embedPng(await canvasToBytes(cv, 'image/png')), { x: 0, y: 0, width: W, height: H });
+  const p = doc.addPage([W, H]);
+  p.drawImage(await doc.embedPng(await canvasToBytes(cv, 'image/png')), { x: 0, y: 0, width: W, height: H });
+  (await urlLine(doc))(p, W / 2, 56, 9);
   return doc.save();
 }
 

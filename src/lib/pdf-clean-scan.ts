@@ -3,6 +3,7 @@
  * Each page's paper brightness is estimated on a coarse grid, then every pixel
  * is divided by the paper colour around it, so shadows go and ink stays.
  */
+import { urlLine } from './pdf-url-line';
 import { getPdfLib, forEachRenderedPage, canvasToBytes, downloadBlob, progressBar, pdfBlob, baseName, num, type ToolRunner } from './pdf-runtime';
 
 /** Clean one page in place. Returns false for a dark page (white text on black), which this tool must not touch. */
@@ -59,6 +60,7 @@ export const run: ToolRunner = async (files, opts, statusEl) => {
   progressBar(statusEl, 0, 'Loading PDF…');
   const { PDFDocument } = await getPdfLib();
   const out = await PDFDocument.create();
+  const site = await urlLine(out);
   let dark = 0, count = 0;
   await forEachRenderedPage(await file.arrayBuffer(), num(opts.quality, 150), async (pg, i, total) => {
     progressBar(statusEl, (i / total) * 92, `Cleaning page ${i + 1} of ${total}…`);
@@ -67,7 +69,11 @@ export const run: ToolRunner = async (files, opts, statusEl) => {
     if (cleanScan(img, { bw: opts.colour === 'bw', strength: num(opts.strength, 2) })) pg.ctx.putImageData(img, 0, 0);
     else dark++;
     const jpg = await out.embedJpg(await canvasToBytes(pg.canvas, 'image/jpeg', 0.85));
-    out.addPage([pg.widthPt, pg.heightPt]).drawImage(jpg, { x: 0, y: 0, width: pg.widthPt, height: pg.heightPt });
+    // Shrink the page by about 3% so the site line sits below it and covers nothing.
+    const W = pg.widthPt, H = pg.heightPt, size = Math.max(5, Math.min(W, H) / 74), band = size * 3, s = (H - band) / H;
+    const sheet = out.addPage([W, H]);
+    sheet.drawImage(jpg, { x: (W - W * s) / 2, y: band, width: W * s, height: H * s });
+    site(sheet, W / 2, size * 1.8, size);
   });
   if (dark === count) throw new Error('This PDF has a dark background, not a shadow. Use our Dark to Light tool for it.');
   const bytes = await out.save();

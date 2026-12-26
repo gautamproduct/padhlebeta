@@ -1,4 +1,5 @@
 /** Booklet: two A5 pages on each side of an A4 sheet, ordered so the folded stack reads like a book. */
+import { urlLine } from './pdf-url-line';
 import { getPdfLib, downloadBlob, progressBar, pdfBlob, baseName, num, MM_TO_PT, type ToolRunner } from './pdf-runtime';
 
 /** Printed sides in order: [left, right] page numbers (1-based, 0 = blank). Sides alternate front, back. */
@@ -16,6 +17,7 @@ export async function makeBooklet(src: ArrayBuffer | Uint8Array, o: { side?: 'al
   const out = await PDFDocument.create();
   const pages = doc.getPages();
   const W = 841.89, H = 595.28, m = (o.marginMm ?? 6) * MM_TO_PT;
+  const site = await urlLine(out), foot = Math.max(m, 14) + 7; // keeps every page clear of the site line
   // A page with no content at all cannot be embedded: treat it as blank.
   const emb = await Promise.all(pages.map((pg) => (pg.node.Contents() ? out.embedPage(pg) : null)));
   bookletOrder(pages.length).forEach((pair, i) => {
@@ -23,13 +25,14 @@ export async function makeBooklet(src: ArrayBuffer | Uint8Array, o: { side?: 'al
     if ((o.side === 'front' && back) || (o.side === 'back' && !back)) return;
     const sheet = out.addPage([W, H]);
     pair.forEach((num1, k) => {
+      site(sheet, (k * W) / 2 + W / 4, 14, 7);
       const e = num1 ? emb[num1 - 1] : null;
       if (!e) return;
       const rot = ((pages[num1 - 1].getRotation().angle % 360) + 360) % 360;
       const [pw, ph] = rot % 180 ? [e.height, e.width] : [e.width, e.height];
-      const s = Math.min((W / 2 - 2 * m) / pw, (H - 2 * m) / ph);
+      const s = Math.min((W / 2 - 2 * m) / pw, (H - m - foot) / ph);
       const w = pw * s, h = ph * s;
-      const x = (k * W) / 2 + (W / 2 - w) / 2, y = (H - h) / 2;
+      const x = (k * W) / 2 + (W / 2 - w) / 2, y = Math.max(foot, (H - h) / 2);
       const [dx, dy] = rot === 90 ? [0, h] : rot === 180 ? [w, h] : rot === 270 ? [w, 0] : [0, 0];
       sheet.drawPage(e, { x: x + dx, y: y + dy, xScale: s, yScale: s, rotate: degrees(-rot) });
     });
