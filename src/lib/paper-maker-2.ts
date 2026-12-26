@@ -1,149 +1,78 @@
 /** Second set of printable sheets: project file pages, JEE Main sheet, UPSC sheet, syllabus tracker, timetable, question paper. */
-import { getPdfLib, canvasToBytes } from './pdf-runtime';
+import { getPdfLib } from './pdf-runtime';
 import { urlLine } from './pdf-url-line';
-import { put, measure, loadLogo, drawLogo } from './sheet-text';
+import { put, measure, loadLogo, drawLogo, tap, taps, embedCanvas } from './sheet-text';
+import { cover, inside, pal, txt, fold as wrap, SANS as F, SERIF as SF, type Ctx } from './page-designs';
 import { syllabus } from '~/data/syllabus-units';
 import type { PDFPage, PDFFont, RGB } from 'pdf-lib';
 
 type Opts = Record<string, string>;
 const W = 595.28, H = 841.89;
-const COLS: Record<string, string> = { blue: '#23408e', maroon: '#8a1c2e', green: '#1f6b45', black: '#1b1b1b' };
-const F = '"Manrope Variable","Noto Sans Devanagari","Nirmala UI",Arial,sans-serif', SF = 'Georgia,"Noto Serif Devanagari","Nirmala UI",serif';
-
-/* ---------- pages drawn on a canvas, so Hindi and other scripts work ---------- */
-type Ctx = CanvasRenderingContext2D;
-function sheet(w = W, h = H): Ctx {
-  const S = 2.5, c = document.createElement('canvas'); c.width = Math.round(w * S); c.height = Math.round(h * S);
-  const x = c.getContext('2d')!; x.scale(S, S); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = '#1b1b1b'; return x;
-}
-function wrap(x: Ctx, text: string, max: number): string[] {
-  const out: string[] = []; let cur = '';
-  for (let w of text.split(/\s+/)) {
-    // A single word wider than the line (a long link) is cut, not run off the page.
-    while (x.measureText(w).width > max) { let n = w.length - 1; while (n > 1 && x.measureText(w.slice(0, n)).width > max) n--; if (cur) { out.push(cur); cur = ''; } out.push(w.slice(0, n)); w = w.slice(n); }
-    const n = cur ? cur + ' ' + w : w;
-    if (cur && x.measureText(n).width > max) { out.push(cur); cur = w; } else cur = n;
+/** Pages drawn on a canvas, so Hindi and other scripts work. Each is drawn, saved and freed before the next, so long papers do not fill the phone's memory. */
+export type Draw = (x: Ctx) => void | Promise<void>;
+export async function toPdf(pages: Draw[], o: Opts, urlY = 0) {
+  const { PDFDocument } = await getPdfLib(), doc = await PDFDocument.create(), site = await urlLine(doc), S = Number(o._scale) || 300 / 72;
+  for (const [i, f] of pages.entries()) {
+    const c = document.createElement('canvas'); c.width = Math.round(W * S); c.height = Math.round(H * S); const x = c.getContext('2d')!; x.scale(S, S); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#1b1b1b';
+    taps.page = i; await f(x); const p = doc.addPage([W, H]); (await embedCanvas(doc, c)).draw(p, W, H); c.width = 0; if (urlY) site(p, W / 2, urlY);
   }
-  if (cur) out.push(cur);
-  return out;
-}
-/** Centred text that shrinks a little, then wraps. Returns the y below the last line. */
-function centre(x: Ctx, t: string, y: number, size: number, weight: number, fam: string, color: string, max: number, cx = W / 2) {
-  let s = size; x.fillStyle = color; x.textAlign = 'center'; x.font = `${weight} ${s}px ${fam}`;
-  while (x.measureText(t).width > max && s > size * 0.72) { s -= 0.5; x.font = `${weight} ${s}px ${fam}`; }
-  const L = wrap(x, t, max).slice(0, 3); L.forEach((l, i) => x.fillText(l, cx, y + i * s * 1.3)); x.textAlign = 'left';
-  return y + Math.max(0, L.length - 1) * s * 1.3;
-}
-async function toPdf(pages: Ctx[], w = W, h = H, urlY = 17) {
-  const { PDFDocument } = await getPdfLib();
-  const doc = await PDFDocument.create(), site = await urlLine(doc);
-  for (const x of pages) { const p = doc.addPage([w, h]); p.drawImage(await doc.embedPng(await canvasToBytes(x.canvas, 'image/png')), { x: 0, y: 0, width: w, height: h }); site(p, w / 2, urlY); }
   return doc.save();
 }
 const hline = (x: Ctx, a: number, y: number, b: number, c = '#999', w = 0.7) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(a, y); x.lineTo(b, y); x.stroke(); };
 const lines = (t?: string) => (t ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
 
 async function project(o: Opts) {
-  const hi = o.lang === 'hi', col = COLS[o.colour] ?? COLS.blue, which = o.parts || 'all', _ = '____________________';
-  const v = (k: string) => o[k] || _;
+  const hi = o.lang === 'hi', which = o.parts || 'all', v = (k: string, n: number) => o[k] || '_'.repeat(n);
   const T = hi
-    ? { cert: 'प्रमाण पत्र', ack: 'आभार', idx: 'अनुक्रमणिका', bib: 'संदर्भ सूची', t: 'शिक्षक के हस्ताक्षर', e: 'परीक्षक के हस्ताक्षर', p: 'प्रधानाचार्य के हस्ताक्षर', date: 'दिनांक', name: 'नाम', cls: 'कक्षा', head: ['क्र.', 'विषय', 'पृष्ठ', 'दिनांक', 'हस्ताक्षर'],
-        c: `प्रमाणित किया जाता है कि ${v('name')} (कक्षा ${v('cls')}, रोल नंबर ${v('roll')}) ने सत्र ${v('session')} में ${v('subject')} विषय के अंतर्गत "${v('topic')}" पर परियोजना कार्य ${v('teacher')} के मार्गदर्शन में सफलतापूर्वक पूरा किया है।`,
-        a: [`${v('teacher')} के प्रति हार्दिक आभार, जिनके मार्गदर्शन से "${v('topic')}" पर यह परियोजना पूरी हो सकी।`, `प्रधानाचार्य और ${v('school')} को भी धन्यवाद, जहाँ इस कार्य के लिए अवसर और सुविधाएँ मिलीं।`, 'माता-पिता और मित्रों के सहयोग के लिए भी धन्यवाद।'] }
-    : { cert: 'CERTIFICATE', ack: 'ACKNOWLEDGEMENT', idx: 'INDEX', bib: 'BIBLIOGRAPHY', t: 'Teacher', e: 'Examiner', p: 'Principal', date: 'Date', name: 'Name', cls: 'Class', head: ['No.', 'Topic', 'Page', 'Date', 'Sign'],
-        c: `This is to certify that ${v('name')} of class ${v('cls')}, roll number ${v('roll')}, has successfully completed the project "${v('topic')}" in ${v('subject')} during the session ${v('session')}, under the guidance of ${v('teacher')}.`,
-        a: [`I would like to thank my teacher, ${v('teacher')}, for guiding me through my project on "${v('topic')}".`, `I also thank our principal and ${v('school')} for giving me the chance and the facilities to do this work.`, 'I am grateful to my parents and friends for their help and support while I was working on it.'] };
-  const L = 78, R = W - 78;
-  const logo = await loadLogo(o.logo), up = logo ? 62 : 0;
-  const base = (title: string) => {
-    const x = sheet(); x.strokeStyle = col; x.lineWidth = 3; x.strokeRect(24, 24, W - 48, H - 48); x.lineWidth = 1; x.strokeRect(32, 32, W - 64, H - 64);
-    if (logo) drawLogo(x, logo, W / 2, 46, 66);
-    let y = 84 + up; if (o.school) y = centre(x, o.school, y, 18, 700, SF, '#1b1b1b', R - L);
-    y += 66; centre(x, title, y, 30, 700, SF, col, R - L); x.fillStyle = col; x.fillRect(W / 2 - 50, y + 14, 100, 2.5);
-    return { x, y: y + 70 };
-  };
+    ? { cover: 'परियोजना कार्य', cert: 'प्रमाण पत्र', ack: 'आभार', idx: 'अनुक्रमणिका', bib: 'संदर्भ सूची', t: 'शिक्षक के हस्ताक्षर', e: 'परीक्षक के हस्ताक्षर', p: 'प्रधानाचार्य के हस्ताक्षर', date: 'दिनांक', name: 'नाम', cls: 'कक्षा', head: ['क्र.', 'विषय', 'पृष्ठ', 'दिनांक', 'हस्ताक्षर'],
+        c: `प्रमाणित किया जाता है कि ${v('name', 26)} (कक्षा ${v('cls', 8)}, रोल नंबर ${v('roll', 8)}) ने सत्र ${v('session', 10)} में ${v('subject', 16)} विषय के अंतर्गत "${v('topic', 34)}" पर परियोजना कार्य ${v('teacher', 24)} के मार्गदर्शन में सफलतापूर्वक पूरा किया है।`,
+        a: [`${v('teacher', 24)} के प्रति हार्दिक आभार, जिनके मार्गदर्शन से "${v('topic', 34)}" पर यह परियोजना पूरी हो सकी।`, `प्रधानाचार्य और ${v('school', 34)} को भी धन्यवाद, जहाँ इस कार्य के लिए अवसर और सुविधाएँ मिलीं।`, 'माता-पिता और मित्रों के सहयोग के लिए भी धन्यवाद।'] }
+    : { cover: 'Project File', cert: 'Certificate', ack: 'Acknowledgement', idx: 'Index', bib: 'Bibliography', t: 'Teacher', e: 'Examiner', p: 'Principal', date: 'Date', name: 'Name', cls: 'Class', head: ['No.', 'Topic', 'Page', 'Date', 'Sign'],
+        c: `This is to certify that ${v('name', 26)} of class ${v('cls', 8)}, roll number ${v('roll', 8)}, has successfully completed the project "${v('topic', 34)}" in ${v('subject', 16)} during the session ${v('session', 10)}, under the guidance of ${v('teacher', 24)}.`,
+        a: [`I would like to thank my teacher, ${v('teacher', 24)}, for guiding me through my project on "${v('topic', 34)}".`, `I also thank our principal and ${v('school', 34)} for giving me the chance and the facilities to do this work.`, 'I am grateful to my parents and friends for their help and support while I was working on it.'] };
   /** Paragraphs that shrink together when the student's own wording is long. */
-  const para = (x: Ctx, ts: string[], y: number, bottom: number) => {
-    let s = 16, L2: string[][] = [];
-    for (; s > 8; s -= 0.5) { x.font = `500 ${s}px ${F}`; L2 = ts.map((t) => wrap(x, t, R - L)); if (y + L2.reduce((a, l) => a + l.length * s * 1.94 + 10, 0) <= bottom) break; }
-    x.fillStyle = '#1b1b1b'; for (const l of L2) { for (const t of l) { if (y > bottom + 6) return; x.fillText(t, L, y); y += s * 1.94; } y += 10; }
+  const para = (x: Ctx, ts: string[], L: number, R: number, y: number, bottom: number, fam: string) => {
+    let s = 18, P: string[][] = []; for (; s > 7; s -= 0.5) { x.font = `500 ${s}px ${fam}`; P = ts.map((t) => wrap(x, t, R - L)); if (y + P.reduce((a, l) => a + l.length * s * 1.85 + 10, 0) <= bottom) break; }
+    x.fillStyle = '#1b1b1b'; for (const l of P) { for (const t of l) { if (y > bottom + 6) return; x.fillText(t, L, y + s * 0.8); y += s * 1.85; } y += 10; }
   };
-  const sign = (x: Ctx, labels: string[], y: number) => { const n = labels.length, w = (R - L - (n - 1) * 24) / n; labels.forEach((l, i) => { const a = L + i * (w + 24); hline(x, a, y, a + w); centre(x, l, y + 18, 12, 600, F, '#333', w, a + w / 2); }); };
-  const pages: Ctx[] = [];
-  if (which === 'all' || which === 'cert') { const { x, y } = base(T.cert); para(x, lines(o.certText).length ? lines(o.certText) : [T.c], y, 580); x.font = `500 13px ${F}`; x.fillText(`${T.date}: ______________`, L, 610); sign(x, (o.signs || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 4).concat(o.signs ? [] : [T.t, T.e, T.p]), 710); pages.push(x); }
-  if (which === 'all' || which === 'ack') { const { x, y } = base(T.ack); para(x, lines(o.ackText).length ? lines(o.ackText) : T.a, y, 650); x.fillStyle = '#1b1b1b'; x.font = `500 14px ${F}`; cell(x, `${T.name}: ${o.name || _}`, L, 685, 14, R - L, 26, 'left'); cell(x, `${T.cls}: ${o.cls || _}`, L, 713, 14, R - L, 26, 'left'); pages.push(x); }
-  if (which === 'all' || which === 'idx') {
-    const items = lines(o.topics), rows = 18, w = [0, 34, 270, 320, 384, R - L + 30], x0 = L - 15;
-    for (let s = 0; s < Math.max(1, Math.ceil(items.length / rows)); s++) {
-      const { x, y } = base(T.idx), top = y - 34, rh = Math.min(30, (H - 70 - top) / (rows + 1));
-      T.head.forEach((h, i) => centre(x, h, top + rh * 0.66, 12, 700, F, col, w[i + 1] - w[i] - 4, x0 + (w[i] + w[i + 1]) / 2));
-      for (let r = 0; r <= rows + 1; r++) hline(x, x0, top + r * rh, x0 + w[5], '#777');
-      for (const a of w) { x.beginPath(); x.moveTo(x0 + a, top); x.lineTo(x0 + a, top + rh * (rows + 1)); x.stroke(); }
-      for (let r = 0; r < rows; r++) { const it = items[s * rows + r]; if (!it && items.length) continue; const yy = top + rh * (r + 1.66); centre(x, String(s * rows + r + 1), yy, 12, 500, F, '#1b1b1b', 28, x0 + 17); if (it) { cell(x, it, x0 + 40, yy - 4, 12.5, 226, rh, 'left'); } }
-      pages.push(x);
-    }
-  }
-  if (which === 'all' || which === 'bib') {
-    const src = lines(o.sources); let { x, y } = base(T.bib), yy = y;
-    if (src.length) src.forEach((s, i) => { x.font = `500 14px ${F}`; x.fillStyle = '#1b1b1b'; const l = wrap(x, s, R - L - 28); if (yy + l.length * 24 > H - 60 && yy > y) { pages.push(x); ({ x, y } = base(T.bib)); yy = y; x.font = `500 14px ${F}`; x.fillStyle = '#1b1b1b'; } x.fillText(`${i + 1}.`, L, yy); l.forEach((t) => { x.fillText(t, L + 28, yy); yy += 24; }); yy += 10; });
-    else for (let i = 0; i < 12; i++) { x.font = `500 14px ${F}`; x.fillStyle = '#1b1b1b'; x.fillText(`${i + 1}.`, L, yy); hline(x, L + 28, yy + 3, R); yy += 42; }
-    pages.push(x);
-  }
-  return toPdf(pages, W, H, 44);
-}
-
-/** [minutes from, minutes to] study blocks with the fixed row that follows each one. */
-const PLANS: Record<string, [number, number, string][]> = {
-  after: [[960, 1110, 'Break / play'], [1140, 1230, 'Dinner'], [1260, 1350, '']],
-  both: [[300, 420, 'School / college'], [1020, 1200, 'Dinner'], [1260, 1350, '']],
-  full: [[360, 480, 'Breakfast'], [540, 780, 'Lunch and rest'], [840, 1020, 'Break / play'], [1080, 1200, 'Dinner'], [1260, 1350, '']],
-};
-async function timetable(o: Opts) {
-  const w = H, h = W, x = sheet(w, h), col = COLS[o.colour] ?? COLS.blue, M = 28, len = Number(o.slot) || 60;
-  const subs = (o.subjects || '').split(/[,\n]/).map((s) => s.trim()).filter(Boolean).slice(0, 10), typed = o.hard || subs[0] || '', hard = typed;
-  if (hard && subs.length && !subs.some((s) => s.toLowerCase() === hard.toLowerCase())) subs.unshift(hard);
-  const clock = (t: number) => `${((t / 60 + 11) | 0) % 12 + 1}:${String(t % 60).padStart(2, '0')}${t < 720 ? ' am' : ' pm'}`;
-  const rows: { t: string; fixed?: string; first?: boolean }[] = [];
-  // Own time slots: one on each line, and a line starting with # is a break.
-  const own = o.plan === 'own' ? lines(o.slots).slice(0, 18) : [];
-  own.forEach((l) => (l.startsWith('#') ? rows.push({ t: '', fixed: l.replace(/^#+\s*/, '') }) : rows.push({ t: l, first: !rows.some((r) => r.first) })));
-  if (!own.length) (PLANS[o.plan] ?? PLANS.after).forEach(([a, b, after], n) => { for (let t = a, k = 0; t + len <= b; t += len + 10, k++) rows.push({ t: `${clock(t)} - ${clock(t + len)}`, first: n === 0 && k === 0 }); if (after) rows.push({ t: '', fixed: after }); });
-  const ty = centre(x, o.title || 'My Study Timetable', 46, 24, 700, SF, col, w - 120, w / 2);
-  if (o.goal) centre(x, o.goal, ty + 20, 12, 500, F, '#444', w - 120, w / 2);
-  const top = Math.max(80, ty + (o.goal ? 34 : 18)), rh = Math.min(54, (h - 40 - top) / (rows.length + 1)), c0 = 112, names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].slice(0, Number(o.week) || 7), D = names.length, cw = (w - 2 * M - c0) / D, fs = Math.min(13, rh * 0.42);
-  x.fillStyle = col; x.fillRect(M, top, w - 2 * M, rh);
-  names.forEach((d, i) => centre(x, d, top + rh * 0.66, fs + 1, 700, F, '#fff', cw, M + c0 + (i + 0.5) * cw));
-  centre(x, 'Time', top + rh * 0.66, fs + 1, 700, F, '#fff', c0, M + c0 / 2);
-  const pool = subs.filter((s) => s.toLowerCase() !== hard.toLowerCase()), tint = ['#eef2ff', '#fdf0ef', '#eefaf1', '#fff7e3', '#f5effc', '#eaf7fa', '#fbeef6', '#f1f4e6', '#f3f3f3', '#fdf3ea'];
-  let k = 0; const p = pool.length ? pool : subs, each = Math.max(1, rows.filter((r) => !r.fixed && !(r.first && hard)).length);
-  rows.forEach((r, i) => {
-    const y = top + rh * (i + 1), ty = y + rh * 0.5 + fs * 0.36;
-    if (r.fixed) { x.fillStyle = '#ececec'; x.fillRect(M, y, w - 2 * M, rh); centre(x, r.fixed, ty, fs, 600, F, '#555', 400, w / 2); return; }
-    cell(x, r.t, M + c0 / 2, y + rh / 2, Math.min(10.5, fs), c0 - 8, rh, 'center');
-    if (o.fill !== 'no' && subs.length) for (let d = 0; d < D; d++) {
-      let s: string; const sun = d === 6 ? o.sunday || 'test' : '';
-      if (sun === 'off') s = r.first ? 'Rest day' : ''; else if (sun === 'test' && r.first) s = 'Weekly test'; else if (sun === 'test' && k % 2) s = 'Revision';
-      else if (r.first && hard) s = hard; else { const j = d * each + (hard ? k - 1 : k); s = p[(each % p.length ? j : j + d) % p.length]; } // day by day, so every subject gets its turn
-      const n = subs.findIndex((q) => q.toLowerCase() === s.toLowerCase());
-      x.fillStyle = n >= 0 ? tint[n] : '#fff'; x.fillRect(M + c0 + d * cw, y, cw, rh); if (s) cell(x, s, M + c0 + (d + 0.5) * cw, y + rh / 2, fs, cw - 8, rh, 'center');
-    }
-    k++;
+  const pages: Draw[] = [], is = (k: string) => which === 'all' || which === k;
+  if (is('front')) pages.push((x) => cover(x, o, o.heading || T.cover));
+  if (is('cert')) pages.push(async (x) => {
+    const { L, R, top, bottom, serif } = await inside(x, o, T.cert), own = lines(o.certText), names = (o.signs || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 4), who = names.length ? names : [T.t, T.e, T.p], w = (R - L - (who.length - 1) * 22) / who.length;
+    tap('certText', L, top, R - L, 300); para(x, own.length ? own : [T.c], L, R, top + 10, bottom - 170, serif ? SF : F); x.fillStyle = '#1b1b1b'; x.font = `600 13px ${F}`; x.fillText(`${T.date}: ______________`, L, bottom - 128);
+    tap('signs', L, bottom - 74, R - L, 50); who.forEach((l, i) => { const a = L + i * (w + 22); hline(x, a, bottom - 46, a + w, '#333', 0.9); txt(x, '', l, { x: a, y: bottom - 40, w, h: 28, size: 12, align: 'center' }); });
   });
-  for (let i = 0; i <= rows.length + 1; i++) hline(x, M, top + i * rh, w - M, '#888');
-  for (let i = -1; i <= D; i++) { const a = i < 0 ? M : M + c0 + i * cw; let from = top; rows.concat({ t: '', fixed: 'end' }).forEach((r, n) => { if (r.fixed) { x.beginPath(); x.moveTo(a, from); x.lineTo(a, top + (n + 1) * rh); x.stroke(); from = top + (n + 2) * rh; } }); }
-  x.beginPath(); x.strokeRect(M, top, w - 2 * M, rh * (rows.length + 1));
-  return toPdf([x], w, h);
-}
-/** Text in a table cell: shrinks, or uses two lines if that keeps it bigger. `cy` is the middle of the cell. */
-function cell(x: Ctx, t: string, at: number, cy: number, size: number, max: number, h: number, align: CanvasTextAlign) {
-  x.fillStyle = '#1b1b1b'; x.textAlign = align;
-  let s = size, L = [t];
-  for (; s > 5; s -= 0.5) { x.font = `600 ${s}px ${F}`; L = wrap(x, t, max); if (L.length === 1 || (L.length === 2 && s * 2.3 < h && s <= size * 0.85 && t.includes(' '))) break; }
-  L.slice(0, 2).forEach((l, i, a) => x.fillText(l, at, cy + s * 0.36 + (i - (a.length - 1) / 2) * s * 1.12, max)); x.textAlign = 'left';
+  if (is('ack')) pages.push(async (x) => {
+    const { L, R, top, bottom, serif } = await inside(x, o, T.ack), own = lines(o.ackText); tap('ackText', L, top, R - L, 330); para(x, own.length ? own : T.a, L, R, top + 10, bottom - 90, serif ? SF : F);
+    txt(x, 'name', `${T.name}: ${v('name', 26)}`, { x: L, y: bottom - 66, w: R - L, h: 22, size: 14, most: 1 }); txt(x, 'cls', `${T.cls}: ${v('cls', 12)}`, { x: L, y: bottom - 38, w: R - L, h: 22, size: 14, most: 1 });
+  });
+  if (is('idx')) {
+    const items = lines(o.topics), rows = 16;
+    for (let s = 0; s < Math.max(1, Math.ceil(items.length / rows)); s++) pages.push(async (x) => {
+      const { L, R, top, bottom, deep, tint } = await inside(x, o, T.idx), W2 = R - L, w = [0, 36, W2 - 176, W2 - 126, W2 - 62, W2], y0 = top - 8, rh = Math.min(33, (bottom - y0) / (rows + 1)); tap('topics', L, y0 + rh, W2, rh * rows);
+      x.fillStyle = tint; x.fillRect(L, y0, W2, rh); T.head.forEach((h, i) => txt(x, '', h, { x: L + w[i] + 3, y: y0, w: w[i + 1] - w[i] - 6, h: rh, size: 11.5, weight: 800, color: deep, align: i === 1 ? 'left' : 'center', va: 'mid', most: 1 }));
+      for (let r = 0; r <= rows + 1; r++) hline(x, L, y0 + r * rh, R, r < 2 ? deep : '#bdb7ab', r < 2 ? 1 : 0.6); x.strokeStyle = '#bdb7ab'; x.lineWidth = 0.6; for (const a of w) { x.beginPath(); x.moveTo(L + a, y0); x.lineTo(L + a, y0 + rh * (rows + 1)); x.stroke(); }
+      for (let r = 0; r < rows; r++) { const y = y0 + rh * (r + 1); txt(x, '', String(s * rows + r + 1), { x: L, y, w: 36, h: rh, size: 11.5, align: 'center', va: 'mid', color: '#6b665d' }); txt(x, '', items[s * rows + r] ?? '', { x: L + 42, y: y + 2, w: w[2] - 48, h: rh - 4, size: 13, va: 'mid' }); }
+    });
+  }
+  if (is('bib')) {
+    // Sources are measured first, so a long list goes on to more pages.
+    const src = lines(o.sources), m = document.createElement('canvas').getContext('2d')!, sets: { n: number; l: string[] }[][] = [[]]; let used = 0; m.font = `500 14px ${F}`;
+    src.forEach((t, n) => { const l = wrap(m, t, 410), h = l.length * 21 + 12; if (used + h > 500 && used) { sets.push([]); used = 0; } used += h; sets[sets.length - 1].push({ n, l }); });
+    for (const set of sets) pages.push(async (x) => {
+      const { L, R, top, bottom } = await inside(x, o, T.bib); let y = top + 12; tap('sources', L, top - 6, R - L, bottom - top); x.font = `500 14px ${F}`; x.fillStyle = '#1b1b1b';
+      if (src.length) for (const { n, l } of set) { x.fillText(`${n + 1}.`, L, y); for (const t of l) { x.fillText(t, L + 28, y, R - L - 28); y += 21; } y += 12; }
+      else for (let i = 0; y < bottom - 6; i++, y += 38) { x.fillText(`${i + 1}.`, L, y); hline(x, L + 28, y + 3, R, '#999', 0.7); }
+    });
+  }
+  return toPdf(pages, o);
 }
 
-type Opt = { t: string; marks?: string; part?: boolean };
-type Q = { sec?: string; q?: string; marks?: string; opts: Opt[] };
+type Opt = { t: string; marks?: string; part?: boolean; right?: boolean };
+export type Q = { sec?: string; q?: string; marks?: string; opts: Opt[] };
+const UP: Record<string, string> = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '+': '⁺', '-': '⁻', n: 'ⁿ' };
+/** x^2, 10^-3, H_2O, sqrt(x), >= and -> as they are written in a book. */
+export const maths = (t: string) => t.replace(/\^\(?([-+]?[\dn]+[-+]?)\)?/g, (_, v) => [...v].map((c) => UP[c] ?? c).join('')).replace(/([A-Za-z)\]])_(\d+)/g, (_, a, v) => a + [...v].map((c) => String.fromCharCode(0x2080 + Number(c))).join('')).replace(/\bsqrt\s*(?=\(|\d)/gi, '√').replace(/->/g, '→').replace(/>=/g, '≥').replace(/<=/g, '≤').replace(/!=/g, '≠');
 const MARKS = /\s*(?:\[\s*((?:\d+(?:\.\d+)?|\d*½)(?:\s*\+\s*(?:\d+(?:\.\d+)?|\d*½))*)\s*(?:marks?|m|अंक)?\s*\]|\(\s*(\d+(?:\.\d+)?|\d*½)\s*(?:marks?|m|अंक)\s*\))\s*$/i;
 const value = (t?: string) => (t ?? '').split('+').reduce((a, v) => a + (v.includes('½') ? 0.5 + Number(v.replace('½', '').trim() || 0) : Number(v) || 0), 0);
 /** Marks of a question: its own, or the sum of its parts. */
@@ -152,14 +81,14 @@ export function parseQuestions(text: string): Q[] {
   const out: Q[] = [], LET = 'abcde', HI = ['क', 'ख', 'ग', 'घ', 'ङ'];
   const cut = (l: string) => { const m = l.match(MARKS); return { t: m ? l.slice(0, m.index) : l, marks: m ? (m[1] ?? m[2]) : undefined }; };
   // The page font turns "(c)" and "(r)" into copyright signs: an invisible joiner keeps the letters.
-  const safe = (t: string) => t.replace(/\((c|r)\)/gi, '(\u200c$1)');
+  const safe = (t: string) => maths(t).replace(/\((c|r)\)/gi, '(\u200c$1)');
   for (const l of lines(text)) {
     if (l.startsWith('#')) { out.push({ sec: safe(l.replace(/^#+\s*/, '')), opts: [] }); continue; }
     const last = out[out.length - 1], at = last?.opts.filter((p) => !p.part).length ?? 0;
     if (last?.q) {
       const m = l.match(/^\(?([a-e]|[कखगघङ])\s*\)\s*(\S.*)$/i) ?? l.match(/^([a-e]|[कखगघङ])\.\s+(\S.*)$/i), c = m?.[1].toLowerCase() ?? '';
       // "A. Lincoln was..." is a question: with a dot, the letter must be the next one in order.
-      if (m && (/^\(?.\s*\)/.test(l) || c === LET[at] || c === HI[at])) { const { t, marks } = cut(m[2]); last.opts.push({ t: safe(`${c}) ${t}`), marks }); continue; }
+      if (m && (/^\(?.\s*\)/.test(l) || c === LET[at] || c === HI[at])) { const right = /\s\*$/.test(m[2]), { t, marks } = cut(m[2].replace(/\s\*$/, '')); last.opts.push({ t: safe(`${c}) ${t}`), marks, right }); continue; }
       const n = l.match(/^\(?(i{1,3}|iv|v|vi{1,3}|ix|x)\)\s*(\S.*)$/i);
       if (n) { const { t, marks } = cut(n[2]); last.opts.push({ t: safe(`${n[1].toLowerCase()}) ${t}`), marks, part: true }); continue; }
     }
@@ -168,40 +97,64 @@ export function parseQuestions(text: string): Q[] {
   }
   return out;
 }
+/** The same order every time for one set, so a paper printed again still matches its answer key. */
+function mix<T>(list: T[], seed: number): T[] { const a = [...list]; let n = seed * 7919 + 17; for (let i = a.length - 1; i > 0; i--) { n = (n * 1103515245 + 12345) % 2147483648; const j = Math.floor((n / 2147483648) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+type Item = Q & { id: number };
+/** Set A keeps the typed order. Other sets shuffle questions inside each section, and options. "All of these" stays last. */
+export function makeSet(qs: Item[], set: number): Item[] {
+  if (!set) return qs; const out: Item[] = []; let group: Item[] = [];
+  const flush = () => { out.push(...mix(group, set + 1)); group = []; };
+  for (const q of qs) { if (q.sec !== undefined) { flush(); out.push(q); continue; }
+    const free = q.opts.length > 1 && !q.opts.some((p) => p.part || p.marks), letters = q.opts.map((p) => p.t.split(') ')[0]), body = q.opts.map((p) => ({ ...p, t: p.t.slice(p.t.indexOf(') ') + 2) })), last = body.filter((p) => /\b(all|none|both|neither)\b.*(above|these|of them|and)|उपरोक्त|इनमें से/i.test(p.t)), rest = body.filter((p) => !last.includes(p));
+    group.push(free ? { ...q, opts: [...mix(rest, set * 31 + q.id), ...last].map((p, i) => ({ ...p, t: `${letters[i]}) ${p.t}` })) } : q); }
+  flush(); return out;
+}
 async function question(o: Opts) {
-  const L = 46, R = W - 46, fs = o.size === 'big' ? 14 : 12, lh = fs * 1.5, qs = parseQuestions(o.questions || ''), pages: Ctx[] = [];
-  const total = qs.reduce((s, q) => s + marksOf(q), 0), many = qs.filter((q) => q.sec === undefined).length;
-  let x = sheet(), y = 50; pages.push(x);
-  const need = (n: number) => { if (y + n > H - 44) { x = sheet(); pages.push(x); y = 50; } };
-  const logo = await loadLogo(o.logo), hi = o.lang === 'hi', T = hi ? { c: 'कक्षा', t: 'समय', s: 'विषय', m: 'पूर्णांक', n: 'नाम', r: 'रोल नंबर', i: 'निर्देश' } : { c: 'Class', t: 'Time', s: 'Subject', m: 'Maximum marks', n: 'Name', r: 'Roll number', i: 'Instructions' };
-  if (logo) { drawLogo(x, logo, W / 2, 26, 56); y = 106; }
-  if (o.school) y = centre(x, o.school, y, 20, 700, SF, '#111', R - L) + 24;
-  if (o.exam) y = centre(x, o.exam, y, 14, 600, F, '#111', R - L) + 26;
-  const pair = (a: string, b: string) => { x.font = `600 12px ${F}`; x.fillStyle = '#111'; x.fillText(a, L, y, 270); x.textAlign = 'right'; x.fillText(b, R, y, 220); x.textAlign = 'left'; y += 20; };
-  pair(`${T.c}: ${o.cls || '__________'}`, `${T.t}: ${o.time || '__________'}`); pair(`${T.s}: ${o.subject || '__________'}`, `${T.m}: ${o.max || total || '______'}`);
-  if (o.nameline !== 'no') pair(`${T.n}: ______________________________`, `${T.r}: ____________`);
-  hline(x, L, y - 8, R, '#111', 1.2); y += 14;
-  const ins = lines(o.instructions);
-  if (ins.length) { x.font = `700 11.5px ${F}`; x.fillText(T.i, L, y); y += 17; for (const t of ins) { x.font = `500 11.5px ${F}`; for (const l of wrap(x, '• ' + t, R - L)) { x.fillText(l, L, y); y += 16; } } hline(x, L, y - 4, R, '#111', 0.8); y += 20; }
-  let n = 0; const gap = Number(o.gap) || 0; x.font = `500 ${fs}px ${F}`; const ind = L + Math.max(28, x.measureText(o.prefix === 'Q' ? `Q${many}.` : `${many}.`).width + 8);
-  for (const q of qs) {
-    if (q.sec !== undefined) { need(70 + lh * 4); y += 6; y = centre(x, q.sec, y, fs + 2, 700, F, '#111', R - L) + lh * 1.2; continue; }
-    n++; x.font = `500 ${fs}px ${F}`; x.fillStyle = '#111';
-    const no = o.prefix === 'Q' ? `Q${n}.` : `${n}.`, l = wrap(x, q.q!, R - 48 - ind); need(Math.min(200, l.length * lh + (q.opts.length ? lh * 2 : 0)));
-    l.forEach((t, i) => { need(lh); x.font = `500 ${fs}px ${F}`; x.fillStyle = '#111'; if (!i) { x.fillText(no, L, y); if (q.marks) { x.textAlign = 'right'; x.fillText(`[${q.marks}]`, R, y); x.textAlign = 'left'; } } x.fillText(t, ind, y); y += lh; });
-    if (q.opts.length) {
-      const room = R - 48 - ind, widest = Math.max(...q.opts.map((t) => x.measureText(t.t).width)), one = q.opts.some((p) => p.part || p.marks), c = one ? 1 : widest < room / 4 - 10 ? 4 : widest < room / 2 - 10 ? 2 : 1;
-      const mark = (m?: string) => { if (m) { x.textAlign = 'right'; x.fillText(`[${m}]`, R, y); x.textAlign = 'left'; } };
-      for (let i = 0; i < q.opts.length; i += c) {
-        if (c > 1) { need(lh); x.font = `500 ${fs}px ${F}`; x.fillStyle = '#111'; q.opts.slice(i, i + c).forEach((t, j) => x.fillText(t.t, ind + (j * room) / c, y)); y += lh; }
-        else { x.font = `500 ${fs}px ${F}`; wrap(x, q.opts[i].t, room).forEach((t, j) => { need(lh); x.font = `500 ${fs}px ${F}`; x.fillStyle = '#111'; x.fillText(t, ind, y); if (!j) mark(q.opts[i].marks); y += lh; }); if (one) for (let g = 0; g < gap; g++) { need(24); y += 10; hline(x, ind, y, R, '#aaa'); y += 14; } }
-      }
-    } else for (let i = 0; i < gap; i++) { need(24); y += 10; hline(x, ind, y, R, '#aaa'); y += 14; }
-    y += fs * 0.7;
+  const L = 46, R = W - 46, fs = o.size === 'big' ? 14 : 12, lh = fs * 1.5, all: Item[] = parseQuestions(o.questions || '').map((q, id) => ({ ...q, id })), sets = Math.min(4, Number(o.sets) || 1), hi = o.lang === 'hi', gap = Number(o.gap) || 0;
+  const T = hi ? { c: 'कक्षा', t: 'समय', s: 'विषय', m: 'पूर्णांक', n: 'नाम', r: 'रोल नंबर', i: 'निर्देश', set: 'सेट', key: 'उत्तर कुंजी' } : { c: 'Class', t: 'Time', s: 'Subject', m: 'Maximum marks', n: 'Name', r: 'Roll number', i: 'Instructions', set: 'SET', key: 'Answer key' };
+  const total = all.reduce((s, q) => s + marksOf(q), 0), many = all.filter((q) => q.sec === undefined).length, logo = await loadLogo(o.logo), m = document.createElement('canvas').getContext('2d')!, out: Draw[] = [];
+  const pics: Record<string, HTMLImageElement> = {}; try { for (const [k, src] of Object.entries(JSON.parse(o.pics || '{}') as Record<string, string>)) { const i = await loadLogo(src); if (i) pics[k] = i; } } catch { /* no pictures */ }
+  const serif = o.style === 'classic', fam = serif ? SF : F, deep = o.style === 'modern' ? '#1d3a8f' : '#111';
+  for (let set = 0; set < sets; set++) {
+    // Lay the paper out first as a list of drawing steps for each page, then draw page by page.
+    const pages: ((x: Ctx) => void)[][] = [[]]; let y = 50; const add = (f: (x: Ctx) => void) => { pages[pages.length - 1].push(f); }, need = (n: number) => { if (y + n > H - 48) { pages.push([]); y = 52; } };
+    const say = (t: string, x0: number, w = 500, size = fs, align: CanvasTextAlign = 'left', c = '#111') => { const at = y; add((x) => { x.font = `${w} ${size}px ${fam}`; x.fillStyle = c; x.textAlign = align; x.fillText(t, x0, at); x.textAlign = 'left'; }); };
+    if (logo) { add((x) => drawLogo(x, logo, W / 2, 26, 54)); y = 92; } else y = 30;
+    const block = (name: string, t: string, size: number, w: number, h: number) => { const at = y; add((x) => { txt(x, name, t, { x: L + 60, y: at, w: R - L - 120, h, size, weight: w, fam, align: 'center', va: 'mid', color: name === 'school' ? deep : '#111' }); }); y += h; };
+    block('school', o.school || '', 21, 800, o.school ? 46 : 14); block('exam', o.exam || '', 14, 700, o.exam ? 34 : 12); if (sets > 1) { const at = o.school || logo ? 32 : 24; add((x) => { x.strokeStyle = '#111'; x.lineWidth = 1.2; x.strokeRect(R - 62, at, 62, 26); txt(x, '', `${T.set} ${'ABCD'[set]}`, { x: R - 60, y: at, w: 58, h: 26, size: 13, weight: 800, align: 'center', va: 'mid', most: 1 }); }); }
+    y += 6; const pair = (n1: string, a: string, n2: string, b: string) => { const at = y; add((x) => { txt(x, n1, a, { x: L, y: at, w: 290, h: 20, size: 12, weight: 600, fam, va: 'mid', most: 1 }); txt(x, n2, b, { x: R - 200, y: at, w: 200, h: 20, size: 12, weight: 600, fam, va: 'mid', align: 'right', most: 1 }); }); y += 21; };
+    pair('cls', `${T.c}: ${o.cls || '__________'}`, 'time', `${T.t}: ${o.time || '__________'}`); pair('subject', `${T.s}: ${o.subject || '__________'}`, 'max', `${T.m}: ${o.max || total || '______'}`); if (o.nameline !== 'no') pair('', `${T.n}: ______________________________`, '', `${T.r}: ____________`);
+    { const at = y + 5; add((x) => hline(x, L, at, R, deep, 1.4)); } y += 24;
+    const ins = lines(o.instructions); if (ins.length) { say(T.i, L, 700, 11.5); y += 17; for (const t of ins) { m.font = `500 11.5px ${fam}`; for (const l of wrap(m, '• ' + t, R - L)) { say(l, L, 500, 11.5); y += 16; } } const at = y - 5; add((x) => hline(x, L, at, R, '#111', 0.6)); y += 18; }
+    m.font = `700 ${fs}px ${fam}`; const pre = o.prefix === 'Q' ? 'Q' : '', ind = L + Math.max(28, m.measureText(`${pre}${many}.`).width + 9), room = R - 46 - ind, font = () => { m.font = `500 ${fs}px ${fam}`; }; let n = 0;
+    const blank = (k: number) => { for (let i = 0; i < k; i++) { need(24); y += 10; const at = y; add((x) => hline(x, ind, at, R, '#b5b0a6', 0.6)); y += 14; } }, mark = (t?: string) => { if (t) say(`[${t}]`, R, 600, fs, 'right'); };
+    for (const q of makeSet(all, set)) {
+      if (q.sec !== undefined) { need(64 + lh * 3); y += 4; const at = y - fs, id = q.id; add((x) => { if (o.style === 'modern') { x.fillStyle = '#e9eefc'; x.beginPath(); x.roundRect(L, at - 5, R - L, 27, 6); x.fill(); } txt(x, `q${id}`, q.sec!, { x: L + 10, y: at - 5, w: R - L - 20, h: 27, size: fs + 1.5, weight: 800, fam, color: deep, align: 'center', va: 'mid' }); }); y += lh * 2; continue; }
+      n++; font(); const l = wrap(m, q.q!.replace(/\s*\{pic:\w+\}/g, ''), room), pic = pics[q.q!.match(/\{pic:(\w+)\}/)?.[1] ?? ''], ph = pic ? Math.min(150, (pic.naturalHeight * Math.min(260, room)) / pic.naturalWidth, pic.naturalHeight) : 0;
+      need(Math.min(300, l.length * lh + ph + (q.opts.length ? lh * 2 : 0))); const from = y - fs, page = pages.length;
+      l.forEach((t, i) => { need(lh); if (!i) { say(`${pre}${n}.`, L, 700); mark(q.marks); } say(t, ind); y += lh; }); if (!l.length) { say(`${pre}${n}.`, L, 700); y += lh; }
+      if (pic) { need(ph + 8); const at = y - fs * 0.6, pw = (pic.naturalWidth * ph) / pic.naturalHeight; add((x) => x.drawImage(pic, ind, at, pw, ph)); y += ph + 8; }
+      if (q.opts.length) {
+        font(); const widest = Math.max(...q.opts.map((t) => m.measureText(t.t).width)), one = q.opts.some((p) => p.part || p.marks), c = one ? 1 : widest < room / 4 - 10 ? 4 : widest < room / 2 - 10 ? 2 : 1;
+        for (let i = 0; i < q.opts.length; i += c) { if (c > 1) { need(lh); q.opts.slice(i, i + c).forEach((t, j) => say(t.t, ind + (j * room) / c)); y += lh; } else { font(); wrap(m, q.opts[i].t, room).forEach((t, j) => { need(lh); say(t, ind); if (!j) mark(q.opts[i].marks); y += lh; }); if (one) blank(gap); } }
+      } else blank(gap);
+      { const h = pages.length === page ? y - from : H - 48 - from, id = q.id; pages[page - 1].push(() => tap(`q${id}`, L - 6, from - 3, R - L + 12, h - fs * 0.2)); } y += fs * 0.7;
+    }
+    if (o.end) { need(40); y += 14; const at = y; add((x) => { txt(x, 'end', o.end, { x: L, y: at - 12, w: R - L, h: 20, size: fs, weight: 700, fam, align: 'center', most: 1 }); }); }
+    pages.forEach((steps, i) => out.push((x) => { steps.forEach((f) => f(x)); x.font = `500 9px ${F}`; x.fillStyle = '#555'; x.textAlign = 'right'; x.fillText(`${sets > 1 ? `${T.set} ${'ABCD'[set]} · ` : ''}Page ${i + 1} of ${pages.length}`, R, H - 26); x.textAlign = 'left'; }));
   }
-  if (o.end) { need(40); y += 14; centre(x, o.end, y, fs, 600, F, '#333', R - L); }
-  pages.forEach((p, i) => { p.font = `500 9px ${F}`; p.fillStyle = '#555'; p.textAlign = 'right'; p.fillText(`Page ${i + 1} of ${pages.length}`, R, H - 17); p.textAlign = 'left'; });
-  return toPdf(pages);
+  const answers = Array.from({ length: sets }, (_, s) => makeSet(all, s).filter((q) => q.sec === undefined).map((q) => q.opts.find((p) => p.right)?.t.split(')')[0] ?? ''));
+  if (o.key === 'yes' && answers[0].some(Boolean)) {
+    // One row for each question, one column for each set, in up to four blocks.
+    const rows = 36, w = 40 + sets * 44, cols = Math.max(1, Math.floor((R - L + 14) / (w + 14))), per = rows * cols;
+    for (let s = 0; s < answers[0].length; s += per) out.push((x) => {
+      txt(x, '', `${T.key}${o.exam ? ': ' + o.exam : ''}`, { x: L, y: 34, w: R - L, h: 34, size: 20, weight: 800, fam, color: deep, va: 'mid', most: 1 });
+      for (let c = 0; c < cols; c++) { const a = L + c * (w + 14), first = s + c * rows; if (first >= answers[0].length) break; const k = Math.min(rows, answers[0].length - first);
+        x.fillStyle = '#ece9e2'; x.fillRect(a, 84, w, 20); if (sets > 1) answers.forEach((_, i) => txt(x, '', 'ABCD'[i], { x: a + 40 + i * 44, y: 84, w: 44, h: 20, size: 11, weight: 800, align: 'center', va: 'mid' }));
+        for (let r = 0; r < k; r++) { const yy = 104 + r * 18.6; txt(x, '', String(first + r + 1), { x: a, y: yy, w: 40, h: 18.6, size: 10.5, align: 'center', va: 'mid', color: '#555' }); answers.forEach((v, i) => txt(x, '', v[first + r] || '-', { x: a + 40 + i * 44, y: yy, w: 44, h: 18.6, size: 11.5, weight: 800, align: 'center', va: 'mid' })); hline(x, a, yy + 18.6, a + w, '#cfc9bd', 0.6); } }
+    });
+  }
+  return toPdf(out, o, 17);
 }
 
 /* ---------- pages drawn as PDF shapes: small files, sharp print ---------- */
@@ -218,7 +171,7 @@ async function jee(o: Opts) {
   const subs = o.order === 'pcm' ? ['Physics', 'Chemistry', 'Mathematics'] : ['Mathematics', 'Physics', 'Chemistry'], own = (o.names || '').split(',').map((s) => s.trim()).filter(Boolean), lab = o.labels === 'abcd' ? 'ABCD' : '1234';
   if (own.length) subs.splice(0, Math.min(3, own.length), ...own.slice(0, 3));
   await put(p, o.heading || 'JEE MAIN PRACTICE ANSWER SHEET', W / 2, H - 42, 15, bold, t, W - 80, 'center');
-  mid(p, `${per * 3} questions: 20 MCQ + ${num} number answers in each subject`, W / 2, H - 56, 9, font, t);
+  tap('heading', 60, 22, W - 120, 26); tap('names', M, 122, W - 2 * M, 20); mid(p, `${per * 3} questions: 20 MCQ + ${num} number answers in each subject`, W / 2, H - 56, 9, font, t);
   [['Name', M, 250], ['Test', 300, 250]].forEach(([l, x, w]) => { p.drawText(l as string, { x: x as number, y: H - 84, size: 9.5, font: bold, color: t }); line(p, (x as number) + 34, H - 86, (x as number) + (w as number), H - 86, ink); });
   [['Date', M, 160], ['Start', 215, 160], ['End', 402, 165]].forEach(([l, x, w]) => { p.drawText(l as string, { x: x as number, y: H - 106, size: 9.5, font: bold, color: t }); line(p, (x as number) + 34, H - 108, (x as number) + (w as number), H - 108, ink); });
   const top = H - 122, rh = old ? 15.6 : 18, nh = old ? 19.5 : 25, body = 20 * rh + num * nh + 58;
@@ -234,8 +187,8 @@ async function jee(o: Opts) {
   cols.forEach((s, i) => mid(p, s, M + 2 + (i + 0.5) * w, y - h + 5, 9, bold, t));
   for (const [r, s] of subs.concat('Total').entries()) await put(p, s, M + 8, y - (r + 2) * h + 5, 9, r === 3 ? bold : font, t, w - 10);
   for (let r = 0; r <= 5; r++) line(p, M + 2, y - r * h, W - M - 2, y - r * h, ink); for (let i = 0; i <= 5; i++) line(p, M + 2 + i * w, y, M + 2 + i * w, y - 5 * h, ink);
-  p.drawText('MCQ: +4 for right, -1 for wrong. For number answers, follow the marking rule in your test paper.', { x: M + 2, y: 28, size: 8, font, color: t });
-  site(p, W / 2, 14);
+  p.drawText('MCQ: +4 for right, -1 for wrong. For number answers, follow the marking rule in your test paper.', { x: M + 2, y: 34, size: 8, font, color: t });
+  site(p, W / 2, 20);
   return doc.save();
 }
 
@@ -264,7 +217,7 @@ async function upsc(o: Opts) {
   for (const [i, q] of pages.entries()) {
     const p = doc.addPage([W, H]);
     p.drawText('Q. No.', { x: L, y: H - 38, size: 9, font: bold, color: t }); if (q.no) p.drawText(q.no, { x: L + 34, y: H - 38, size: 11, font: bold, color: t }); else line(p, L + 34, H - 40, L + 84, H - 40, t);
-    await put(p, q.head, (L + R) / 2, H - 38, 9, font, m, 280, 'center'); if (o.heading) await put(p, o.heading, W / 2, H - 20, 9, bold, m, W - 100, 'center'); const s = q.part ? `Page ${q.part}` : ''; p.drawText(s, { x: R - font.widthOfTextAtSize(s, 9), y: H - 38, size: 9, font, color: m });
+    await put(p, q.head, (L + R) / 2, H - 38, 9, font, m, 280, 'center'); if (o.heading) await put(p, o.heading, W / 2, H - 24, 9, bold, m, W - 100, 'center'); if (!i) { taps.page = doc.getPageCount() - 1; tap('heading', 90, 12, W - 180, 18); if (o.mode === 'own') tap('own', 190, 32, W - 380, 16); taps.page = 0; } const s = q.part ? `Page ${q.part}` : ''; p.drawText(s, { x: R - font.widthOfTextAtSize(s, 9), y: H - 38, size: 9, font, color: m });
     line(p, 24, H - 48, W - 24, H - 48, t, 0.8); if (sides) { line(p, L - 8, 32, L - 8, H - 48, t, 0.8); line(p, R + 8, 32, R + 8, H - 48, t, 0.8); }
     const bottom = q.last ? 62 : 36; if (ruled) for (let y = H - 48 - gap; y >= bottom; y -= gap) line(p, L, y, R, y, g, 0.5);
     if (q.last) p.drawText('Time taken: ________ min      Words: ________      Marks: ________', { x: L, y: 42, size: 9.5, font, color: t });
@@ -304,24 +257,27 @@ async function tracker(o: Opts) {
   for (const { name, list } of subjectsFor(o)) {
     const all: Partial<Ch>[] = [...list, ...(o.empty === '0' ? [] : Array.from({ length: Number(o.empty) || 3 }, () => ({})))];
     for (let s = 0; s < all.length; s += per) {
-      const units = all.slice(s, s + per), p = doc.addPage([W, H]), rh = Math.min(30, (H - 170) / (units.length + 1)), top = H - 78;
+      const units = all.slice(s, s + per), p = doc.addPage([W, H]), rh = Math.min(30, (H - 160) / (units.length + 1)), top = H - 78;
       await put(p, `${o.heading || examName(o) + ' tracker'}: ${name}`, M, H - 46, 17, bold, c.hue, W - 2 * M);
       p.drawText('Tick a box when you finish it. Target date: ________________', { x: M, y: H - 64, size: 9.5, font, color: c.t });
       p.drawRectangle({ x: M, y: top - rh, width: W - 2 * M, height: rh, color: c.hue }); p.drawText('Chapter', { x: M + n0 + 4, y: top - rh / 2 - 3, size: 9, font: bold, color: c.w });
       for (const [i, h] of cols.entries()) await put(p, h, M + n0 + nameW + (i + 0.5) * cw, top - rh / 2 - 3, 8, bold, c.w, cw - 3, 'center');
       for (const [i, u] of units.entries()) {
-        const y = top - (i + 2) * rh, cy = y + rh / 2; if (i % 2) p.drawRectangle({ x: M, y, width: W - 2 * M, height: rh, color: c.soft });
-        if (u.n) { mid(p, String(u.n), M + n0 / 2, cy - 3, 8.5, font, c.t); await put(p, u.name!, M + n0 + 4, cy - 3, 9.5, font, c.t, nameW - 8); }
-        cols.forEach((_, k) => p.drawRectangle({ x: M + n0 + nameW + (k + 0.5) * cw - 5.5, y: cy - 5.5, width: 11, height: 11, borderColor: c.g, borderWidth: 0.9, color: c.w })); line(p, M, y, W - M, y, c.g, 0.4);
+        const y = top - (i + 2) * rh, cy = y + rh / 2; if (i % 2) p.drawRectangle({ x: M, y: y + 0.3, width: W - 2 * M, height: rh - 0.6, color: c.soft });
+        if (u.n) { mid(p, String(u.n), M + n0 / 2, cy - 3, 8.5, font, c.t); if (measure(u.name!, font, 9.5) > nameW - 8) await box(p, u.name!, M + n0, cy + rh / 2, nameW, rh, font, c.t, 8.8); else await put(p, u.name!, M + n0 + 4, cy - 3, 9.5, font, c.t); }
+        cols.forEach((_, k) => p.drawRectangle({ x: M + n0 + nameW + (k + 0.5) * cw - 5.5, y: cy - 5.5, width: 11, height: 11, borderColor: c.g, borderWidth: 0.9, color: c.w })); line(p, M, y, W - M, y, c.g, 0.5);
       }
-      p.drawText(`Done: ______ of ${list.length}        Weak chapters: ________________________________________`, { x: M, y: top - (units.length + 1) * rh - 24, size: 9.5, font, color: c.t });
+      // A bar to colour in, one block for each tenth of the chapters.
+      { const y = top - (units.length + 1) * rh - 30; p.drawText('Colour one block for every 10% you finish', { x: M, y: y + 4, size: 9, font, color: c.t }); for (let k = 0; k < 10; k++) { const a = M + 200 + k * 33.9; p.drawRectangle({ x: a, y: y - 3, width: 31, height: 18, borderColor: c.hue, borderWidth: 0.9 }); mid(p, `${(k + 1) * 10}%`, a + 15.5, y + 3, 7.5, font, c.g); } }
+      tap('heading', M, 28, W - 2 * M, 26); tap('cols', M + n0 + nameW, 78, cols.length * cw, rh); tap(o.exam === 'own' ? 'mine' : 'skip', M, 78 + rh, n0 + nameW, units.length * rh); taps.page++;
       site(p, W / 2, 17);
     }
   }
   return doc.save();
 }
 type Kit = Awaited<ReturnType<typeof setup>>;
-const inks = ({ rgb }: Kit, o: Opts) => { const bw = o.colour === 'black'; return { t: rgb(0.1, 0.1, 0.1), g: rgb(0.6, 0.6, 0.65), w: rgb(1, 1, 1), hue: bw ? rgb(0.25, 0.25, 0.25) : rgb(0.14, 0.25, 0.56), soft: bw ? rgb(0.95, 0.95, 0.95) : rgb(0.94, 0.96, 1), warm: bw ? rgb(0.88, 0.88, 0.88) : rgb(1, 0.95, 0.82) }; };
+const hex = (rgb: Kit['rgb'], h: string) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
+const inks = ({ rgb }: Kit, o: Opts) => { const bw = o.colour === 'black'; return { t: rgb(0.1, 0.1, 0.1), g: rgb(0.6, 0.6, 0.65), w: rgb(1, 1, 1), hue: bw ? rgb(0.2, 0.2, 0.2) : hex(rgb, pal(o.colour)[0]), soft: bw ? rgb(0.96, 0.96, 0.96) : hex(rgb, pal(o.colour)[2]), warm: bw ? rgb(0.88, 0.88, 0.88) : rgb(1, 0.95, 0.82) }; };
 function fold(t: string, font: PDFFont, size: number, max: number) { const out: string[] = []; let cur = ''; for (const w of t.split(' ')) { const n = cur ? cur + ' ' + w : w; if (cur && measure(n, font, size) > max) { out.push(cur); cur = w; } else cur = n; } if (cur) out.push(cur); return out; }
 /** Text folded into a cell; the size drops until it fits. */
 async function box(p: PDFPage, t: string, x: number, top: number, w: number, h: number, font: PDFFont, color: RGB, size = 9) {
@@ -359,7 +315,7 @@ async function plan(o: Opts) {
     await put(p, `${o.heading || examName(o)}: ${days}-day plan`, M, H - 46, 17, bold, c.hue, W - 2 * M); p.drawText('Chapter numbers are the same as in our chapter tracker. Tick the box when the day is done.', { x: M, y: H - 61, size: 8.5, font, color: c.t });
     p.drawRectangle({ x: M, y: top - 20, width: W - 2 * M, height: 20, color: c.hue }); for (const [i, h] of ['Day', ...subs, 'Done'].entries()) await put(p, h, (xs[i] + xs[i + 1]) / 2, top - 14, 9.5, bold, c.w, cw[i] - 4, 'center');
     for (const [i, r] of part.entries()) {
-      const y = top - 20 - i * rh; if (r.mock || r.quick) p.drawRectangle({ x: M, y: y - rh, width: W - 2 * M, height: rh, color: r.mock ? c.warm : c.soft });
+      const y = top - 20 - i * rh; if (r.mock || r.quick) p.drawRectangle({ x: M, y: y - rh, width: W - 2 * M, height: rh - 0.4, color: r.mock ? c.warm : c.soft });
       const d = s + i, date = start ? new Date(start.getFullYear(), start.getMonth(), start.getDate() + d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '';
       mid(p, `Day ${d + 1}`, (xs[0] + xs[1]) / 2, y - (date ? 19 : 25), 9.5, bold, c.t); if (date) mid(p, date, (xs[0] + xs[1]) / 2, y - 32, 8.5, font, c.t);
       if (r.mock) mid(p, 'Full mock test. Check mistakes. Revise weak chapters.', (xs[1] + xs[K + 1]) / 2, y - 25, 10, bold, c.t); else for (const [k, t] of r.cells.entries()) await box(p, t, xs[k + 1], y, cw[k + 1], rh, font, c.t);
@@ -398,4 +354,4 @@ async function mistakes(o: Opts) {
   }
   return doc.save();
 }
-export const makers2 = { project, jee, upsc, tracker, timetable, question };
+export const makers2 = { project, jee, upsc, tracker, question };

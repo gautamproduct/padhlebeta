@@ -2,11 +2,10 @@
 import type { NewTool } from './new-tools';
 import { COST, SITE } from './new-tools-shared';
 
-const colour = (value = 'blue') => ({ type: 'select' as const, name: 'colour', label: 'Colour', value, more: true, choices: [['blue', 'Blue'], ['maroon', 'Maroon'], ['green', 'Green'], ['black', 'Black: cheapest print']] as [string, string][] });
 const SAMPLE = `# Section A
 1. Which gas do plants take in for photosynthesis? [1]
 a) Oxygen
-b) Carbon dioxide
+b) Carbon dioxide *
 c) Nitrogen
 d) Hydrogen
 2. The SI unit of force is ______. [1]
@@ -20,10 +19,10 @@ export const newTools2: Record<string, NewTool> = {
     meta: 'Make the certificate, acknowledgement, index and bibliography pages for your school project file. Type your details once. English or Hindi, A4 PDF.',
     keywords: 'certificate page for project class 12, acknowledgement for project, index page for project pdf, bibliography for project, project file pages',
     h1: 'Certificate, acknowledgement and index pages for your project file', button: 'Download project pages PDF',
-    lede: 'Type your details once and get all 4 pages, ready to print. Leave a box empty to fill it by hand.',
-    facts: ['English and Hindi', 'Class 9 to college', 'First PDF is free'],
+    lede: 'Type your details once. Get the cover, certificate, acknowledgement, index and bibliography in one matching design.',
+    facts: ['6 designs, 8 colours', 'English and Hindi', 'First PDF is free'],
     paper: { kind: 'project', file: 'project-file-pages.pdf', fields: [
-      { type: 'select', name: 'parts', label: 'Pages', value: 'all', choices: [['all', 'All 4 pages'], ['cert', 'Certificate only'], ['ack', 'Acknowledgement only'], ['idx', 'Index only'], ['bib', 'Bibliography only']] },
+      { type: 'select', name: 'parts', label: 'Pages', value: 'all', choices: [['all', 'Full file: cover and 4 pages'], ['front', 'Cover only'], ['cert', 'Certificate only'], ['ack', 'Acknowledgement only'], ['idx', 'Index only'], ['bib', 'Bibliography only']] },
       { type: 'select', name: 'lang', label: 'Language', value: 'en', choices: [['en', 'English'], ['hi', 'हिंदी']] },
       { type: 'text', name: 'school', label: 'School', placeholder: 'School name' },
       { type: 'text', name: 'subject', label: 'Subject', placeholder: 'Chemistry' },
@@ -33,7 +32,11 @@ export const newTools2: Record<string, NewTool> = {
       { type: 'text', name: 'roll', label: 'Roll number', placeholder: '24' },
       { type: 'text', name: 'session', label: 'Session', placeholder: '2026-27' },
       { type: 'text', name: 'teacher', label: 'Teacher', placeholder: 'Teacher name' },
-      colour(),
+      { type: 'select', name: 'design', label: 'Design', value: 'band', choices: [['band', 'Bold colour'], ['arch', 'Elegant arch'], ['geo', 'Geometric'], ['wave', 'Waves'], ['double', 'Classic border'], ['mono', 'Ink saver']] },
+      { type: 'select', name: 'colour', label: 'Colour', value: 'blue', choices: [['blue', 'Blue'], ['maroon', 'Maroon'], ['green', 'Green'], ['teal', 'Teal'], ['purple', 'Purple'], ['orange', 'Orange'], ['pink', 'Pink'], ['black', 'Black: cheapest print']] },
+      { type: 'select', name: 'art', label: 'Drawing', value: 'auto', more: true, choices: [['auto', 'Match my subject'], ['physics', 'Physics: atom'], ['chemistry', 'Chemistry: flask'], ['biology', 'Biology: DNA'], ['maths', 'Maths: graph'], ['computer', 'Computer'], ['world', 'Globe'], ['commerce', 'Commerce: chart'], ['book', 'Book'], ['none', 'No drawing']] },
+      { type: 'text', name: 'heading', label: 'Heading on the cover', placeholder: 'Project File', more: true, when: 'parts=all,front' },
+      { type: 'text', name: 'date', label: 'Date on the cover', placeholder: 'Leave empty to write by hand', more: true, when: 'parts=all,front' },
       { type: 'area', name: 'topics', label: 'Index topics, one on each line', placeholder: 'Introduction\nTheory\nExperiment\nResult', more: true, rows: 4 },
       { type: 'area', name: 'sources', label: 'Books and websites, one on each line', placeholder: 'NCERT Chemistry, Class 12', more: true, rows: 3 },
       { type: 'area', name: 'certText', label: 'Your own certificate text', placeholder: 'Leave empty to use ours', rows: 3, more: true, when: 'parts=all,cert' },
@@ -42,14 +45,14 @@ export const newTools2: Record<string, NewTool> = {
       { type: 'image', name: 'logo', label: 'Logo (if you have one)', more: true },
     ] },
     howTitle: 'How to make your project file pages',
-    steps: ['Pick all 4 pages, or only the one you need.', 'Type your name, class, topic and teacher. Use the arrows to see each page.', 'Download, print on A4, and get the certificate signed.'],
+    steps: ['Pick a design and colour. Choose the full file, or only the page you need.', 'Type your details, or tap the page to change it. Use the arrows to see each page.', 'Download, print on A4, and get the certificate signed.'],
     sections: [
       { h: 'What order do the pages go in?', table: [['Order', 'Page'], ['1', 'Front page'], ['2', 'Certificate'], ['3', 'Acknowledgement'], ['4', 'Index'], ['5', 'Your project work'], ['Last', 'Bibliography']], p: ['This is the common order. If your teacher gives a different one, follow that.'] },
       { h: 'What to write in the acknowledgement', p: ['Thank the people who helped you: your teacher, your principal and school, and your family and friends. Three or four lines are enough. If someone gave you special help, such as a lab assistant, add that by hand.'] },
       { h: 'What to write in the bibliography', list: ['Books: name of the book, class, and publisher.', 'Websites: name of the website and the page you read.', 'Only list what you really used. An examiner may ask you about it.'] },
       { h: 'Who signs the certificate?', p: ['Usually your subject teacher, the examiner and the principal. The page has a line for each. It becomes a real certificate only after your school signs it.'] },
     ],
-    faq: [{ q: 'Can I write my own certificate text?', a: 'Yes. Open More options and type it. You can also choose who signs, and add your school logo.' }, { q: 'Can I use this for a Class 12 board project?', a: 'Yes, if your school has no fixed format. Many schools give their own certificate wording, so ask your teacher first.' }, { q: 'Can I print only the certificate?', a: 'Yes. Choose "Certificate only" in Pages.' }, { q: 'Does it work in Hindi?', a: 'Yes. Choose हिंदी and the page text changes to Hindi. Type your own details in Hindi too.' }, SITE, COST],
+    faq: [{ q: 'Can I write my own certificate text?', a: 'Yes. Tap the text on the certificate and type your own. You can also choose who signs, and add your school logo.' }, { q: 'Can I use this for a Class 12 board project?', a: 'Yes, if your school has no fixed format. Many schools give their own certificate wording, so ask your teacher first.' }, { q: 'Can I print only the certificate?', a: 'Yes. Choose "Certificate only" in Pages.' }, { q: 'Does it work in Hindi?', a: 'Yes. Choose हिंदी and the page text changes to Hindi. Type your own details in Hindi too.' }, SITE, COST],
     links: [['/tools/assignment-front-page-maker/', 'Make the front page'], ['/tools/merge/', 'Join all pages into one PDF'], ['/tools/graph-and-lined-paper-pdf/', 'Lined and graph paper for your file']],
   },
   'jee-main-omr-sheet-pdf': {
@@ -120,7 +123,7 @@ export const newTools2: Record<string, NewTool> = {
       { type: 'number', name: 'count', label: 'How many days? (7 to 365)', placeholder: '75', when: 'days=own' },
       { type: 'date', name: 'start', label: 'Start date (if you like)', when: 'sheet=plan' },
       { type: 'select', name: 'copies', label: 'Pages', value: '5', when: 'sheet=mock,mistake', choices: [['1', '1 page'], ['5', '5 pages'], ['10', '10 pages'], ['20', '20 pages']] },
-      { type: 'select', name: 'colour', label: 'Colour', value: 'blue', more: true, choices: [['blue', 'Blue'], ['black', 'Black and grey']] },
+      { type: 'select', name: 'colour', label: 'Colour', value: 'blue', choices: [['blue', 'Blue'], ['maroon', 'Maroon'], ['green', 'Green'], ['teal', 'Teal'], ['purple', 'Purple'], ['orange', 'Orange'], ['pink', 'Pink'], ['black', 'Black: cheapest print']] },
       { type: 'area', name: 'skip', label: 'Chapters already done, one subject on each line', placeholder: 'Physics: 1-5, 9\nChemistry: 2', rows: 3, more: true, when: 'sheet=tracker,plan' },
       { type: 'area', name: 'extra', label: 'Add chapters, one on each line', placeholder: 'Chemistry: p-Block Elements', rows: 3, more: true, when: 'sheet=tracker,plan' },
       { type: 'text', name: 'cols', label: 'Your own tick boxes, with commas (up to 8)', placeholder: 'Class, Notes, PYQ, Test, Revision', more: true, when: 'sheet=tracker' },
@@ -148,19 +151,6 @@ export const newTools2: Record<string, NewTool> = {
     h1: 'Study timetable maker for students', button: 'Download timetable PDF',
     lede: 'Pick your subjects and your week fills itself. Tap any box to change it, choose a design, and print.',
     facts: ['Ready in a minute', 'Sunday test and revision', 'First PDF is free'],
-    paper: { kind: 'timetable', file: 'study-timetable.pdf', fields: [
-      { type: 'select', name: 'plan', label: 'When do you study?', value: 'after', choices: [['after', 'After school, from 4 pm'], ['both', 'Early morning and evening'], ['full', 'Full day: holidays, droppers'], ['own', 'My own times']] },
-      { type: 'select', name: 'slot', label: 'One study slot', value: '60', when: 'plan=after,both,full', choices: [['45', '45 minutes'], ['60', '1 hour'], ['90', '1 hour 30 minutes']] },
-      { type: 'area', name: 'slots', label: 'Your times, one on each line. Start a break with #', placeholder: '5 to 6 am\n6 to 7 am\n# School\n5 to 7 pm', rows: 5, when: 'plan=own' },
-      { type: 'area', name: 'subjects', label: 'Subjects, with a comma between them', value: 'Maths, Science, English, Social Science, Hindi', rows: 2 },
-      { type: 'text', name: 'hard', label: 'Hardest subject (empty = your first one)', placeholder: 'Maths' },
-      { type: 'text', name: 'title', label: 'Heading', placeholder: 'My Study Timetable', more: true },
-      { type: 'text', name: 'goal', label: 'Your goal', placeholder: '90% in boards', more: true },
-      { type: 'select', name: 'fill', label: 'Fill the subjects', value: 'yes', more: true, choices: [['yes', 'Yes, fill for me'], ['no', 'No, blank boxes']] },
-      { type: 'select', name: 'week', label: 'Days in the week', value: '7', more: true, choices: [['7', 'Monday to Sunday'], ['6', 'Monday to Saturday'], ['5', 'Monday to Friday']] },
-      { type: 'select', name: 'sunday', label: 'Sunday', value: 'test', more: true, when: 'week=7', choices: [['test', 'Test and revision'], ['study', 'Same as other days'], ['off', 'Rest day']] },
-      colour(),
-    ] },
     howTitle: 'How to make your timetable',
     steps: ['Pick a subject set or add your own subjects. Hindi works too.', 'Choose your study time. Tap any box or time to change it.', 'Choose a design, then download the PDF and print it.'],
     sections: [
@@ -176,15 +166,19 @@ export const newTools2: Record<string, NewTool> = {
     meta: 'For teachers and coaching classes. Type or paste your questions and get a neat question paper with sections, marks and total. Hindi works. A4 PDF.',
     keywords: 'question paper maker, question paper maker online free, question paper maker for teachers, test paper maker, question paper format',
     h1: 'Question paper maker for teachers', button: 'Download question paper PDF',
-    lede: 'Paste your questions. This adds numbers, sections and marks, sets options in columns, and adds up the total for you.',
-    facts: ['Total marks added for you', 'Hindi works', 'First PDF is free'],
+    lede: 'Add or paste your questions. Get a neat paper, Sets A to D in a different order, and the answer key, in one PDF.',
+    facts: ['Sets A to D', 'Answer key', 'Hindi and maths symbols', 'First PDF is free'],
     paper: { kind: 'question', file: 'question-paper.pdf', fields: [
       { type: 'area', name: 'questions', label: 'Your questions', example: true, hint: 'Marks at the end: [3]. Options: a) b) c) d). New section: # Section A', value: SAMPLE, rows: 10 },
+      { type: 'area', name: 'pics', label: 'Pictures' },
       { type: 'text', name: 'exam', label: 'Test name', placeholder: 'Unit Test 2' },
       { type: 'text', name: 'cls', label: 'Class', placeholder: '10' },
       { type: 'text', name: 'subject', label: 'Subject', placeholder: 'Science' },
       { type: 'text', name: 'time', label: 'Time', placeholder: '1 hour' },
       { type: 'text', name: 'school', label: 'School or coaching', placeholder: 'School name' },
+      { type: 'select', name: 'sets', label: 'Sets with a different order', value: '1', choices: [['1', '1 paper'], ['2', 'A, B'], ['3', 'A to C'], ['4', 'A to D']] },
+      { type: 'select', name: 'key', label: 'Answer key page', value: 'yes', choices: [['yes', 'Yes'], ['no', 'No']] },
+      { type: 'select', name: 'style', label: 'Design', value: 'plain', choices: [['plain', 'Plain'], ['modern', 'Modern'], ['classic', 'Classic']] },
       { type: 'area', name: 'instructions', label: 'Instructions, one on each line', placeholder: 'All questions are compulsory.', more: true, rows: 3 },
       { type: 'select', name: 'gap', label: 'Lines for answers', value: '0', more: true, choices: [['0', 'No lines'], ['2', '2 lines'], ['4', '4 lines'], ['8', '8 lines']] },
       { type: 'select', name: 'size', label: 'Text size', value: 'normal', more: true, choices: [['normal', 'Normal'], ['big', 'Big, for small classes']] },
@@ -195,14 +189,15 @@ export const newTools2: Record<string, NewTool> = {
       { type: 'text', name: 'end', label: 'Last line', placeholder: 'All the best', more: true },
       { type: 'image', name: 'logo', label: 'Logo (if you have one)', more: true },
     ] },
-    howTitle: 'How to type your questions',
-    steps: ['Put each question on its own line, with marks at the end like [3].', 'Put options on the next lines, starting with a), b), c), d).', 'Start a line with # to make a section heading, then check the preview.'],
+    howTitle: 'How to make your question paper',
+    steps: ['Tap + MCQ, + Question or + Section. Or tap Paste questions to add many at once.', 'Type the marks, and tap a letter to mark the right answer.', 'Choose 1 paper or Sets A to D, check each page, then download.'],
     sections: [
-      { h: 'Quick guide', table: [['You type', 'You get'], ['# Section A', 'A section heading in the centre'], ['What is an atom? [2]', 'A numbered question with 2 marks'], ['a) Proton', 'An option, set in columns if it is short'], ['a) Define force. [2]', 'A part with its own marks, added to the total']], p: ['Old numbers such as "1." or "Q1." are removed and added again in order, so you can paste from anywhere and move questions around.'] },
-      { h: 'Before you print', list: ['Check the total marks at the top. It adds up the marks in [ ].', 'Read the paper once on the preview, page by page.', 'Print one copy first, then photocopy.'] },
-      { h: 'What it cannot do yet', p: ['It does not add pictures, tables or maths symbols such as fractions and roots. For a diagram, leave space and draw it on the first copy.'] },
+      { h: 'How do the sets work?', p: ['Set A keeps your order. In the other sets, questions change places inside their own section, and MCQ options change places too. An option such as "None of these" stays last. The answer key shows the right letter for every set.'] },
+      { h: 'Pasting many questions', table: [['You type', 'You get'], ['# Section A', 'A section heading in the centre'], ['What is an atom? [2]', 'A numbered question with 2 marks'], ['a) Proton', 'An option, set in columns if it is short'], ['b) Neutron *', 'The right answer, for the answer key'], ['x^2, H_2O, sqrt(5)', 'x², H₂O, √(5)'], ['a) Define force. [2]', 'A part with its own marks, added to the total']], p: ['Old numbers such as "1." or "Q1." are removed and added again in order, so you can paste from anywhere and move questions around.'] },
+      { h: 'Before you print', list: ['Check the total marks at the top. It adds up the marks of every question.', 'Read the paper once on the preview, page by page.', 'Print one copy first, then photocopy.'] },
+      { h: 'What it cannot do yet', p: ['It cannot make tables or stacked fractions. Write a fraction as 3/4, or add it as a picture.'] },
     ],
-    faq: [{ q: 'Can I add my coaching logo?', a: 'Yes. Open More options and choose the logo from your phone or laptop. It stays on your device.' }, { q: 'Can I paste questions from WhatsApp or Word?', a: 'Yes. Paste them, then check that each question is on its own line.' }, { q: 'Does it write questions for me?', a: 'No. You type or paste your own questions. It only sets them neatly.' }, { q: 'Can other people see my paper?', a: 'No. Your questions stay on your device and are not sent to us.' }, { q: 'Is my paper saved?', a: 'Yes, on your own device only. A refresh does not lose it, but clearing your browser data does. Keep a copy of important papers.' }, SITE, COST],
+    faq: [{ q: 'Can I add my coaching logo?', a: 'Yes. Open More options and choose the logo from your phone or laptop. It stays on your device.' }, { q: 'Can I paste questions from WhatsApp or Word?', a: 'Yes. Paste them, then check that each question is on its own line.' }, { q: 'Can I add a picture or diagram?', a: 'Yes. Tap a question, then Picture. It is printed below the question. Pictures stay on your device.' }, { q: 'Does it write questions for me?', a: 'No. You type or paste your own questions. It only sets them neatly.' }, { q: 'Can other people see my paper?', a: 'No. Your questions stay on your device and are not sent to us.' }, { q: 'Is my paper saved?', a: 'Yes, on your own device only. A refresh does not lose it, but clearing your browser data does. Keep a copy of important papers.' }, SITE, COST],
     links: [['/tools/omr-sheet-pdf/', 'OMR sheet for an MCQ test'], ['/tools/cbse-blank-answer-sheet-pdf/', 'Blank answer sheets for students'], ['/tools/pages-per-sheet/', 'Print 2 papers on one sheet']],
   },
 };

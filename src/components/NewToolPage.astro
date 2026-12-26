@@ -10,7 +10,7 @@ import { site } from '~/data/site';
 import { newTools } from '~/data/new-tools';
 export interface Props { slug: keyof typeof newTools }
 const t = newTools[Astro.props.slug];
-const studio = Astro.props.slug === 'study-timetable-maker';
+const time = Astro.props.slug === 'study-timetable-maker', studio = !t.shell;
 const page = absUrl(`/tools/${Astro.props.slug}/`);
 const ld = { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: `${t.h1} – ${site.name}`, description: t.meta, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any (web browser)', url: page };
 ---
@@ -23,8 +23,8 @@ const ld = { '@context': 'https://schema.org', '@type': 'SoftwareApplication', n
         <p class="nt__lede">{t.lede}</p>
         <ul class="nt__facts" role="list">{t.facts.map((f) => <li>✓ {f}</li>)}</ul>
       </div>
-      {studio ? <div id="tool"><TimetableStudio button={t.button} /></div> : <div id="tool" class="tool-card nt__tool">
-        {t.shell ? <ToolShell tool={t.shell} runLabel={t.button} /> : <PaperMaker {...t.paper!} button={t.button} />}
+      {studio ? <div id="tool">{time ? <TimetableStudio button={t.button} /> : <PaperMaker {...t.paper!} button={t.button} />}</div> : <div id="tool" class="tool-card nt__tool">
+        <ToolShell tool={t.shell!} runLabel={t.button} />
       </div>}
     </div>
   </div></section>

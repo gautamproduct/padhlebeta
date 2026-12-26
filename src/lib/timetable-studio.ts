@@ -1,5 +1,6 @@
 /** Study timetable: what is on it, and how it is drawn. The same drawing is used on screen and in the PDF. */
-import { getPdfLib, canvasToBytes, pdfBlob } from './pdf-runtime';
+import { getPdfLib, pdfBlob } from './pdf-runtime';
+import { embedCanvas } from './sheet-text';
 import { urlLine } from './pdf-url-line';
 
 export const PW = 841.89, PH = 595.28;
@@ -111,7 +112,7 @@ export async function toPdf(s: State): Promise<Blob> {
   const S = 300 / 72, c = document.createElement('canvas'); c.width = Math.round(PW * S); c.height = Math.round(PH * S);
   const x = c.getContext('2d')!; x.scale(S, S); draw(x, s, false);
   const { PDFDocument } = await getPdfLib(), doc = await PDFDocument.create(), p = doc.addPage([PW, PH]);
-  p.drawImage(await doc.embedPng(await canvasToBytes(c, 'image/png')), { x: 0, y: 0, width: PW, height: PH }); c.width = 0;
+  (await embedCanvas(doc, c)).draw(p, PW, PH); c.width = 0;
   (await urlLine(doc))(p, PW / 2, 17);
   return pdfBlob(await doc.save());
 }

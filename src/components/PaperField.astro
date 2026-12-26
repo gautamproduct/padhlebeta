@@ -1,23 +1,18 @@
 ---
 import type { Field } from '~/data/new-tools';
 const { f } = Astro.props as { f: Field };
+// Choices are shown as pictures, colours or buttons when that is easier than a list. The list stays as the real field.
+const sel = f.type === 'select' ? f.choices : [], size = sel.reduce((n, c) => n + c[1].length + 5, 0);
+const look = f.type !== 'select' ? '' : ['design', 'type'].includes(f.name) ? 'tiles' : f.name === 'colour' ? 'sw' : sel.length <= 4 && size <= 58 ? 'seg' : '';
+const full = !!look || f.type === 'area' || f.type === 'image' || ['school', 'topic', 'date'].includes(f.name) || f.label.length > 24;
+const Tag = look || f.type === 'area' ? 'div' : 'label';
 ---
-<label class="pm__f" data-when={f.when}>
+<Tag class:list={['pm__f', full && 'pm__f--full']} data-when={f.when} data-name={f.name}>
   <span>{f.label}</span>
-  {f.type === 'area' && f.example ? (<button class="pm__empty" type="button" data-empty={f.name}>Clear the example</button>) : null}
-  {f.type === 'select'
-    ? (<select name={f.name}>{f.choices.map((c) => (<option value={c[0]} selected={c[0] === f.value}>{c[1]}</option>))}</select>)
-    : f.type === 'area' ? (<textarea name={f.name} rows={f.rows ?? 4} placeholder={f.placeholder} maxlength="20000">{f.value ?? ''}</textarea>)
+  {f.type === 'select' ? (<select name={f.name} data-src={look ? '' : undefined} tabindex={look ? -1 : undefined} aria-label={f.label} aria-hidden={look ? 'true' : undefined}>{f.choices.map((c) => (<option value={c[0]} selected={c[0] === f.value}>{c[1]}</option>))}</select>)
+    : f.type === 'area' ? (<textarea name={f.name} rows={f.rows ?? 4} placeholder={f.placeholder} maxlength={f.name === 'pics' ? undefined : 40000} aria-label={f.label}>{f.value ?? ''}</textarea>)
     : f.type === 'image' ? (<input type="file" name={f.name} accept="image/png,image/jpeg,image/webp" />)
     : (<input type={f.type} name={f.name} placeholder={f.placeholder} value={f.value ?? ''} maxlength="90" autocomplete="off" />)}
+  {look && (<div class={'pm__' + look} data-pick={f.name} data-thumbs={look === 'tiles' ? '' : undefined} role="group" aria-label={f.label}>{sel.map((c, i) => (<button type="button" value={c[0]} aria-pressed={String(c[0] === f.value) as 'true'} data-c={f.name === 'design' ? ['blue', 'green', 'purple', 'teal', 'maroon', 'black'][i] : undefined} aria-label={look === 'sw' ? c[1] : undefined} title={look === 'sw' ? c[1] : undefined}>{look === 'tiles' && <canvas aria-hidden="true"></canvas>}{look !== 'sw' && <span>{c[1]}</span>}</button>))}</div>)}
   {f.type === 'area' && f.hint ? (<small>{f.hint}</small>) : null}
-</label>
-<style>
-  .pm__f small { font-weight: 500; font-size: .8125rem; color: var(--fg-muted); line-height: 1.5; }
-  .pm__empty { justify-self: start; min-height: 40px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg-field); color: var(--fg); font: inherit; font-size: .875rem; cursor: pointer; }
-  .pm__f { display: grid; gap: 6px; font-family: var(--font-ui); font-size: .9375rem; font-weight: 600; min-width: 0; }
-  .pm__f[hidden] { display: none; }
-  .pm__f textarea { width: 100%; min-height: 96px; resize: vertical; line-height: 1.5; }
-  .pm__f:has(textarea) { grid-column: 1 / -1; }
-  .pm__f select, .pm__f input, .pm__f textarea { width: 100%; min-height: 46px; font: inherit; font-size: 16px; font-weight: 500; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--bg-field); color: var(--fg); }
-</style>
+</Tag>

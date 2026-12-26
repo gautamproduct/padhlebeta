@@ -1,88 +1,199 @@
 ---
-/** Options + live A4 preview + download for the printable-sheet pages. The PDF is made in the browser. */
+/** Sheet maker: a large live page on one side (tap a part to change it), choices on the other. The PDF is made in the browser. */
 import type { PaperKind } from '~/lib/paper-maker';
 import PaperField from './PaperField.astro';
 import type { Field } from '~/data/new-tools';
 export interface Props { kind: PaperKind; fields: readonly Field[]; file: string; button: string }
 const { kind, fields, file, button } = Astro.props;
-const basic = fields.filter((f) => !f.more), more = fields.filter((f) => f.more);
+const LOOK = ['design', 'type', 'style', 'colour', 'art'];
+const look = fields.filter((f) => LOOK.includes(f.name) && !f.more), basic = fields.filter((f) => !f.more && !look.includes(f)), more = fields.filter((f) => f.more);
+const question = kind === 'question', tapable = !['paper'].includes(kind);
 ---
-<form class="pm" novalidate data-paper={kind} data-file={file}>
-  <div class="pm__fields">
-    {basic.map((f) => <PaperField f={f} />)}
-    {more.length > 0 ? (<details class="pm__more"><summary>More options (only if you want)</summary><div>{more.map((f) => <PaperField f={f} />)}</div></details>) : null}
+<form class:list={['pm', question && 'pm--wide']} novalidate data-paper={kind} data-file={file}>
+  <div class="pm__stage">
+    <div class="pm__bar"><p>{tapable ? 'Tap the page to change it' : 'Live preview'}</p><button type="button" data-undo disabled>Undo</button></div>
+    <div class="pm__paper"><canvas data-canvas role="img" aria-label="Preview of the page"></canvas><div data-hits></div></div>
+    <div class="pm__nav"><button type="button" data-prev aria-label="Previous page" hidden>‹</button><p data-note aria-live="polite">Making preview…</p><button type="button" data-next aria-label="Next page" hidden>›</button></div>
   </div>
-  <div class="pm__preview"><canvas data-canvas role="img" aria-label="Preview of the page"></canvas><div class="pm__nav"><button type="button" data-prev aria-label="Previous page" hidden>‹</button><p data-note aria-live="polite">Making preview…</p><button type="button" data-next aria-label="Next page" hidden>›</button></div></div>
-  <button class="btn btn--primary btn--lg pm__go" type="submit" disabled>{button}</button>
-  <button class="pm__clear" type="button" data-clear hidden>Clear all my details</button>
-  <p class="pm__fine">A4 size · Made on your device, nothing is uploaded · Your first PDF is free</p>
+  <div class="pm__go-box"><button class="btn btn--primary btn--lg pm__go" type="submit" disabled>{button}</button><p class="pm__fine">A4 · Nothing is uploaded · Your first PDF is free</p></div>
+  <div class="pm__side">
+    {look.length > 0 && !question ? (<section class="pm__fields">{look.map((f) => <PaperField f={f} />)}</section>) : null}
+    <section class="pm__fields">{basic.map((f) => <PaperField f={f} />)}</section>
+    {look.length > 0 && question ? (<section class="pm__fields">{look.map((f) => <PaperField f={f} />)}</section>) : null}
+    {more.length > 0 ? (<details class="pm__more"><summary>More options</summary><div class="pm__fields">{more.map((f) => <PaperField f={f} />)}</div></details>) : null}
+    <button class="pm__clear" type="button" data-clear hidden>Clear all my details</button>
+  </div>
+  <dialog class="pm__dlg" data-dlg aria-labelledby="pm-dlg-h"><div class="pm__dh"><h2 id="pm-dlg-h">Change this</h2><button type="button" data-close aria-label="Close">×</button></div><div data-slot></div><button class="pm__done" type="button" data-close>Done</button></dialog>
 </form>
 
 <script>
   import { Hint } from '~/lib/paper-maker-2';
-  import { makePaper, type PaperKind, type PaperOpts } from '~/lib/paper-maker';
+  import { makeSheet, type PaperKind, type PaperOpts } from '~/lib/paper-maker';
+  import { PALETTES } from '~/lib/page-designs';
+  import type { Tap } from '~/lib/sheet-text';
   import { getPdfJs, downloadBlob, pdfBlob } from '~/lib/pdf-runtime';
+  import { questionCards } from '~/lib/question-cards';
+  type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
   document.querySelectorAll<HTMLFormElement>('.pm').forEach((form) => {
-    const canvas = form.querySelector('canvas')!, note = form.querySelector<HTMLElement>('[data-note]')!, go = form.querySelector<HTMLButtonElement>('.pm__go')!;
+    const $ = <T extends HTMLElement>(q: string) => form.querySelector<T>(q)!;
+    const canvas = $<HTMLCanvasElement>('canvas'), note = $('[data-note]'), go = $<HTMLButtonElement>('.pm__go'), hits = $('[data-hits]'), dlg = $<HTMLDialogElement>('[data-dlg]'), slot = $('[data-slot]'), undo = $<HTMLButtonElement>('[data-undo]'), clear = $<HTMLButtonElement>('[data-clear]'), prev = $<HTMLButtonElement>('[data-prev]'), next = $<HTMLButtonElement>('[data-next]');
     const kind = form.dataset.paper as PaperKind;
     const read = () => Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, String(v).trim()])) as PaperOpts;
     /** Same as read(), with a picked logo turned into data the sheet maker can draw. */
-    const readAll = async () => { const o = read(); for (const el of form.querySelectorAll<HTMLInputElement>('input[type=file]')) { const f = el.files?.[0]; o[el.name] = f ? await new Promise<string>((res) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => res(''); r.readAsDataURL(f); }) : ''; } return o; };
+    const readAll = async () => { const o = read(); for (const el of form.querySelectorAll<HTMLInputElement>('input[type=file][name]')) { const f = el.files?.[0]; o[el.name] = f ? await new Promise<string>((res) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => res(''); r.readAsDataURL(f); }) : ''; } return o; };
     // The same PDF object is reused until an option changes, so downloading it again is not counted twice.
-    let made: Blob | null = null, run = 0, timer = 0, at = 1;
-    const prev = form.querySelector<HTMLButtonElement>('[data-prev]')!, next = form.querySelector<HTMLButtonElement>('[data-next]')!;
+    let made: Blob | null = null, seen: { bytes: Uint8Array; taps: Tap[] } | null = null, run = 0, timer = 0, at = 1;
+    const els = () => [...form.elements].filter((e): e is Field => 'name' in e && !!(e as Field).name && (e as Field).type !== 'file');
+    const field = (n: string) => els().find((e) => e.name === n);
     // Two passes: hiding one field can decide whether another one shows.
-    const sync = () => { for (let i = 0; i < 2; i++) pass(); };
+    const sync = () => { for (let i = 0; i < 2; i++) pass(); form.querySelectorAll<HTMLElement>('[data-pick]').forEach((g) => { const v = field(g.dataset.pick!)?.value; g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.value === v))); }); };
     const pass = () => { const o = read(); form.querySelectorAll<HTMLElement>('[data-when]').forEach((el) => { const [k, vals] = el.dataset.when!.split('='); el.hidden = !vals.split(',').includes(o[k]); el.querySelectorAll<HTMLInputElement>('input,select,textarea').forEach((i) => { i.disabled = el.hidden; }); }); };
+    async function paint(bytes: Uint8Array, page: number, to: HTMLCanvasElement, width: number) {
+      const doc = await (await getPdfJs()).getDocument({ data: bytes.slice() }).promise;
+      try { const n = Math.max(1, Math.min(page, doc.numPages)), pg = await doc.getPage(n), v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: (width * Math.min(3, Math.max(1.5, devicePixelRatio || 1))) / v1.width }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext('2d')!, viewport: vp }).promise; return { n, all: doc.numPages, w: v1.width, h: v1.height, show: () => { to.style.aspectRatio = `${c.width} / ${c.height}`; to.width = c.width; to.height = c.height; to.getContext('2d')!.drawImage(c, 0, 0); } }; }
+      finally { await doc.destroy(); }
+    }
     const draw = async () => {
       const mine = ++run;
       try {
-        let bytes: Uint8Array;
-        if (made) bytes = new Uint8Array(await made.arrayBuffer());
-        else { bytes = await makePaper(kind, await readAll()); if (mine !== run) return; made = pdfBlob(bytes); }
-        const doc = await (await getPdfJs()).getDocument({ data: bytes.slice() }).promise;
-        try {
-        const page = await doc.getPage((at = Math.max(1, Math.min(at, doc.numPages)))), vp = page.getViewport({ scale: 1.7 });
-        const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
-        await page.render({ canvasContext: c.getContext('2d')!, viewport: vp }).promise;
-        if (mine === run) { canvas.style.aspectRatio = `${c.width} / ${c.height}`; prev.hidden = next.hidden = doc.numPages < 2; prev.disabled = at < 2; next.disabled = at >= doc.numPages; canvas.width = c.width; canvas.height = c.height; canvas.getContext('2d')!.drawImage(c, 0, 0); note.textContent = doc.numPages > 1 ? `Page ${at} of ${doc.numPages}` : 'Preview'; go.disabled = false; }
-        } finally { await doc.destroy(); }
-      } catch (e) { if (mine === run) note.textContent = e instanceof Hint ? e.message : 'Could not make this sheet. Change an option and try again.'; }
+        if (!seen) { const got = await makeSheet(kind, { ...(await readAll()), _scale: '2' }); if (mine !== run) return; seen = got; }
+        const got = seen, r = await paint(got.bytes, at, canvas, canvas.clientWidth || 340); if (mine !== run) return;
+        at = r.n; r.show(); prev.hidden = next.hidden = r.all < 2; prev.disabled = at < 2; next.disabled = at >= r.all; note.textContent = r.all > 1 ? `Page ${at} of ${r.all}` : ''; go.disabled = false;
+        hits.replaceChildren(...got.taps.filter((t) => t.p === at - 1 && (/^q\d+$/.test(t.n) || (field(t.n) && !field(t.n)!.disabled))).map((t) => {
+          const b = document.createElement('button'), f = field(t.n), label = form.querySelector(`[data-name="${t.n}"] > span`)?.textContent ?? 'this question', empty = !!f && f instanceof HTMLInputElement && !f.value && !['by', 'to', 'note', 'heading'].includes(t.n); b.type = 'button';
+          b.style.cssText = `left:${(t.x / r.w) * 100}%;top:${(t.y / r.h) * 100}%;width:${(t.w / r.w) * 100}%;height:${(t.h / r.h) * 100}%`; b.setAttribute('aria-label', `Change ${label}`);
+          if (empty && (kind === 'front' || (kind === 'project' && at === 1 && read().parts === 'all') || (kind === 'question' && ['school', 'exam'].includes(t.n)))) {
+            b.className = 'is-empty'; b.textContent = '+ ' + label;
+            const both = read(); if (kind === 'question' && !both.school && !both.exam) b.style.cssText = `top:2.2%;height:3.6%;width:42.5%;left:${t.n === 'school' ? 7 : 50.5}%`; // side by side, or they cover each other
+          }
+          b.addEventListener('click', () => { if (/^q\d+$/.test(t.n)) form.dispatchEvent(new CustomEvent('pb:question', { detail: Number(t.n.slice(1)) })); else ask(t.n); }); return b;
+        }));
+      } catch (e) { if (mine === run) { note.textContent = e instanceof Hint ? e.message : 'Could not make this sheet. Change an option and try again.'; hits.replaceChildren(); } }
     };
+    // Tapping the page moves the real field into a small window, and back when it closes.
+    let home: { el: HTMLElement; mark: Comment } | null = null;
+    const ask = (n: string) => { const el = form.querySelector<HTMLElement>(`[data-name="${n}"]`); if (!el || home) return; const mark = document.createComment(''); el.before(mark); home = { el, mark }; slot.append(el); dlg.showModal(); const i = el.querySelector<HTMLInputElement>('input,textarea'); i?.focus(); i?.select?.(); };
+    dlg.addEventListener('close', () => { if (home) { home.mark.replaceWith(home.el); home = null; } });
+    dlg.addEventListener('click', (e) => { if (e.target === dlg || (e.target as HTMLElement).closest('[data-close]')) dlg.close(); });
+    dlg.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) { e.preventDefault(); dlg.close(); } });
+
     // What the student types stays on this device only, so a refresh or a closed tab does not lose it.
-    const KEY = 'pb_sheet_' + kind, els = () => [...form.elements].filter((e): e is HTMLInputElement => 'name' in e && !!(e as HTMLInputElement).name && (e as HTMLInputElement).type !== 'file');
-    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(els().map((e) => [e.name, e.value])))); clear.hidden = false; } catch { /* storage is full or off */ } };
-    const clear = form.querySelector<HTMLButtonElement>('[data-clear]')!;
-    try { const old = JSON.parse(localStorage.getItem(KEY) || 'null'); if (old) { els().forEach((e) => { const v = old[e.name]; if (typeof v !== 'string') return; const was = e.value; e.value = v; if (e.value !== v) e.value = was; }); clear.hidden = false; } } catch { /* ignore a broken copy */ }
-    clear.addEventListener('click', () => { form.reset(); at = 1; change(); try { localStorage.removeItem(KEY); } catch { /* storage is off */ } clear.hidden = true; });
-    form.querySelectorAll<HTMLButtonElement>('[data-empty]').forEach((b) => b.addEventListener('click', () => { const t = form.querySelector<HTMLTextAreaElement>(`textarea[name="${b.dataset.empty}"]`)!; t.value = ''; t.focus(); t.dispatchEvent(new Event('input', { bubbles: true })); }));
-    const change = () => { sync(); run++; made = null; go.disabled = true; clearTimeout(timer); timer = window.setTimeout(draw, 250); };
-    form.addEventListener('input', () => { change(); save(); });
-    prev.addEventListener('click', () => { at--; void draw(); });
-    next.addEventListener('click', () => { at++; void draw(); });
-    form.addEventListener('submit', (e) => { e.preventDefault(); if (made) downloadBlob(made, form.dataset.file!); });
-    sync(); void draw();
+    const KEY = 'pb_sheet_' + kind, state = () => Object.fromEntries(els().map((e) => [e.name, e.value]));
+    const load = (old: Record<string, string>) => els().forEach((e) => { const v = old[e.name]; if (typeof v !== 'string') return; const was = e.value; e.value = v; if (e.value !== v) e.value = was; });
+    const save = () => { const s = state(); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { try { localStorage.setItem(KEY, JSON.stringify({ ...s, pics: '' })); } catch { /* storage is full or off */ } } clear.hidden = false; };
+    let past: string[] = [], last = '', stamp = 0;
+    const cards = kind === 'question' ? questionCards(form) : null;
+    try { const old = JSON.parse(localStorage.getItem(KEY) || 'null'); if (old) { load(old); clear.hidden = false; } } catch { /* ignore a broken copy */ }
+    const change = () => { sync(); run++; made = null; seen = null; go.disabled = true; clearTimeout(timer); timer = window.setTimeout(draw, 180); };
+    form.addEventListener('input', () => { const now = JSON.stringify(state()); if (now !== last && (Date.now() - stamp > 900 || !past.length)) { past.push(last); past = past.slice(-40); } stamp = Date.now(); last = now; undo.disabled = !past.length; change(); save(); });
+    undo.addEventListener('click', () => { const o = past.pop(); if (!o) return; load(JSON.parse(o)); last = o; undo.disabled = !past.length; cards?.refresh(); change(); save(); });
+    clear.addEventListener('click', () => { past.push(JSON.stringify(state())); form.reset(); last = JSON.stringify(state()); at = 1; undo.disabled = false; cards?.refresh(); change(); try { localStorage.removeItem(KEY); } catch { /* storage is off */ } clear.hidden = true; });
+    form.querySelectorAll<HTMLElement>('[data-pick]').forEach((g) => g.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'), f = field(g.dataset.pick!); if (!b || !f) return; f.value = b.value; f.dispatchEvent(new Event('input', { bubbles: true })); }));
+    form.querySelectorAll<HTMLElement>('[data-pick=colour] button').forEach((b) => { const v = (b as HTMLButtonElement).value; b.style.setProperty('--c', kind === 'omr' || kind === 'jee' || kind === 'paper' || kind === 'answer' ? ({ pink: '#c7295c', blue: '#5a8dd9', green: '#4fa86c', orange: '#eb8c40', grey: '#999', black: '#333', light: '#9eaec7' } as Record<string, string>)[v] ?? '#888' : (PALETTES[v] ?? PALETTES.black)[0]); });
+    prev.addEventListener('click', () => { at--; void draw(); }); next.addEventListener('click', () => { at++; void draw(); });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault(); const mine = run; go.disabled = true;
+      try { if (!made) { const b = pdfBlob((await makeSheet(kind, await readAll())).bytes); if (mine !== run) return; made = b; } downloadBlob(made, form.dataset.file!); go.disabled = false; } catch { if (mine === run) { note.textContent = 'Could not make the PDF. Please try again.'; go.disabled = false; } }
+    });
+    // Small real pictures of each design. They are made after the page itself, once.
+    const thumbs = async () => {
+      for (const g of form.querySelectorAll<HTMLElement>('[data-thumbs]')) for (const b of g.querySelectorAll('button')) {
+        const n = g.dataset.pick!, demo: PaperOpts = kind === 'front' ? { kind: 'Assignment', school: 'Your School', subject: 'Physics', topic: 'Ray optics', name: 'Asha', cls: '12 A' } : kind === 'project' ? { parts: 'front', school: 'Your School', subject: 'Chemistry', topic: 'Your topic', name: 'Asha', cls: '12 A' } : { pages: '1', strength: 'dark' };
+        const c = b.querySelector('canvas')!; try { const s = await makeSheet(kind, { ...demo, colour: b.dataset.c ?? 'blue', [n]: b.value, _scale: '0.6' }); (await paint(s.bytes, 1, c, 110)).show(); } catch { /* the name is still there */ }
+      }
+    };
+    sync(); last = JSON.stringify(state()); cards?.refresh(); void draw().then(thumbs);
+    let w = canvas.clientWidth; new ResizeObserver(() => { if (Math.abs(canvas.clientWidth - w) > 20) { w = canvas.clientWidth; if (seen) void draw(); } }).observe(canvas);
   });
 </script>
 
-<style>
-  .pm { display: grid; gap: var(--space-4); padding: var(--space-5); }
-  @media (max-width: 480px) { .pm { padding: var(--space-4); } }
-  .pm__fields, .pm__more > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); }
-  .pm__more { grid-column: 1 / -1; font-family: var(--font-ui); }
-  .pm__more summary { cursor: pointer; font-weight: 600; font-size: .9375rem; min-height: 44px; display: flex; align-items: center; color: var(--accent); }
-  .pm__preview { background: var(--bg-soft); border-radius: var(--radius-lg); padding: var(--space-4); text-align: center; }
-  .pm__preview canvas { width: min(100%, 330px); aspect-ratio: 210 / 297; background: #fff; box-shadow: var(--shadow-lg); border-radius: 3px; }
-  .pm__nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; }
-  .pm__nav button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border-strong); background: var(--bg-field); color: var(--fg); font-size: 22px; line-height: 1; cursor: pointer; }
-  .pm__nav button:disabled { opacity: .35; cursor: default; }
-  .pm__nav button[hidden] { display: none; }
-  .pm__preview p { margin: 0; font-family: var(--font-ui); font-size: .8125rem; color: var(--fg-muted); }
-  .pm__clear { justify-self: center; min-height: 44px; padding: 0 16px; background: none; border: 0; font-family: var(--font-ui); font-size: .875rem; color: var(--fg-muted); text-decoration: underline; cursor: pointer; }
-  .pm__clear[hidden] { display: none; }
-  .pm__more summary::after { content: ''; width: 8px; height: 8px; margin-left: 10px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+<style is:global>
+  .pm { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto 1fr; gap: 12px 20px; align-items: start; font-family: var(--font-ui); margin-top: var(--space-5); }
+  .pm--wide { grid-template-columns: minmax(0, 1fr) minmax(0, 480px); }
+  .pm [hidden] { display: none !important; }
+  .pm button { font: inherit; color: inherit; cursor: pointer; }
+  .pm button:disabled { opacity: .4; cursor: default; }
+  .pm button:focus-visible, .pm summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pm__stage { grid-row: 1 / 3; position: sticky; top: 72px; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 20px; padding: 14px 18px; }
+  .pm__bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .pm__bar p { margin: 0; font-size: .875rem; font-weight: 600; color: var(--fg-muted); }
+  .pm__bar button, .pm__empty { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--bg-field); font-size: .875rem !important; font-weight: 600 !important; }
+  .pm__paper { position: relative; width: min(100%, 560px, calc((100vh - 210px) * .707)); min-width: min(100%, 380px); margin: 0 auto; background: #fff; border-radius: 4px; overflow: hidden; box-shadow: var(--shadow-xl); }
+  .pm__paper canvas { display: block; width: 100%; aspect-ratio: 210 / 297; }
+  .pm__paper [data-hits] button { position: absolute; padding: 0; border: 0; border-radius: 5px; background: none; min-height: 18px; }
+  .pm__paper [data-hits] button:hover, .pm__paper [data-hits] button:focus-visible { box-shadow: inset 0 0 0 2px #3554f5; background: rgba(53, 84, 245, .08); outline: 0; }
+  .pm__paper [data-hits] .is-empty { border: 1px dashed #8f98c9; background: rgba(255, 255, 255, .82); color: #2442c0; font-size: 11px !important; font-weight: 700 !important; line-height: 1.1; overflow: hidden; }
+  .pm__nav { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 44px; margin-top: 8px; }
+  .pm__nav p { margin: 0; font-size: .875rem; font-weight: 600; color: var(--fg-muted); text-align: center; }
+  .pm__nav button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border-strong); background: var(--bg-field); font-size: 22px !important; line-height: 1; }
+  .pm__go-box { position: sticky; top: 72px; z-index: 5; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 18px; padding: 12px; box-shadow: var(--shadow-lg); }
+  .pm .pm__go { width: 100%; justify-content: center; color: var(--accent-fg); }
+  .pm__fine { margin: 8px 0 0; text-align: center; font-size: .8125rem; color: var(--fg-muted); }
+  .pm__side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .pm__side > section, .pm__more { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 18px; padding: 16px; }
+  .pm__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+  .pm__more summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; min-height: 28px; font-weight: 700; }
+  .pm__more summary::-webkit-details-marker { display: none; }
+  .pm__more summary::after { content: ''; width: 8px; height: 8px; margin-right: 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
   .pm__more[open] summary::after { transform: translateY(2px) rotate(225deg); }
-  .pm__go { width: 100%; justify-content: center; }
-  .pm__go:disabled { opacity: .6; }
-  .pm__fine { margin: 0; text-align: center; font-family: var(--font-ui); font-size: .8125rem; color: var(--fg-muted); }
+  .pm__more > div { margin-top: 14px; }
+  .pm__clear { justify-self: center; min-height: 44px; padding: 0 16px; background: none; border: 0; font-size: .875rem !important; text-decoration: underline; color: var(--fg-muted) !important; }
+  .pm__f { display: grid; align-content: start; gap: 6px; font-size: .875rem; font-weight: 600; min-width: 0; }
+  .pm__f--full { grid-column: 1 / -1; }
+  .pm__f small { font-weight: 500; font-size: .8125rem; color: var(--fg-muted); line-height: 1.5; }
+  .pm__f select, .pm__f input, .pm__f textarea { width: 100%; min-width: 0; min-height: 46px; font: inherit; font-size: 16px; font-weight: 500; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: 12px; background-color: var(--bg-field); color: var(--fg); }
+  .pm__f select { appearance: none; padding-right: 34px; text-overflow: ellipsis; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 12px; }
+  .pm__f textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
+  .pm__f :is(input, select, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .pm__f [data-src] { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; pointer-events: none; }
+  .pm__seg { display: flex; flex-wrap: wrap; padding: 4px; gap: 2px; border-radius: 13px; background: var(--bg-soft); }
+  .pm__seg button { flex: 1 1 auto; min-height: 40px; padding: 4px 10px; border: 0; border-radius: 10px; background: none; font-size: .875rem; font-weight: 600; color: var(--fg-muted); line-height: 1.2; }
+  .pm__seg [aria-pressed=true] { background: var(--bg-field); color: var(--fg); box-shadow: var(--shadow-sm); }
+  .pm__sw { display: flex; flex-wrap: wrap; gap: 3px; }
+  .pm__sw button { width: 40px; height: 40px; border-radius: 50%; border: 4px solid var(--bg-elev); background: var(--c, #888); }
+  .pm__sw [aria-pressed=true] { box-shadow: 0 0 0 2px var(--fg); }
+  .pm__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }
+  .pm__tiles button { min-width: 0; padding: 0; border: 0; background: none; display: grid; gap: 6px; align-content: start; font-size: .75rem; font-weight: 600; line-height: 1.25; text-align: center; }
+  .pm__tiles canvas { width: 100%; aspect-ratio: 210 / 297; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1px var(--border-strong); }
+  .pm__tiles [aria-pressed=true] canvas { box-shadow: 0 0 0 3px var(--accent); }
+  .pm__tiles [aria-pressed=true] { color: var(--accent); }
+  .pm__dlg { width: min(460px, calc(100vw - 24px)); border: 0; border-radius: 22px; padding: 18px 20px 22px; margin: auto; background: var(--bg-elev); color: var(--fg); box-shadow: var(--shadow-xl); }
+  .pm__dlg::backdrop { background: rgba(20, 18, 15, .45); }
+  .pm__dh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .pm__dh h2 { margin: 0; font-family: var(--font-ui); font-size: 1.125rem; font-weight: 700; letter-spacing: 0; line-height: 1.3; }
+  .pm__dh button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--bg-soft); font-size: 22px !important; line-height: 1; }
+  .pm .pm__done { width: 100%; min-height: 48px; margin-top: 14px; border: 0; border-radius: 12px; background: var(--fg); color: var(--bg); font-weight: 700; }
+  /* question cards */
+  .qc { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .qc__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .qc__top b { font-size: 1rem; }
+  .qc__top button, .qc__add button, .qc__tools button, .qc__sym button { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg-field); font-size: .875rem; font-weight: 600; }
+  .qc__card { border: 1px solid var(--border-strong); border-radius: 14px; padding: 12px; background: var(--bg-field); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; scroll-margin-top: 190px; }
+  .qc__card.is-on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .qc__card:not(.is-on) .qc__tools { display: none; }
+  .qc__card--sec { background: var(--bg-soft); }
+  .qc__h { display: flex; align-items: center; gap: 8px; font-size: .875rem; font-weight: 700; }
+  .qc__h label { margin-left: auto; display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--fg-muted); }
+  .pm .qc input[type=text], .pm .qc textarea { width: 100%; min-width: 0; font: inherit; font-size: 16px; font-weight: 500; color: var(--fg); background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; min-height: 44px; line-height: 1.45; resize: none; overflow: hidden; }
+  .pm .qc .qc__h input[type=text] { width: 62px; text-align: center; }
+  .qc__opt { display: grid; grid-template-columns: 44px minmax(0, 1fr) 40px; gap: 4px; align-items: center; }
+  .qc__opt > button { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--border-strong); background: none; font-size: .875rem; font-weight: 700; }
+  .qc__opt > button[aria-pressed=true] { background: #1f7a4d; border-color: #1f7a4d; color: #fff; }
+  .qc__opt > button:last-child { border: 0; font-size: 20px; font-weight: 400; color: var(--fg-muted); }
+  .qc__tools, .qc__add, .qc__sym { display: flex; flex-wrap: wrap; gap: 6px; }
+  .qc__sym button { min-width: 40px; padding: 0 8px; }
+  .qc__add button { flex: 1 1 auto; border-style: dashed; color: var(--accent); }
+  .qc__pic { max-width: 160px; max-height: 100px; border-radius: 6px; border: 1px solid var(--border); background: #fff; }
+  .qc__help { margin: 0; font-size: .8125rem; line-height: 1.5; color: var(--fg-muted); font-weight: 500; }
+  @media (max-width: 1100px) {
+    .pm, .pm--wide { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+    .pm__stage { position: static; grid-row: auto; padding: 12px; }
+    .pm__side { grid-row: 2; }
+    .pm__go-box { grid-row: 3; top: auto; bottom: 8px; padding: 10px; }
+    .pm__paper { width: min(100%, 520px); }
+    .pm__fine { font-size: .75rem; margin-top: 6px; }
+    .pm__dlg { margin: auto auto 0; }
+    .qc__card { scroll-margin-top: 80px; }
+  }
+  @media (max-width: 700px) { .pm__dlg { margin: auto 0 0; width: 100%; max-width: 100%; border-radius: 22px 22px 0 0; } }
 </style>
