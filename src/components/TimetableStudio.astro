@@ -1,0 +1,217 @@
+---
+/** Timetable maker where the page itself is the editor: tap a box to change it. Everything stays in the browser. */
+const { button } = Astro.props as { button: string };
+---
+<div class="ts" data-studio>
+  <div class="ts__stage">
+    <div class="ts__bar"><p data-tip>Tap any box to change it</p><button type="button" data-undo disabled>Undo</button><button type="button" data-shuffle>Shuffle</button></div>
+    <div class="ts__paper"><canvas aria-hidden="true"></canvas><div class="ts__hits" data-hits></div></div>
+    <div class="ts__day"><div class="ts__tabs" data-tabs role="group" aria-label="Choose a day"></div><div class="ts__list" data-list></div></div>
+  </div>
+  <div class="ts__side">
+    <section><h2>Design</h2><div class="ts__themes" data-themes></div></section>
+    <section><h2>Subjects</h2>
+      <div class="ts__pre" data-presets></div>
+      <div class="ts__subs" data-subs></div>
+      <form class="ts__add" data-add><input type="text" maxlength="40" placeholder="Add a subject" aria-label="Add a subject" autocomplete="off" /><button type="submit">Add</button></form>
+      <div class="ts__load" data-load aria-label="Study slots for each subject in a week"></div>
+    </section>
+    <section><h2>Study time</h2>
+      <div class="ts__seg" data-set="plan" role="group" aria-label="When do you study?"><button type="button" value="after">After school</button><button type="button" value="both">Morning + evening</button><button type="button" value="full">Full day</button></div>
+      <div class="ts__seg" data-set="len" role="group" aria-label="One study slot"><button type="button" value="45">45 min</button><button type="button" value="60">1 hour</button><button type="button" value="90">1½ hours</button></div>
+      <p class="ts__help">Your own times? Tap a time on the timetable to change it, add a row or delete it.</p>
+    </section>
+    <details><summary>Heading, goal and days</summary>
+      <label>Heading<input type="text" data-text="title" maxlength="70" autocomplete="off" /></label>
+      <label>Your goal<input type="text" data-text="goal" maxlength="90" placeholder="90% in boards" autocomplete="off" /></label>
+      <span class="ts__lab">Days</span><div class="ts__seg" data-set="days" role="group" aria-label="Days in the week"><button type="button" value="7">Mon to Sun</button><button type="button" value="6">Mon to Sat</button><button type="button" value="5">Mon to Fri</button></div>
+      <div data-sun><span class="ts__lab">Sunday</span><div class="ts__seg" data-set="sunday" role="group" aria-label="Sunday"><button type="button" value="test">Test + revision</button><button type="button" value="study">Normal day</button><button type="button" value="off">Rest</button></div></div>
+      <button class="ts__reset" type="button" data-reset>Start again</button>
+    </details>
+  </div>
+  <div class="ts__go"><button class="btn btn--primary btn--lg" type="button" data-go>{button}</button><p>A4 · Nothing is uploaded · Your first PDF is free</p></div>
+  <dialog class="ts__dlg" data-dlg aria-labelledby="ts-dlg-h"><form method="dialog"><div class="ts__dh"><h2 id="ts-dlg-h" data-dh></h2><button value="x" aria-label="Close">×</button></div><div data-db></div></form></dialog>
+</div>
+
+<script>
+  import { COLOURS, DAYS, PH, PRESETS, PW, THEMES, cellText, draw, fresh, layout, makeRows, slots, toPdf, toSubs, type Row, type State } from '~/lib/timetable-studio';
+  import { downloadBlob } from '~/lib/pdf-runtime';
+  const root = document.querySelector<HTMLElement>('[data-studio]');
+  if (root) {
+    const $ = <T extends HTMLElement>(q: string) => root.querySelector<T>(q)!;
+    const el = (tag: string, cls = '', text = '') => { const e = document.createElement(tag) as HTMLButtonElement; if (cls) e.className = cls; if (text) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
+    const KEY = 'pb_timetable_v1', canvas = $<HTMLCanvasElement>('canvas'), hits = $('[data-hits]'), dlg = $<HTMLDialogElement>('[data-dlg]'), body = $('[data-db]'), go = $<HTMLButtonElement>('[data-go]'), tip = $('[data-tip]');
+    let s = fresh(), past: string[] = [], day = 0, made: Blob | null = null;
+    try { const o = JSON.parse(localStorage.getItem(KEY) || 'null') as State | null; if (o?.rows?.length && Array.isArray(o.subs) && THEMES.some(([t]) => t === o.theme)) s = { ...s, ...o }; } catch { /* a broken copy is ignored */ }
+    /** Every change goes through here, so it can be undone and is kept on this device. */
+    const change = (f: () => void) => { past.push(JSON.stringify(s)); past = past.slice(-40); f(); keep(); };
+    const keep = () => { made = null; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* storage is full or off */ } show(); };
+    const dot = (c: number) => { const d = el('i', 'ts__dot'); d.style.background = COLOURS[c][0]; return d; };
+    const paint = (c: HTMLCanvasElement, w: number, st: State) => { const k = (w * Math.min(3, devicePixelRatio || 1)) / PW; c.width = Math.round(PW * k); c.height = Math.round(PH * k); const x = c.getContext('2d')!; x.scale(k, k); draw(x, st); };
+    const colourOf = (t: string) => s.subs.find((q) => q.name === t)?.c;
+
+    function show() {
+      paint(canvas, canvas.clientWidth || 800, s);
+      hits.replaceChildren(...layout(s).hits.map((h) => {
+        const b = el('button'); b.style.cssText = `left:${(h.x / PW) * 100}%;top:${(h.y / PH) * 100}%;width:${(h.w / PW) * 100}%;height:${(h.h / PH) * 100}%`;
+        b.setAttribute('aria-label', h.d < 0 ? `Change ${h.row.t}` : `${DAYS[h.d]}, ${h.row.t}: ${cellText(s, h.row, h.d) || 'empty'}. Change`);
+        b.addEventListener('click', () => (h.d < 0 ? askRow(h.row) : askCell(h.row, h.d))); return b;
+      }));
+      day = Math.min(day, s.days - 1);
+      $('[data-tabs]').replaceChildren(...DAYS.slice(0, s.days).map((d, i) => { const b = el('button', '', d.slice(0, 3)); b.setAttribute('aria-pressed', String(i === day)); b.setAttribute('aria-label', d); b.addEventListener('click', () => { day = i; show(); }); return b; }));
+      $('[data-list]').replaceChildren(...s.rows.map((r) => {
+        if (r.fixed) { const b = el('button', 'ts__brk', r.t); b.addEventListener('click', () => askRow(r)); return b; }
+        const line = el('div', 'ts__line'), a = el('button', 'ts__time', r.t), t = cellText(s, r, day), b = el('button', 'ts__cell', t || 'Empty'), c = colourOf(t);
+        b.style.background = c === undefined ? '#f1efea' : COLOURS[c][1]; b.style.color = c === undefined ? '#45423c' : COLOURS[c][2]; b.style.borderLeftColor = c === undefined ? '#a8a294' : COLOURS[c][0];
+        a.setAttribute('aria-label', `Change the time ${r.t}`); a.addEventListener('click', () => askRow(r)); b.addEventListener('click', () => askCell(r, day)); line.append(a, b); return line;
+      }));
+      $('[data-themes]').replaceChildren(...THEMES.map(([id, name]) => { const b = el('button'), c = document.createElement('canvas'); b.setAttribute('aria-pressed', String(s.theme === id)); paint(c, 130, { ...s, theme: id }); b.append(c, el('span', '', name)); b.addEventListener('click', () => change(() => { s.theme = id; })); return b; }));
+      $('[data-subs]').replaceChildren(...s.subs.map((q, i) => { const b = el('button'); b.append(dot(q.c), el('span', '', q.name)); if (q.name === s.hard) b.append(el('em', '', 'first')); b.setAttribute('aria-label', `Edit ${q.name}`); b.addEventListener('click', () => askSub(i)); return b; }));
+      const n = slots(s), most = Math.max(1, ...n.map(([, k]) => k));
+      $('[data-load]').replaceChildren(...n.map(([q, k]) => { const r = el('div'), bar = el('b'); bar.style.cssText = `width:${(k / most) * 100}%;background:${COLOURS[q.c][0]}`; const track = el('span'); track.append(bar); r.append(el('span', '', q.name), track, el('small', k ? '' : 'is-none', k ? `${k} a week` : 'none yet')); return r; }));
+      root!.querySelectorAll<HTMLElement>('[data-set]').forEach((g) => g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(String(s[g.dataset.set as 'plan']) === b.value))));
+      root!.querySelectorAll<HTMLInputElement>('[data-text]').forEach((i) => { const v = s[i.dataset.text as 'title']; if (i.value !== v) i.value = v; });
+      $('[data-sun]').hidden = s.days < 7; $<HTMLButtonElement>('[data-undo]').disabled = !past.length;
+    }
+    const open = (title: string, ...kids: HTMLElement[]) => { $('[data-dh]').textContent = title; body.replaceChildren(...kids); if (!dlg.open) dlg.showModal(); };
+    const field = (label: string, value: string, max: number) => { const l = el('label', '', label), i = document.createElement('input'); i.type = 'text'; i.value = value; i.maxLength = max; i.autocomplete = 'off'; l.append(i); return { l, i }; };
+    const tick = (label: string, on = false) => { const l = el('label', 'ts__tick'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = on; l.append(i, label); return { l, i }; };
+    /** Enter in a text box saves instead of closing the window. */
+    const onSave = (i: HTMLInputElement, f: () => void) => i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); f(); } });
+
+    function askCell(row: Row, d: number) {
+      const now = cellText(s, row, d), all = tick('Do this on every day'), picks = el('div', 'ts__picks');
+      const set = (t: string) => { change(() => { for (let k = all.i.checked ? 0 : d; k <= (all.i.checked ? s.days - 1 : d); k++) s.edits[`${row.id}-${k}`] = t; }); dlg.close(); };
+      for (const t of [...s.subs.map((q) => q.name), 'Revision', 'Weekly test', 'Doubts', 'Free time', '']) { const b = el('button'), c = colourOf(t); if (c !== undefined) b.append(dot(c)); b.append(t || 'Leave empty'); b.setAttribute('aria-pressed', String(t === now)); b.addEventListener('click', () => set(t)); picks.append(b); }
+      const own = field('Or write your own', '', 40), save = el('button', 'ts__save', 'Save'), f = () => { if (own.i.value.trim()) set(own.i.value.trim()); else own.i.focus(); }; own.i.placeholder = 'Chapter 4 numericals'; save.addEventListener('click', f); onSave(own.i, f);
+      const line = el('div', 'ts__own'); line.append(own.l, save); open(`${DAYS[d]}, ${row.t}`, all.l, picks, line);
+    }
+    function askRow(row: Row) {
+      const name = field(row.fixed ? 'Break name' : 'Time', row.t, 40), brk = tick('This is a break, not study time', !!row.fixed), save = el('button', 'ts__save', 'Save'), more = el('div', 'ts__row'), at = () => s.rows.findIndex((r) => r.id === row.id);
+      const f = () => { change(() => { const r = s.rows[at()]; r.t = name.i.value.trim() || row.t; r.fixed = brk.i.checked; }); dlg.close(); }; save.addEventListener('click', f); onSave(name.i, f);
+      const add = el('button', '', 'Add a row below'), del = el('button', '', 'Delete this row');
+      add.disabled = s.rows.length >= 16; del.disabled = s.rows.length < 2;
+      add.addEventListener('click', () => { const r: Row = { id: Math.max(...s.rows.map((q) => q.id)) + 1, t: 'New time' }; change(() => s.rows.splice(at() + 1, 0, r)); askRow(r); const i = body.querySelector('input')!; i.focus(); i.select(); });
+      del.addEventListener('click', () => { change(() => s.rows.splice(at(), 1)); dlg.close(); });
+      more.append(add, del); open(row.fixed ? 'Change this break' : 'Change this time', name.l, brk.l, save, more);
+    }
+    function askSub(i: number) {
+      const q = s.subs[i], name = field('Name', q.name, 40), first = tick('Hardest subject: put it first every day', s.hard === q.name), sw = el('div', 'ts__sw'), save = el('button', 'ts__save', 'Save'), del = el('button', 'ts__del', 'Remove subject'); let c = q.c;
+      COLOURS.forEach((k, n) => { const b = el('button'); b.style.background = k[0]; b.setAttribute('aria-label', `Colour ${n + 1}`); b.setAttribute('aria-pressed', String(n === c)); b.addEventListener('click', () => { c = n; [...sw.children].forEach((x, m) => x.setAttribute('aria-pressed', String(m === n))); }); sw.append(b); });
+      const f = () => { change(() => { const was = s.subs[i].name, to = name.i.value.trim() || was, clash = s.subs.some((x, n) => n !== i && x.name.toLowerCase() === to.toLowerCase()), n = clash ? was : to; s.subs[i] = { name: n, c }; for (const k in s.edits) if (s.edits[k] === was) s.edits[k] = n; if (first.i.checked) s.hard = n; else if (s.hard === was) s.hard = ''; }); dlg.close(); };
+      save.addEventListener('click', f); onSave(name.i, f);
+      del.addEventListener('click', () => { change(() => { s.subs.splice(i, 1); for (const k in s.edits) if (s.edits[k] === q.name) delete s.edits[k]; }); dlg.close(); });
+      open('Edit subject', name.l, sw, first.l, save, del);
+    }
+    PRESETS.forEach(([name, list]) => { const b = el('button', '', name); b.addEventListener('click', () => change(() => { s.subs = toSubs(list); s.hard = list[0]; s.edits = {}; })); $('[data-presets]').append(b); });
+    $<HTMLFormElement>('[data-add]').addEventListener('submit', (e) => {
+      e.preventDefault(); const i = $<HTMLInputElement>('[data-add] input'), names = i.value.split(',').map((v) => v.trim()).filter((v, k, a) => v && a.indexOf(v) === k && !s.subs.some((q) => q.name.toLowerCase() === v.toLowerCase())).slice(0, 10 - s.subs.length);
+      if (!names.length) { if (s.subs.length > 9) tip.textContent = 'You can add up to 10 subjects'; return; }
+      change(() => { for (const name of names) { const free = COLOURS.findIndex((_, c) => !s.subs.some((q) => q.c === c)); s.subs.push({ name, c: Math.max(0, free) }); } }); i.value = '';
+    });
+    root.querySelectorAll<HTMLElement>('[data-set]').forEach((g) => g.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest('button'); if (!b) return; const k = g.dataset.set!;
+      change(() => { Object.assign(s, { [k]: k === 'len' || k === 'days' ? Number(b.value) : b.value }); if (k === 'plan' || k === 'len') { s.rows = makeRows(s.plan, s.len); s.edits = {}; } });
+    }));
+    root.querySelectorAll<HTMLInputElement>('[data-text]').forEach((i) => { i.addEventListener('focus', () => { past.push(JSON.stringify(s)); }); i.addEventListener('input', () => { s[i.dataset.text as 'title'] = i.value; keep(); }); });
+    $('[data-undo]').addEventListener('click', () => { const o = past.pop(); if (o) { s = JSON.parse(o); keep(); } });
+    $('[data-shuffle]').addEventListener('click', () => change(() => { s.shift++; }));
+    $('[data-reset]').addEventListener('click', () => change(() => { s = fresh(); }));
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    go.addEventListener('click', async () => {
+      go.disabled = true; try { made ??= await toPdf(s); downloadBlob(made, 'study-timetable.pdf'); } catch { tip.textContent = 'Could not make the PDF. Please try again.'; } finally { go.disabled = false; }
+    });
+    let w = 0; new ResizeObserver(() => { if (canvas.clientWidth !== w) { w = canvas.clientWidth; show(); } }).observe(canvas);
+    show(); void Promise.all(['700 12px "Manrope Variable"', '700 12px "Source Serif 4 Variable"'].map((f) => document.fonts.load(f))).then(show, () => {});
+  }
+</script>
+
+<style is:global>
+  .ts { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px 20px; grid-template-rows: auto 1fr; align-items: start; font-family: var(--font-ui); margin-top: var(--space-5); }
+  .ts [hidden] { display: none !important; }
+  .ts button, .ts input { font: inherit; color: inherit; }
+  .ts button { cursor: pointer; }
+  .ts button:disabled { opacity: .4; cursor: default; }
+  .ts button:focus-visible, .ts input:focus-visible, .ts summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ts__stage { background: var(--bg-soft); border: 1px solid var(--border); border-radius: 20px; padding: 14px 18px 20px; position: sticky; top: 72px; grid-row: 1 / 3; }
+  .ts__bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .ts__bar p { margin: 0 auto 0 0; font-size: .875rem; font-weight: 600; color: var(--fg-muted); }
+  .ts__bar button, .ts__pre button, .ts__row button, .ts__reset { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--bg-field); font-size: .875rem; font-weight: 600; }
+  .ts__paper { position: relative; border-radius: 4px; overflow: hidden; box-shadow: var(--shadow-xl); background: #fff; }
+  .ts__paper canvas { display: block; width: 100%; aspect-ratio: 841.89 / 595.28; }
+  .ts__hits button { position: absolute; background: none; border: 0; border-radius: 6px; padding: 0; transition: box-shadow .12s, background .12s; }
+  .ts__hits button:hover, .ts__hits button:focus-visible { box-shadow: inset 0 0 0 2px #3554f5; background: rgba(53, 84, 245, .07); outline: 0; }
+  .ts__day { display: none; }
+  .ts__side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; grid-column: 2; grid-row: 2; }
+  .ts__side > *, .ts__themes > *, .ts__themes button { min-width: 0; }
+  .ts__side > * { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 18px; padding: 16px; }
+  .ts__side h2, .ts__side summary { font-family: var(--font-ui); font-size: 1rem; font-weight: 700; margin: 0 0 12px; letter-spacing: 0; line-height: 1.3; }
+  .ts__side summary { margin: 0; cursor: pointer; min-height: 28px; }
+  .ts__side details[open] summary { margin-bottom: 12px; }
+  .ts__themes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .ts__themes button { background: none; border: 0; padding: 0; display: grid; gap: 5px; text-align: left; font-size: .8125rem; font-weight: 600; }
+  .ts__themes canvas { width: 100%; aspect-ratio: 841.89 / 595.28; border-radius: 6px; box-shadow: 0 0 0 1px var(--border-strong); }
+  .ts__themes [aria-pressed=true] canvas { box-shadow: 0 0 0 3px var(--accent); }
+  .ts__themes [aria-pressed=true] { color: var(--accent); }
+  .ts__pre { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 12px; padding: 2px 16px; scrollbar-width: none; }
+  .ts__pre button { white-space: nowrap; flex: none; }
+  .ts__subs, .ts__picks { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ts__subs button, .ts__picks button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg-field); font-size: .9375rem; font-weight: 600; text-align: left; max-width: 100%; overflow-wrap: anywhere; }
+  .ts__picks [aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .ts__subs em { font-style: normal; font-size: .75rem; padding: 2px 7px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+  .ts__dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  .ts__add, .ts__own { display: flex; gap: 8px; margin-top: 10px; align-items: end; }
+  .ts__own label { flex: 1; }
+  .ts input[type=text] { width: 100%; min-width: 0; min-height: 46px; font-size: 16px; font-weight: 500; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--bg-field); color: var(--fg); }
+  .ts__add button, .ts__save { min-height: 46px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--fg) !important; color: var(--bg) !important; font-weight: 700 !important; }
+  .ts__load { display: grid; gap: 7px; margin-top: 16px; font-size: .8125rem; }
+  .ts__load div { display: grid; grid-template-columns: 92px 1fr 62px; gap: 8px; align-items: center; }
+  .ts__load div > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .ts__load div > span + span { height: 7px; border-radius: 9px; background: var(--bg-soft); overflow: hidden; }
+  .ts__load b { display: block; height: 100%; border-radius: 9px; transition: width .25s var(--ease-out); }
+  .ts__load small { font-size: .8125rem; color: var(--fg-muted); text-align: right; white-space: nowrap; }
+  .ts__load .is-none { color: #c8452f; font-weight: 700; }
+  .ts__seg { display: flex; padding: 4px; gap: 2px; border-radius: 13px; background: var(--bg-soft); margin-bottom: 8px; }
+  .ts__seg button { flex: 1 1 auto; min-height: 40px; padding: 4px 8px; border: 0; border-radius: 10px; background: none; font-size: .875rem; font-weight: 600; color: var(--fg-muted); line-height: 1.2; }
+  .ts__seg [aria-pressed=true] { background: var(--bg-field); color: var(--fg); box-shadow: var(--shadow-sm); }
+  .ts__help { margin: 0; font-size: .8125rem; line-height: 1.5; color: var(--fg-muted); }
+  .ts label, .ts__lab { display: grid; gap: 6px; font-size: .875rem; font-weight: 600; margin-bottom: 12px; }
+  .ts__own label { margin: 0; }
+  .ts .ts__tick { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: .9375rem; }
+  .ts__tick input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+  .ts__go { grid-column: 2; grid-row: 1; display: grid; gap: 8px; position: sticky; top: 72px; z-index: 5; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 18px; padding: 12px; box-shadow: var(--shadow-lg); }
+  .ts__go .btn { width: 100%; justify-content: center; color: var(--accent-fg); }
+  .ts__go p { margin: 0; text-align: center; font-size: .8125rem; color: var(--fg-muted); }
+  .ts__dlg { width: min(460px, calc(100vw - 24px)); max-height: 88vh; overflow: auto; border: 0; border-radius: 22px; padding: 18px 20px 22px; margin: auto; background: var(--bg-elev); color: var(--fg); box-shadow: var(--shadow-xl); }
+  .ts__dlg::backdrop { background: rgba(20, 18, 15, .45); }
+  .ts__dh { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .ts__dh h2 { margin: 0; font-family: var(--font-ui); font-size: 1.125rem; font-weight: 700; letter-spacing: 0; line-height: 1.35; }
+  .ts__dh button { width: 44px; height: 44px; flex: none; border: 0; border-radius: 50%; background: var(--bg-soft); font-size: 22px; line-height: 1; }
+  .ts__sw { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+  .ts__sw button { width: 44px; height: 44px; border-radius: 50%; border: 5px solid var(--bg-elev); }
+  .ts__sw [aria-pressed=true] { box-shadow: 0 0 0 2px var(--fg); }
+  .ts__dlg [data-db] > .ts__save { width: 100%; }
+  .ts__row { display: flex; gap: 8px; margin-top: 12px; }
+  .ts__row button { flex: 1; min-height: 44px; }
+  .ts .ts__del { width: 100%; min-height: 44px; margin-top: 8px; border: 0; background: none; color: #c8452f; font-weight: 600; }
+  @media (max-width: 1100px) {
+    .ts { grid-template-columns: minmax(0, 1fr); }
+    .ts__stage { position: static; padding: 12px; }
+    .ts__stage, .ts__side, .ts__go { grid-column: 1; grid-row: auto; }
+    .ts__go { top: auto; bottom: 8px; }
+  }
+  @media (max-width: 700px) {
+    .ts__day { display: block; margin-top: 14px; }
+    .ts__tabs { display: flex; gap: 4px; }
+    .ts .ts__tabs button { flex: 1; min-height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; font-size: .8125rem; font-weight: 700; color: var(--fg-muted); }
+    .ts .ts__tabs [aria-pressed=true] { background: var(--fg); color: var(--bg); }
+    .ts__list { display: grid; gap: 6px; margin-top: 10px; }
+    .ts__line { display: grid; grid-template-columns: 92px 1fr; gap: 8px; }
+    .ts__list button { border: 0; min-height: 48px; border-radius: 10px; text-align: left; font-weight: 700; padding: 6px 12px; }
+    .ts .ts__time { background: none; font-size: .8125rem; line-height: 1.35; padding: 0 !important; color: var(--fg-muted) !important; }
+    .ts__cell { border-left: 4px solid !important; }
+    .ts .ts__list .ts__brk { min-height: 40px; background: none; border: 1px dashed var(--border-strong); text-align: center; font-size: .8125rem; font-weight: 600; color: var(--fg-muted); }
+    .ts__go p { font-size: .75rem; }
+    .ts__dlg { margin: auto 0 0; width: 100%; max-width: 100%; border-radius: 22px 22px 0 0; }
+  }
+</style>

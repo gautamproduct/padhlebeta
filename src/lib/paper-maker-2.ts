@@ -49,7 +49,7 @@ async function project(o: Opts) {
   const T = hi
     ? { cert: 'प्रमाण पत्र', ack: 'आभार', idx: 'अनुक्रमणिका', bib: 'संदर्भ सूची', t: 'शिक्षक के हस्ताक्षर', e: 'परीक्षक के हस्ताक्षर', p: 'प्रधानाचार्य के हस्ताक्षर', date: 'दिनांक', name: 'नाम', cls: 'कक्षा', head: ['क्र.', 'विषय', 'पृष्ठ', 'दिनांक', 'हस्ताक्षर'],
         c: `प्रमाणित किया जाता है कि ${v('name')} (कक्षा ${v('cls')}, रोल नंबर ${v('roll')}) ने सत्र ${v('session')} में ${v('subject')} विषय के अंतर्गत "${v('topic')}" पर परियोजना कार्य ${v('teacher')} के मार्गदर्शन में सफलतापूर्वक पूरा किया है।`,
-        a: [`मैं ${v('teacher')} के प्रति हृदय से आभार व्यक्त करना चाहता/चाहती हूँ, जिनके मार्गदर्शन से "${v('topic')}" पर यह परियोजना पूरी हो सकी।`, `प्रधानाचार्य और ${v('school')} को भी धन्यवाद, जहाँ इस कार्य के लिए अवसर और सुविधाएँ मिलीं।`, 'माता-पिता और मित्रों के सहयोग के लिए भी धन्यवाद।'] }
+        a: [`${v('teacher')} के प्रति हार्दिक आभार, जिनके मार्गदर्शन से "${v('topic')}" पर यह परियोजना पूरी हो सकी।`, `प्रधानाचार्य और ${v('school')} को भी धन्यवाद, जहाँ इस कार्य के लिए अवसर और सुविधाएँ मिलीं।`, 'माता-पिता और मित्रों के सहयोग के लिए भी धन्यवाद।'] }
     : { cert: 'CERTIFICATE', ack: 'ACKNOWLEDGEMENT', idx: 'INDEX', bib: 'BIBLIOGRAPHY', t: 'Teacher', e: 'Examiner', p: 'Principal', date: 'Date', name: 'Name', cls: 'Class', head: ['No.', 'Topic', 'Page', 'Date', 'Sign'],
         c: `This is to certify that ${v('name')} of class ${v('cls')}, roll number ${v('roll')}, has successfully completed the project "${v('topic')}" in ${v('subject')} during the session ${v('session')}, under the guidance of ${v('teacher')}.`,
         a: [`I would like to thank my teacher, ${v('teacher')}, for guiding me through my project on "${v('topic')}".`, `I also thank our principal and ${v('school')} for giving me the chance and the facilities to do this work.`, 'I am grateful to my parents and friends for their help and support while I was working on it.'] };
@@ -71,7 +71,7 @@ async function project(o: Opts) {
   const sign = (x: Ctx, labels: string[], y: number) => { const n = labels.length, w = (R - L - (n - 1) * 24) / n; labels.forEach((l, i) => { const a = L + i * (w + 24); hline(x, a, y, a + w); centre(x, l, y + 18, 12, 600, F, '#333', w, a + w / 2); }); };
   const pages: Ctx[] = [];
   if (which === 'all' || which === 'cert') { const { x, y } = base(T.cert); para(x, lines(o.certText).length ? lines(o.certText) : [T.c], y, 580); x.font = `500 13px ${F}`; x.fillText(`${T.date}: ______________`, L, 610); sign(x, (o.signs || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 4).concat(o.signs ? [] : [T.t, T.e, T.p]), 710); pages.push(x); }
-  if (which === 'all' || which === 'ack') { const { x, y } = base(T.ack); para(x, lines(o.ackText).length ? lines(o.ackText) : T.a, y, 650); x.fillStyle = '#1b1b1b'; x.font = `500 14px ${F}`; x.fillText(`${T.name}: ${o.name || _}`, L, 690); x.fillText(`${T.cls}: ${o.cls || _}`, L, 716); pages.push(x); }
+  if (which === 'all' || which === 'ack') { const { x, y } = base(T.ack); para(x, lines(o.ackText).length ? lines(o.ackText) : T.a, y, 650); x.fillStyle = '#1b1b1b'; x.font = `500 14px ${F}`; cell(x, `${T.name}: ${o.name || _}`, L, 685, 14, R - L, 26, 'left'); cell(x, `${T.cls}: ${o.cls || _}`, L, 713, 14, R - L, 26, 'left'); pages.push(x); }
   if (which === 'all' || which === 'idx') {
     const items = lines(o.topics), rows = 18, w = [0, 34, 270, 320, 384, R - L + 30], x0 = L - 15;
     for (let s = 0; s < Math.max(1, Math.ceil(items.length / rows)); s++) {
@@ -84,8 +84,8 @@ async function project(o: Opts) {
     }
   }
   if (which === 'all' || which === 'bib') {
-    const { x, y } = base(T.bib), src = lines(o.sources); let yy = y;
-    if (src.length) src.forEach((s, i) => { x.font = `500 14px ${F}`; x.fillStyle = '#1b1b1b'; const l = wrap(x, s, R - L - 28); if (yy + l.length * 24 > H - 60) return; x.fillText(`${i + 1}.`, L, yy); l.forEach((t) => { x.fillText(t, L + 28, yy); yy += 24; }); yy += 10; });
+    const src = lines(o.sources); let { x, y } = base(T.bib), yy = y;
+    if (src.length) src.forEach((s, i) => { x.font = `500 14px ${F}`; x.fillStyle = '#1b1b1b'; const l = wrap(x, s, R - L - 28); if (yy + l.length * 24 > H - 60 && yy > y) { pages.push(x); ({ x, y } = base(T.bib)); yy = y; x.font = `500 14px ${F}`; x.fillStyle = '#1b1b1b'; } x.fillText(`${i + 1}.`, L, yy); l.forEach((t) => { x.fillText(t, L + 28, yy); yy += 24; }); yy += 10; });
     else for (let i = 0; i < 12; i++) { x.font = `500 14px ${F}`; x.fillStyle = '#1b1b1b'; x.fillText(`${i + 1}.`, L, yy); hline(x, L + 28, yy + 3, R); yy += 42; }
     pages.push(x);
   }
@@ -100,21 +100,22 @@ const PLANS: Record<string, [number, number, string][]> = {
 };
 async function timetable(o: Opts) {
   const w = H, h = W, x = sheet(w, h), col = COLS[o.colour] ?? COLS.blue, M = 28, len = Number(o.slot) || 60;
-  const subs = (o.subjects || '').split(/[,\n]/).map((s) => s.trim()).filter(Boolean).slice(0, 10), hard = o.hard || '';
+  const subs = (o.subjects || '').split(/[,\n]/).map((s) => s.trim()).filter(Boolean).slice(0, 10), typed = o.hard || subs[0] || '', hard = typed;
+  if (hard && subs.length && !subs.some((s) => s.toLowerCase() === hard.toLowerCase())) subs.unshift(hard);
   const clock = (t: number) => `${((t / 60 + 11) | 0) % 12 + 1}:${String(t % 60).padStart(2, '0')}${t < 720 ? ' am' : ' pm'}`;
   const rows: { t: string; fixed?: string; first?: boolean }[] = [];
   // Own time slots: one on each line, and a line starting with # is a break.
   const own = o.plan === 'own' ? lines(o.slots).slice(0, 18) : [];
   own.forEach((l) => (l.startsWith('#') ? rows.push({ t: '', fixed: l.replace(/^#+\s*/, '') }) : rows.push({ t: l, first: !rows.some((r) => r.first) })));
   if (!own.length) (PLANS[o.plan] ?? PLANS.after).forEach(([a, b, after], n) => { for (let t = a, k = 0; t + len <= b; t += len + 10, k++) rows.push({ t: `${clock(t)} - ${clock(t + len)}`, first: n === 0 && k === 0 }); if (after) rows.push({ t: '', fixed: after }); });
-  centre(x, o.title || 'My Study Timetable', 46, 24, 700, SF, col, w - 120, w / 2);
-  if (o.goal) centre(x, o.goal, 66, 12, 500, F, '#444', w - 120, w / 2);
-  const top = 80, rh = Math.min(54, (h - 40 - top) / (rows.length + 1)), c0 = 112, names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].slice(0, Number(o.week) || 7), D = names.length, cw = (w - 2 * M - c0) / D, fs = Math.min(13, rh * 0.42);
+  const ty = centre(x, o.title || 'My Study Timetable', 46, 24, 700, SF, col, w - 120, w / 2);
+  if (o.goal) centre(x, o.goal, ty + 20, 12, 500, F, '#444', w - 120, w / 2);
+  const top = Math.max(80, ty + (o.goal ? 34 : 18)), rh = Math.min(54, (h - 40 - top) / (rows.length + 1)), c0 = 112, names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].slice(0, Number(o.week) || 7), D = names.length, cw = (w - 2 * M - c0) / D, fs = Math.min(13, rh * 0.42);
   x.fillStyle = col; x.fillRect(M, top, w - 2 * M, rh);
   names.forEach((d, i) => centre(x, d, top + rh * 0.66, fs + 1, 700, F, '#fff', cw, M + c0 + (i + 0.5) * cw));
   centre(x, 'Time', top + rh * 0.66, fs + 1, 700, F, '#fff', c0, M + c0 / 2);
   const pool = subs.filter((s) => s.toLowerCase() !== hard.toLowerCase()), tint = ['#eef2ff', '#fdf0ef', '#eefaf1', '#fff7e3', '#f5effc', '#eaf7fa', '#fbeef6', '#f1f4e6', '#f3f3f3', '#fdf3ea'];
-  let k = 0;
+  let k = 0; const p = pool.length ? pool : subs, each = Math.max(1, rows.filter((r) => !r.fixed && !(r.first && hard)).length);
   rows.forEach((r, i) => {
     const y = top + rh * (i + 1), ty = y + rh * 0.5 + fs * 0.36;
     if (r.fixed) { x.fillStyle = '#ececec'; x.fillRect(M, y, w - 2 * M, rh); centre(x, r.fixed, ty, fs, 600, F, '#555', 400, w / 2); return; }
@@ -122,7 +123,7 @@ async function timetable(o: Opts) {
     if (o.fill !== 'no' && subs.length) for (let d = 0; d < D; d++) {
       let s: string; const sun = d === 6 ? o.sunday || 'test' : '';
       if (sun === 'off') s = r.first ? 'Rest day' : ''; else if (sun === 'test' && r.first) s = 'Weekly test'; else if (sun === 'test' && k % 2) s = 'Revision';
-      else if (r.first && hard) s = hard; else { const p = pool.length ? pool : subs; s = p[(k + d) % p.length]; }
+      else if (r.first && hard) s = hard; else { const j = d * each + (hard ? k - 1 : k); s = p[(each % p.length ? j : j + d) % p.length]; } // day by day, so every subject gets its turn
       const n = subs.findIndex((q) => q.toLowerCase() === s.toLowerCase());
       x.fillStyle = n >= 0 ? tint[n] : '#fff'; x.fillRect(M + c0 + d * cw, y, cw, rh); if (s) cell(x, s, M + c0 + (d + 0.5) * cw, y + rh / 2, fs, cw - 8, rh, 'center');
     }
@@ -141,22 +142,35 @@ function cell(x: Ctx, t: string, at: number, cy: number, size: number, max: numb
   L.slice(0, 2).forEach((l, i, a) => x.fillText(l, at, cy + s * 0.36 + (i - (a.length - 1) / 2) * s * 1.12, max)); x.textAlign = 'left';
 }
 
-type Q = { sec?: string; q?: string; marks?: string; opts: string[] };
+type Opt = { t: string; marks?: string; part?: boolean };
+type Q = { sec?: string; q?: string; marks?: string; opts: Opt[] };
+const MARKS = /\s*(?:\[\s*((?:\d+(?:\.\d+)?|\d*½)(?:\s*\+\s*(?:\d+(?:\.\d+)?|\d*½))*)\s*(?:marks?|m|अंक)?\s*\]|\(\s*(\d+(?:\.\d+)?|\d*½)\s*(?:marks?|m|अंक)\s*\))\s*$/i;
+const value = (t?: string) => (t ?? '').split('+').reduce((a, v) => a + (v.includes('½') ? 0.5 + Number(v.replace('½', '').trim() || 0) : Number(v) || 0), 0);
+/** Marks of a question: its own, or the sum of its parts. */
+export const marksOf = (q: Q) => (q.marks ? value(q.marks) : q.opts.reduce((a, p) => a + value(p.marks), 0));
 export function parseQuestions(text: string): Q[] {
-  const out: Q[] = [];
+  const out: Q[] = [], LET = 'abcde', HI = ['क', 'ख', 'ग', 'घ', 'ङ'];
+  const cut = (l: string) => { const m = l.match(MARKS); return { t: m ? l.slice(0, m.index) : l, marks: m ? (m[1] ?? m[2]) : undefined }; };
   // The page font turns "(c)" and "(r)" into copyright signs: an invisible joiner keeps the letters.
-  for (const l of lines(text.replace(/\((c|r)\)/gi, '(\u200c$1)'))) {
-    if (l.startsWith('#')) { out.push({ sec: l.replace(/^#+\s*/, ''), opts: [] }); continue; }
-    const last = out[out.length - 1];
-    if (/^\(?\u200c?[a-dA-D][).]\s*\S/.test(l) && last?.q) { last.opts.push(l.replace(/^\(?\u200c?([a-dA-D])[).]\s*/, (_, c) => `${c.toLowerCase()}) `)); continue; }
-    const m = l.match(/\[\s*(\d+(?:\.\d+)?)\s*\]\s*$/);
-    out.push({ q: l.replace(/^(?:Q(?:uestion)?\.?\s*)?\(?\d+\s*[.):]\s+/i, '').replace(/\s*\[\s*\d+(?:\.\d+)?\s*\]\s*$/, ''), marks: m?.[1], opts: [] });
+  const safe = (t: string) => t.replace(/\((c|r)\)/gi, '(\u200c$1)');
+  for (const l of lines(text)) {
+    if (l.startsWith('#')) { out.push({ sec: safe(l.replace(/^#+\s*/, '')), opts: [] }); continue; }
+    const last = out[out.length - 1], at = last?.opts.filter((p) => !p.part).length ?? 0;
+    if (last?.q) {
+      const m = l.match(/^\(?([a-e]|[कखगघङ])\s*\)\s*(\S.*)$/i) ?? l.match(/^([a-e]|[कखगघङ])\.\s+(\S.*)$/i), c = m?.[1].toLowerCase() ?? '';
+      // "A. Lincoln was..." is a question: with a dot, the letter must be the next one in order.
+      if (m && (/^\(?.\s*\)/.test(l) || c === LET[at] || c === HI[at])) { const { t, marks } = cut(m[2]); last.opts.push({ t: safe(`${c}) ${t}`), marks }); continue; }
+      const n = l.match(/^\(?(i{1,3}|iv|v|vi{1,3}|ix|x)\)\s*(\S.*)$/i);
+      if (n) { const { t, marks } = cut(n[2]); last.opts.push({ t: safe(`${n[1].toLowerCase()}) ${t}`), marks, part: true }); continue; }
+    }
+    const { t, marks } = cut(l);
+    out.push({ q: safe(t.replace(/^(?:Q(?:uestion)?\.?\s*)?\(?\d+\s*[.):](?:\s+|(?=[^\d\s]))/i, '')), marks, opts: [] });
   }
   return out;
 }
 async function question(o: Opts) {
   const L = 46, R = W - 46, fs = o.size === 'big' ? 14 : 12, lh = fs * 1.5, qs = parseQuestions(o.questions || ''), pages: Ctx[] = [];
-  const total = qs.reduce((s, q) => s + Number(q.marks || 0), 0);
+  const total = qs.reduce((s, q) => s + marksOf(q), 0), many = qs.filter((q) => q.sec === undefined).length;
   let x = sheet(), y = 50; pages.push(x);
   const need = (n: number) => { if (y + n > H - 44) { x = sheet(); pages.push(x); y = 50; } };
   const logo = await loadLogo(o.logo), hi = o.lang === 'hi', T = hi ? { c: 'कक्षा', t: 'समय', s: 'विषय', m: 'पूर्णांक', n: 'नाम', r: 'रोल नंबर', i: 'निर्देश' } : { c: 'Class', t: 'Time', s: 'Subject', m: 'Maximum marks', n: 'Name', r: 'Roll number', i: 'Instructions' };
@@ -169,19 +183,20 @@ async function question(o: Opts) {
   hline(x, L, y - 8, R, '#111', 1.2); y += 14;
   const ins = lines(o.instructions);
   if (ins.length) { x.font = `700 11.5px ${F}`; x.fillText(T.i, L, y); y += 17; for (const t of ins) { x.font = `500 11.5px ${F}`; for (const l of wrap(x, '• ' + t, R - L)) { x.fillText(l, L, y); y += 16; } } hline(x, L, y - 4, R, '#111', 0.8); y += 20; }
-  let n = 0; const gap = Number(o.gap) || 0;
+  let n = 0; const gap = Number(o.gap) || 0; x.font = `500 ${fs}px ${F}`; const ind = L + Math.max(28, x.measureText(o.prefix === 'Q' ? `Q${many}.` : `${many}.`).width + 8);
   for (const q of qs) {
-    if (q.sec !== undefined) { need(70); y += 6; y = centre(x, q.sec, y, fs + 2, 700, F, '#111', R - L) + lh * 1.2; continue; }
+    if (q.sec !== undefined) { need(70 + lh * 4); y += 6; y = centre(x, q.sec, y, fs + 2, 700, F, '#111', R - L) + lh * 1.2; continue; }
     n++; x.font = `500 ${fs}px ${F}`; x.fillStyle = '#111';
-    const no = o.prefix === 'Q' ? `Q${n}.` : `${n}.`, l = wrap(x, q.q!, R - L - 76); need(Math.min(200, l.length * lh + (q.opts.length ? lh * 2 : 0)));
-    l.forEach((t, i) => { need(lh); x.font = `500 ${fs}px ${F}`; x.fillStyle = '#111'; if (!i) { x.fillText(no, L, y); if (q.marks) { x.textAlign = 'right'; x.fillText(`[${q.marks}]`, R, y); x.textAlign = 'left'; } } x.fillText(t, L + 28, y); y += lh; });
+    const no = o.prefix === 'Q' ? `Q${n}.` : `${n}.`, l = wrap(x, q.q!, R - 48 - ind); need(Math.min(200, l.length * lh + (q.opts.length ? lh * 2 : 0)));
+    l.forEach((t, i) => { need(lh); x.font = `500 ${fs}px ${F}`; x.fillStyle = '#111'; if (!i) { x.fillText(no, L, y); if (q.marks) { x.textAlign = 'right'; x.fillText(`[${q.marks}]`, R, y); x.textAlign = 'left'; } } x.fillText(t, ind, y); y += lh; });
     if (q.opts.length) {
-      const room = R - L - 76, widest = Math.max(...q.opts.map((t) => x.measureText(t).width)), c = widest < room / 4 - 10 ? 4 : widest < room / 2 - 10 ? 2 : 1;
+      const room = R - 48 - ind, widest = Math.max(...q.opts.map((t) => x.measureText(t.t).width)), one = q.opts.some((p) => p.part || p.marks), c = one ? 1 : widest < room / 4 - 10 ? 4 : widest < room / 2 - 10 ? 2 : 1;
+      const mark = (m?: string) => { if (m) { x.textAlign = 'right'; x.fillText(`[${m}]`, R, y); x.textAlign = 'left'; } };
       for (let i = 0; i < q.opts.length; i += c) {
-        if (c > 1) { need(lh); x.font = `500 ${fs}px ${F}`; x.fillStyle = '#111'; q.opts.slice(i, i + c).forEach((t, j) => x.fillText(t, L + 28 + (j * room) / c, y)); y += lh; }
-        else for (const t of wrap(x, q.opts[i], room)) { need(lh); x.font = `500 ${fs}px ${F}`; x.fillStyle = '#111'; x.fillText(t, L + 28, y); y += lh; }
+        if (c > 1) { need(lh); x.font = `500 ${fs}px ${F}`; x.fillStyle = '#111'; q.opts.slice(i, i + c).forEach((t, j) => x.fillText(t.t, ind + (j * room) / c, y)); y += lh; }
+        else { x.font = `500 ${fs}px ${F}`; wrap(x, q.opts[i].t, room).forEach((t, j) => { need(lh); x.font = `500 ${fs}px ${F}`; x.fillStyle = '#111'; x.fillText(t, ind, y); if (!j) mark(q.opts[i].marks); y += lh; }); if (one) for (let g = 0; g < gap; g++) { need(24); y += 10; hline(x, ind, y, R, '#aaa'); y += 14; } }
       }
-    } else for (let i = 0; i < gap; i++) { need(24); y += 10; hline(x, L + 28, y, R, '#aaa'); y += 14; }
+    } else for (let i = 0; i < gap; i++) { need(24); y += 10; hline(x, ind, y, R, '#aaa'); y += 14; }
     y += fs * 0.7;
   }
   if (o.end) { need(40); y += 14; centre(x, o.end, y, fs, 600, F, '#333', R - L); }
@@ -201,7 +216,7 @@ async function jee(o: Opts) {
   const { doc, rgb, font, bold, site } = await setup(), p = doc.addPage([W, H]), t = rgb(0.1, 0.1, 0.1), ink = o.colour === 'black' ? rgb(0.2, 0.2, 0.2) : rgb(0.78, 0.16, 0.36);
   const old = o.pattern === '90', num = old ? 10 : 5, per = 20 + num, M = 28, cw = (W - 2 * M) / 3;
   const subs = o.order === 'pcm' ? ['Physics', 'Chemistry', 'Mathematics'] : ['Mathematics', 'Physics', 'Chemistry'], own = (o.names || '').split(',').map((s) => s.trim()).filter(Boolean), lab = o.labels === 'abcd' ? 'ABCD' : '1234';
-  if (own.length === 3) subs.splice(0, 3, ...own);
+  if (own.length) subs.splice(0, Math.min(3, own.length), ...own.slice(0, 3));
   await put(p, o.heading || 'JEE MAIN PRACTICE ANSWER SHEET', W / 2, H - 42, 15, bold, t, W - 80, 'center');
   mid(p, `${per * 3} questions: 20 MCQ + ${num} number answers in each subject`, W / 2, H - 56, 9, font, t);
   [['Name', M, 250], ['Test', 300, 250]].forEach(([l, x, w]) => { p.drawText(l as string, { x: x as number, y: H - 84, size: 9.5, font: bold, color: t }); line(p, (x as number) + 34, H - 86, (x as number) + (w as number), H - 86, ink); });
@@ -258,6 +273,8 @@ async function upsc(o: Opts) {
   return doc.save();
 }
 
+/** A problem the student can fix: its text is shown under the preview. */
+export class Hint extends Error {}
 type Ch = { n: number; name: string };
 type Subject = { name: string; list: Ch[] };
 /** Chapters to use: the exam list or the student's own, minus finished ones, plus extra topics. */
@@ -268,10 +285,16 @@ export function subjectsFor(o: Opts): Subject[] {
     subs = subs.filter((s) => s.list.length).slice(0, 8);
     if (!subs.length) subs = [{ name: 'My subject', list: [{ n: 1, name: 'Type your chapters in the box' }] }];
   } else subs = syllabus[o.exam === 'jee' ? 'jee' : 'neet'].map(([name, u]) => ({ name, list: u.map((c, i) => ({ n: i + 1, name: c })) }));
-  const find = (t: string) => { const k = t.trim().toLowerCase(); return k ? subs.find((s) => s.name.toLowerCase().startsWith(k) || k.startsWith(s.name.toLowerCase())) : undefined; };
-  for (const l of lines(o.skip)) { const m = l.match(/^(\D+?)[\s:]+([\d\s,-]+)$/), s = m && find(m[1]); if (!s) continue; const gone = new Set<number>(); for (const r of m![2].split(',')) { const [a, b] = r.split('-').map((v) => parseInt(v, 10)); for (let n = a; n <= (b || a) && n < 500; n++) gone.add(n); } s.list = s.list.filter((c) => !gone.has(c.n)); }
+  const find = (t: string) => { const k = t.trim().toLowerCase().replace(/^maths?$/, subs.some((s) => /^mathematics/i.test(s.name)) ? 'mathematics' : 'math'); return k ? subs.find((s) => s.name.toLowerCase().startsWith(k) || k.startsWith(s.name.toLowerCase())) : undefined; };
+  for (const l of lines(o.skip)) {
+    // "Physics: 1-5, 9", "Physics 1 2 3" and "Paper 1: 1–2" all work.
+    const m = l.replace(/\s*[–—]\s*|\s+-\s+/g, '-').match(/^(.+):\s*([\d\s,-]+)$/) ?? l.replace(/\s*[–—]\s*|\s+-\s+/g, '-').match(/^(\D+?)\s+([\d\s,-]+)$/), s = m && find(m[1]); if (!s) continue;
+    const gone = new Set<number>(); for (const r of m![2].split(/[\s,]+/).filter(Boolean)) { const [a, b] = r.split('-').map((v) => parseInt(v, 10)); for (let n = a; n <= (b || a) && n < 500; n++) gone.add(n); }
+    s.list = s.list.filter((c) => !gone.has(c.n));
+  }
   for (const l of lines(o.extra)) { const at = l.indexOf(':'), s = at > 0 ? find(l.slice(0, at)) : undefined; const to = s ?? subs[0]; to.list.push({ n: Math.max(0, ...to.list.map((c) => c.n)) + 1, name: s ? l.slice(at + 1).trim() : l }); }
-  return subs.filter((s) => s.list.length);
+  const left = subs.filter((s) => s.list.length); if (!left.length) throw new Hint('All chapters are marked as done. Leave at least one in the list.');
+  return left;
 }
 async function tracker(o: Opts) {
   if (o.sheet === 'plan') return plan(o); if (o.sheet === 'mock') return mock(o); if (o.sheet === 'mistake') return mistakes(o);
@@ -319,8 +342,8 @@ export function dayPlan(subs: Subject[], days: number, every = 7): { mock?: bool
       mine.forEach((r, i) => {
         // More chapters than days: a few each day. More days than chapters: a new chapter, then practice on it.
         const a = Math.floor((i * list.length) / n), b = Math.max(a + 1, Math.floor(((i + 1) * list.length) / n)), part = list.slice(a, b);
-        if (quick) { r.cells.push(a === seen ? 'Revise weak chapters' : part.length > 1 ? `Revise: chapters ${part[0].n} to ${part[part.length - 1].n}` : `Revise: chapter ${part[0].n}`); seen = a; return; }
-        if (a === seen) { r.cells.push(`${again[run++ % 4]}: chapter ${list[a].n}`); return; }
+        if (quick) { r.cells.push(a === seen ? 'Revise weak chapters' : part.length > 1 ? `Revise: chapters ${part[0].n} to ${part[part.length - 1].n}` : `Revise: chapter\u00a0${part[0].n}`); seen = a; return; }
+        if (a === seen) { r.cells.push(`${again[run++ % 4]}: chapter\u00a0${list[a].n}`); return; }
         seen = a; run = 0; r.cells.push((list.length > n ? part : [list[a]]).map((c) => `${c.n}. ${c.name}`).join(' + '));
       });
     }
@@ -328,7 +351,7 @@ export function dayPlan(subs: Subject[], days: number, every = 7): { mock?: bool
   return out;
 }
 async function plan(o: Opts) {
-  const kit = await setup(), { doc, font, bold, site } = kit, c = inks(kit, o), all = subjectsFor(o).slice(0, 5), days = Math.round(Math.min(365, Math.max(7, Number(o.count) || Number(o.days) || 60))), M = 28, per = 16, K = all.length;
+  const kit = await setup(), { doc, font, bold, site } = kit, c = inks(kit, o), all = subjectsFor(o).slice(0, 6), days = Math.round(Math.min(365, Math.max(7, Number(o.count || o.days || 60) || 7))), M = 28, per = 16, K = all.length;
   const rows = dayPlan(all, days, o.every === '0' ? 0 : Number(o.every) || 7), subs = all.map((s) => s.name), cw = [58, ...subs.map(() => 441 / K), 40], start = /^\d{4}-\d\d-\d\d$/.test(o.start || '') ? new Date(o.start + 'T00:00') : null;
   const xs = cw.reduce<number[]>((a, w) => [...a, a[a.length - 1] + w], [M]);
   for (let s = 0; s < rows.length; s += per) {
@@ -348,7 +371,7 @@ async function plan(o: Opts) {
   return doc.save();
 }
 async function mock(o: Opts) {
-  const kit = await setup(), { doc, font, bold, site } = kit, c = inks(kit, o), subs = subjectsFor(o).slice(0, 5).map((s) => s.name), M = 34, w = W - 2 * M;
+  const kit = await setup(), { doc, font, bold, site } = kit, c = inks(kit, o), subs = subjectsFor(o).slice(0, 6).map((s) => s.name), M = 34, w = W - 2 * M;
   const why = lines(o.reasons).slice(0, 8), table = async (p: PDFPage, top: number, first: number, heads: string[], rows: string[], rh: number) => {
     const cw = (w - first) / heads.length; p.drawRectangle({ x: M, y: top - rh, width: w, height: rh, color: c.hue }); for (const [i, h] of heads.entries()) await put(p, h, M + first + (i + 0.5) * cw, top - rh / 2 - 3.2, 9.5, bold, c.w, cw - 6, 'center');
     for (const [i, r] of rows.entries()) await put(p, r, M + 6, top - (i + 1.5) * rh - 3, 9.5, r === 'Total' ? bold : font, c.t, first - 10);

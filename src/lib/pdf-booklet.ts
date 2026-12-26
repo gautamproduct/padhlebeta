@@ -19,7 +19,10 @@ export async function makeBooklet(src: ArrayBuffer | Uint8Array, o: { side?: 'al
   const W = 841.89, H = 595.28, m = (o.marginMm ?? 6) * MM_TO_PT;
   const site = await urlLine(out), foot = Math.max(m, 14) + 7; // keeps every page clear of the site line
   // A page with no content at all cannot be embedded: treat it as blank.
-  const emb = await Promise.all(pages.map((pg) => (pg.node.Contents() ? out.embedPage(pg) : null)));
+  const emb = await Promise.all(pages.map(async (pg) => {
+    if (!pg.node.Contents()) return null;
+    const b = pg.getCropBox(); return out.embedPage(pg, { left: b.x, bottom: b.y, right: b.x + b.width, top: b.y + b.height }); // cropped edges stay cropped
+  }));
   bookletOrder(pages.length).forEach((pair, i) => {
     const back = i % 2 === 1;
     if ((o.side === 'front' && back) || (o.side === 'back' && !back)) return;

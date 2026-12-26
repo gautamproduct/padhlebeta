@@ -4,13 +4,17 @@ const { f } = Astro.props as { f: Field };
 ---
 <label class="pm__f" data-when={f.when}>
   <span>{f.label}</span>
+  {f.type === 'area' && f.example ? (<button class="pm__empty" type="button" data-empty={f.name}>Clear the example</button>) : null}
   {f.type === 'select'
     ? (<select name={f.name}>{f.choices.map((c) => (<option value={c[0]} selected={c[0] === f.value}>{c[1]}</option>))}</select>)
     : f.type === 'area' ? (<textarea name={f.name} rows={f.rows ?? 4} placeholder={f.placeholder} maxlength="20000">{f.value ?? ''}</textarea>)
     : f.type === 'image' ? (<input type="file" name={f.name} accept="image/png,image/jpeg,image/webp" />)
     : (<input type={f.type} name={f.name} placeholder={f.placeholder} value={f.value ?? ''} maxlength="90" autocomplete="off" />)}
+  {f.type === 'area' && f.hint ? (<small>{f.hint}</small>) : null}
 </label>
 <style>
+  .pm__f small { font-weight: 500; font-size: .8125rem; color: var(--fg-muted); line-height: 1.5; }
+  .pm__empty { justify-self: start; min-height: 40px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg-field); color: var(--fg); font: inherit; font-size: .875rem; cursor: pointer; }
   .pm__f { display: grid; gap: 6px; font-family: var(--font-ui); font-size: .9375rem; font-weight: 600; min-width: 0; }
   .pm__f[hidden] { display: none; }
   .pm__f textarea { width: 100%; min-height: 96px; resize: vertical; line-height: 1.5; }

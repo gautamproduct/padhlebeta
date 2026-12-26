@@ -3,27 +3,29 @@ import BaseLayout from '~/layouts/BaseLayout.astro';
 import Breadcrumbs from '~/components/Breadcrumbs.astro';
 import FAQ from '~/components/FAQ.astro';
 import ToolShell from '~/components/ToolShell.astro';
+import TimetableStudio from '~/components/TimetableStudio.astro';
 import PaperMaker from '~/components/PaperMaker.astro';
 import { url, absUrl } from '~/lib/url';
 import { site } from '~/data/site';
 import { newTools } from '~/data/new-tools';
 export interface Props { slug: keyof typeof newTools }
 const t = newTools[Astro.props.slug];
+const studio = Astro.props.slug === 'study-timetable-maker';
 const page = absUrl(`/tools/${Astro.props.slug}/`);
 const ld = { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: `${t.h1} – ${site.name}`, description: t.meta, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any (web browser)', url: page };
 ---
 <BaseLayout title={t.title} rawTitle description={t.meta} keywords={t.keywords} jsonLd={ld}>
   <section class="section page-hero"><div class="container">
     <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Tools', href: '/tools/' }, { label: t.short }]} />
-    <div class="nt">
+    <div class:list={['nt', studio && 'nt--wide']}>
       <div class="nt__copy">
         <h1>{t.h1}</h1>
         <p class="nt__lede">{t.lede}</p>
         <ul class="nt__facts" role="list">{t.facts.map((f) => <li>✓ {f}</li>)}</ul>
       </div>
-      <div id="tool" class="tool-card nt__tool">
+      {studio ? <div id="tool"><TimetableStudio button={t.button} /></div> : <div id="tool" class="tool-card nt__tool">
         {t.shell ? <ToolShell tool={t.shell} runLabel={t.button} /> : <PaperMaker {...t.paper!} button={t.button} />}
-      </div>
+      </div>}
     </div>
   </div></section>
   <section class="section section--tight"><div class="container prose nt__body">
@@ -42,6 +44,8 @@ const ld = { '@context': 'https://schema.org', '@type': 'SoftwareApplication', n
 </BaseLayout>
 <style>
   .nt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-7); align-items: start; }
+  .nt--wide { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .nt--wide .nt__lede { max-width: 720px; margin-top: var(--space-3); }
   .nt > * { min-width: 0; }
   .nt h1 { font-size: clamp(1.75rem, 3vw, 2.65rem); line-height: 1.1; overflow-wrap: break-word; }
   .nt__lede { font-family: var(--font-ui); font-size: var(--text-lg); line-height: 1.6; color: var(--fg-muted); margin-top: var(--space-4); }

@@ -7,17 +7,19 @@ export interface Props { kind: PaperKind; fields: readonly Field[]; file: string
 const { kind, fields, file, button } = Astro.props;
 const basic = fields.filter((f) => !f.more), more = fields.filter((f) => f.more);
 ---
-<form class="pm" data-paper={kind} data-file={file}>
+<form class="pm" novalidate data-paper={kind} data-file={file}>
   <div class="pm__fields">
     {basic.map((f) => <PaperField f={f} />)}
     {more.length > 0 ? (<details class="pm__more"><summary>More options (only if you want)</summary><div>{more.map((f) => <PaperField f={f} />)}</div></details>) : null}
   </div>
   <div class="pm__preview"><canvas data-canvas role="img" aria-label="Preview of the page"></canvas><div class="pm__nav"><button type="button" data-prev aria-label="Previous page" hidden>‹</button><p data-note aria-live="polite">Making preview…</p><button type="button" data-next aria-label="Next page" hidden>›</button></div></div>
   <button class="btn btn--primary btn--lg pm__go" type="submit" disabled>{button}</button>
+  <button class="pm__clear" type="button" data-clear hidden>Clear all my details</button>
   <p class="pm__fine">A4 size · Made on your device, nothing is uploaded · Your first PDF is free</p>
 </form>
 
 <script>
+  import { Hint } from '~/lib/paper-maker-2';
   import { makePaper, type PaperKind, type PaperOpts } from '~/lib/paper-maker';
   import { getPdfJs, downloadBlob, pdfBlob } from '~/lib/pdf-runtime';
   document.querySelectorAll<HTMLFormElement>('.pm').forEach((form) => {
@@ -29,7 +31,9 @@ const basic = fields.filter((f) => !f.more), more = fields.filter((f) => f.more)
     // The same PDF object is reused until an option changes, so downloading it again is not counted twice.
     let made: Blob | null = null, run = 0, timer = 0, at = 1;
     const prev = form.querySelector<HTMLButtonElement>('[data-prev]')!, next = form.querySelector<HTMLButtonElement>('[data-next]')!;
-    const sync = () => { const o = read(); form.querySelectorAll<HTMLElement>('[data-when]').forEach((el) => { const [k, vals] = el.dataset.when!.split('='); el.hidden = !vals.split(',').includes(o[k]); el.querySelectorAll<HTMLInputElement>('input,select,textarea').forEach((i) => { i.disabled = el.hidden; }); }); };
+    // Two passes: hiding one field can decide whether another one shows.
+    const sync = () => { for (let i = 0; i < 2; i++) pass(); };
+    const pass = () => { const o = read(); form.querySelectorAll<HTMLElement>('[data-when]').forEach((el) => { const [k, vals] = el.dataset.when!.split('='); el.hidden = !vals.split(',').includes(o[k]); el.querySelectorAll<HTMLInputElement>('input,select,textarea').forEach((i) => { i.disabled = el.hidden; }); }); };
     const draw = async () => {
       const mine = ++run;
       try {
@@ -37,15 +41,23 @@ const basic = fields.filter((f) => !f.more), more = fields.filter((f) => f.more)
         if (made) bytes = new Uint8Array(await made.arrayBuffer());
         else { bytes = await makePaper(kind, await readAll()); if (mine !== run) return; made = pdfBlob(bytes); }
         const doc = await (await getPdfJs()).getDocument({ data: bytes.slice() }).promise;
-        const page = await doc.getPage((at = Math.min(at, doc.numPages))), vp = page.getViewport({ scale: 1.7 });
+        try {
+        const page = await doc.getPage((at = Math.max(1, Math.min(at, doc.numPages)))), vp = page.getViewport({ scale: 1.7 });
         const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
         await page.render({ canvasContext: c.getContext('2d')!, viewport: vp }).promise;
         if (mine === run) { canvas.style.aspectRatio = `${c.width} / ${c.height}`; prev.hidden = next.hidden = doc.numPages < 2; prev.disabled = at < 2; next.disabled = at >= doc.numPages; canvas.width = c.width; canvas.height = c.height; canvas.getContext('2d')!.drawImage(c, 0, 0); note.textContent = doc.numPages > 1 ? `Page ${at} of ${doc.numPages}` : 'Preview'; go.disabled = false; }
-        await doc.destroy();
-      } catch { if (mine === run) { note.textContent = 'Could not make this sheet. Change an option and try again.'; } }
+        } finally { await doc.destroy(); }
+      } catch (e) { if (mine === run) note.textContent = e instanceof Hint ? e.message : 'Could not make this sheet. Change an option and try again.'; }
     };
+    // What the student types stays on this device only, so a refresh or a closed tab does not lose it.
+    const KEY = 'pb_sheet_' + kind, els = () => [...form.elements].filter((e): e is HTMLInputElement => 'name' in e && !!(e as HTMLInputElement).name && (e as HTMLInputElement).type !== 'file');
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(els().map((e) => [e.name, e.value])))); clear.hidden = false; } catch { /* storage is full or off */ } };
+    const clear = form.querySelector<HTMLButtonElement>('[data-clear]')!;
+    try { const old = JSON.parse(localStorage.getItem(KEY) || 'null'); if (old) { els().forEach((e) => { const v = old[e.name]; if (typeof v !== 'string') return; const was = e.value; e.value = v; if (e.value !== v) e.value = was; }); clear.hidden = false; } } catch { /* ignore a broken copy */ }
+    clear.addEventListener('click', () => { form.reset(); at = 1; change(); try { localStorage.removeItem(KEY); } catch { /* storage is off */ } clear.hidden = true; });
+    form.querySelectorAll<HTMLButtonElement>('[data-empty]').forEach((b) => b.addEventListener('click', () => { const t = form.querySelector<HTMLTextAreaElement>(`textarea[name="${b.dataset.empty}"]`)!; t.value = ''; t.focus(); t.dispatchEvent(new Event('input', { bubbles: true })); }));
     const change = () => { sync(); run++; made = null; go.disabled = true; clearTimeout(timer); timer = window.setTimeout(draw, 250); };
-    form.addEventListener('input', change);
+    form.addEventListener('input', () => { change(); save(); });
     prev.addEventListener('click', () => { at--; void draw(); });
     next.addEventListener('click', () => { at++; void draw(); });
     form.addEventListener('submit', (e) => { e.preventDefault(); if (made) downloadBlob(made, form.dataset.file!); });
@@ -66,6 +78,10 @@ const basic = fields.filter((f) => !f.more), more = fields.filter((f) => f.more)
   .pm__nav button:disabled { opacity: .35; cursor: default; }
   .pm__nav button[hidden] { display: none; }
   .pm__preview p { margin: 0; font-family: var(--font-ui); font-size: .8125rem; color: var(--fg-muted); }
+  .pm__clear { justify-self: center; min-height: 44px; padding: 0 16px; background: none; border: 0; font-family: var(--font-ui); font-size: .875rem; color: var(--fg-muted); text-decoration: underline; cursor: pointer; }
+  .pm__clear[hidden] { display: none; }
+  .pm__more summary::after { content: ''; width: 8px; height: 8px; margin-left: 10px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+  .pm__more[open] summary::after { transform: translateY(2px) rotate(225deg); }
   .pm__go { width: 100%; justify-content: center; }
   .pm__go:disabled { opacity: .6; }
   .pm__fine { margin: 0; text-align: center; font-family: var(--font-ui); font-size: .8125rem; color: var(--fg-muted); }

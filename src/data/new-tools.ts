@@ -4,7 +4,7 @@ import { newTools2 } from './new-tools-2';
 import type { Tool, ToolOption } from './tools';
 import type { PaperKind } from '~/lib/paper-maker';
 
-export type Field = { name: string; label: string; more?: boolean; when?: string } & ({ type: 'select'; value: string; choices: [string, string][] } | { type: 'text' | 'area' | 'date' | 'number' | 'image'; placeholder?: string; value?: string; rows?: number });
+export type Field = { name: string; label: string; more?: boolean; when?: string } & ({ type: 'select'; value: string; choices: [string, string][] } | { type: 'text' | 'area' | 'date' | 'number' | 'image'; placeholder?: string; value?: string; rows?: number; hint?: string; example?: boolean });
 export type NewTool = {
   title: string; meta: string; keywords: string; h1: string; short: string; lede: string; button: string; facts: string[];
   shell?: Tool; paper?: { kind: PaperKind; file: string; fields: Field[] };
@@ -41,11 +41,11 @@ export const newTools = {
   },
   'cbse-blank-answer-sheet-pdf': {
     title: 'CBSE Blank Answer Sheet PDF for Practice (Class 10, 12)', short: 'Blank answer sheet',
-    meta: 'Print a blank answer sheet for Class 10 and 12 board practice: cover page, ruled pages, margins and page numbers. Choose 8 to 40 pages, A4 PDF.',
+    meta: 'Print a blank answer sheet for Class 10 and 12 board practice: cover page, ruled pages, margins and page numbers. Choose 2 to 100 pages, A4 PDF.',
     keywords: 'cbse blank answer sheet pdf, cbse answer sheet format pdf class 10, answer sheet for practice class 12, blank answer sheet pdf',
     h1: 'Blank answer sheet PDF for board practice', button: 'Download answer sheet PDF',
     lede: 'Write your sample papers on sheets that feel like the exam: a cover page, ruled lines, a question number margin and page numbers.',
-    facts: ['Class 10 and 12', '8 to 40 pages', FIRST],
+    facts: ['Class 10 and 12', '2 to 100 pages', FIRST],
     paper: { kind: 'answer', file: 'blank-answer-sheet.pdf', fields: [
       { type: 'select', name: 'cls', label: 'Class', value: '10', choices: [['10', 'Class 10'], ['12', 'Class 12'], ['none', 'Other exam']] },
       { type: 'select', name: 'pages', label: 'Total pages', value: '16', choices: [['8', '8 pages'], ['16', '16 pages'], ['24', '24 pages'], ['32', '32 pages'], ['40', '40 pages'], ['own', 'My own number']] },
@@ -65,7 +65,7 @@ export const newTools = {
       { h: 'Get more from each practice paper', list: ['Write the question number in the left margin exactly as it is in the paper.', 'Leave a line between two answers, so the checker can see where each one ends.', 'Start a new section on a new page.', 'Do rough work at the back and cross it out.', 'Note your start and end time on the cover, so you can see your speed improve.', 'Ask a teacher or friend to fill in the marks table.'] },
       { h: 'Print it for less', p: ['Sixteen pages printed on both sides use only 8 sheets of paper. For daily practice, print one set without the cover page and photocopy it.'] },
     ],
-    faq: [{ q: 'Can I change the heading and the number of pages?', a: 'Yes. Choose any number from 2 to 100. Under More options you can type your own heading, change the line gap, or remove the margins.' }, { q: 'How many pages should I print?', a: 'Start with 16 pages for one paper. If your writing is big, or it is a long theory paper, take 24 or 32.' }, { q: 'Can I use it for other boards?', a: 'Yes. ICSE and state board students can use it for practice too, as it has no board name on it.' }, { q: 'Can I use it for Class 9 and 11?', a: 'Yes. Choose "No, only ruled pages" under More options, and there is no class name anywhere.' }, SITE, COST],
+    faq: [{ q: 'Can I change the heading and the number of pages?', a: 'Yes. Choose any number from 2 to 100. Under More options you can type your own heading, change the line gap, or remove the margins.' }, { q: 'How many pages should I print?', a: 'Start with 16 pages for one paper. If your writing is big, or it is a long theory paper, take 24 or 32.' }, { q: 'Can I use it for other boards?', a: 'Yes. ICSE and state board students can use it for practice too, as it has no board name on it.' }, { q: 'Can I use it for Class 9 and 11?', a: 'Yes. Choose Other exam, and no class name is printed.' }, SITE, COST],
     links: [['/tools/board-percentage-calculator/', 'Work out your board percentage'], ['/tools/exam-countdown-planner/', 'Days left to your board exam'], ['/tools/omr-sheet-pdf/', 'Printable OMR sheet']],
   },
   'omr-sheet-pdf': {
@@ -74,13 +74,13 @@ export const newTools = {
     keywords: 'omr sheet pdf, omr sheet 100 questions pdf, omr sheet 180 questions pdf neet, jnv omr sheet pdf, omr sheet 200 questions',
     h1: 'Printable OMR sheet PDF', button: 'Download OMR sheet PDF',
     lede: 'Choose the number of questions, see the sheet, and print it. One A4 page with roll number bubbles.',
-    facts: ['50 to 200 questions', 'NEET and JNV', FIRST],
+    facts: ['5 to 200 questions', 'NEET and JNV', FIRST],
     paper: { kind: 'omr', file: 'omr-sheet.pdf', fields: [
-      { type: 'select', name: 'questions', label: 'Questions', value: '180', choices: [['own', 'My own number'], ['50', '50 questions'], ['80', '80 questions (JNV Class 6)'], ['100', '100 questions'], ['120', '120 questions'], ['150', '150 questions'], ['180', '180 questions (NEET)'], ['200', '200 questions']] },
+      { type: 'select', name: 'questions', label: 'Questions', value: '180', choices: [['50', '50 questions'], ['80', '80 questions (JNV Class 6)'], ['100', '100 questions'], ['120', '120 questions'], ['150', '150 questions'], ['180', '180 questions (NEET)'], ['200', '200 questions'], ['own', 'My own number']] },
       { type: 'number', name: 'count', label: 'How many questions? (5 to 200)', placeholder: '60', when: 'questions=own' },
       { type: 'select', name: 'subjects', label: 'Subject names', value: 'neet', when: 'questions=180', choices: [['neet', 'Physics, Chemistry, Biology'], ['nmms', 'MAT and SAT (NMMS)'], ['no', 'No subject names']] },
+      { type: 'select', name: 'colour', label: 'Colour', value: 'pink', choices: [['pink', 'Pink, like many exam sheets'], ['blue', 'Blue'], ['green', 'Green'], ['black', 'Black, best for photocopy']] },
       { type: 'select', name: 'options', label: 'Options per question', value: '4', more: true, choices: [['4', '4 (A to D)'], ['5', '5 (A to E)']] },
-      { type: 'select', name: 'colour', label: 'Colour', value: 'pink', more: true, choices: [['pink', 'Pink, like many exam sheets'], ['blue', 'Blue'], ['green', 'Green'], ['black', 'Black, best for photocopy']] },
       { type: 'text', name: 'heading', label: 'Heading', placeholder: 'OMR ANSWER SHEET', more: true },
       { type: 'text', name: 'parts', label: 'Your own sections (up to 200 questions in all)', placeholder: 'Reasoning 40, Maths 20, Hindi 20', more: true },
       { type: 'number', name: 'from', label: 'First question number', placeholder: '1', more: true },
@@ -93,7 +93,7 @@ export const newTools = {
       { h: 'Mistakes that cost marks on OMR', list: ['Filling the answer one row above or below after skipping a question.', 'Marking two circles for the same question.', 'Ticking or half filling the circle in place of filling it fully.', 'Keeping all the bubbling for the last five minutes.'] },
       { h: 'Want to check answers on screen?', p: ['Use our online OMR sheet instead. You tap A, B, C or D, and it marks your score from the answer key.'] },
     ],
-    faq: [{ q: 'Can I make an OMR sheet for my own test?', a: 'Yes. Choose My own number for any count from 5 to 200. Under More options you can add your own heading and sections, like Reasoning 40, Maths 20.' }, { q: 'Can a scanner read this sheet?', a: 'It is made for practice and checking by hand. An OMR machine needs a sheet made for that machine.' }, { q: 'Why does NEET use 180 questions here?', a: 'NEET UG 2025 had 180 compulsory questions: 45 Physics, 45 Chemistry and 90 Biology. Check the NTA notice for your year.' }, { q: 'Can I make a sheet with 5 options?', a: 'Yes. Open More options and choose 5 (A to E).' }, SITE, COST],
+    faq: [{ q: 'Can I make an OMR sheet for my own test?', a: 'Yes. Choose My own number for any count from 5 to 200. Under More options you can add your own heading and sections, like Reasoning 40, Maths 20.' }, { q: 'Can a scanner read this sheet?', a: 'It is made for practice and checking by hand. An OMR machine needs a sheet made for that machine.' }, { q: 'Why does NEET use 180 questions here?', a: 'NEET UG 2025 had 180 compulsory questions: 45 Physics, 45 Chemistry and 90 Biology. Check the NTA notice for your year, because NTA can change the pattern or the exam mode.' }, { q: 'Can I make a sheet with 5 options?', a: 'Yes. Open More options and choose 5 (A to E).' }, SITE, COST],
     links: [['/tools/mcq-omr-sheet/', 'Online OMR sheet with auto checking'], ['/tools/answer-key-calculator/', 'Count your marks from the answer key'], ['/tools/cbse-blank-answer-sheet-pdf/', 'Blank answer sheet for board practice']],
   },
   'pdf-booklet-maker': {
@@ -122,18 +122,18 @@ export const newTools = {
   },
   'graph-and-lined-paper-pdf': {
     title: 'A4 Graph Paper and Lined Paper PDF to Print', short: 'Graph and lined paper',
-    meta: 'Print A4 graph paper (1 mm or 5 mm), lined paper with margin, dot grid or four-line English paper. Pick the colour and number of pages.',
+    meta: 'Print A4 graph paper, lined paper with margin, isometric, semi-log, dot grid or four-line paper. Pick the colour and number of pages.',
     keywords: 'graph paper a4 pdf, lined paper a4 pdf, ruled paper with margin pdf, dot grid paper a4 pdf, four line paper pdf',
     h1: 'A4 graph paper and lined paper PDF', button: 'Download paper PDF',
     lede: 'Graph sheet for maths, ruled page for homework, or dots for notes. Pick one, see it, print it.',
     facts: ['True A4 size', 'Up to 100 pages', FIRST],
     paper: { kind: 'paper', file: 'a4-paper.pdf', fields: [
       { type: 'select', name: 'type', label: 'Paper', value: 'graph1', choices: [['graph1', 'Graph paper, 1 mm'], ['graph2', 'Graph paper, 2 mm'], ['graph5', 'Graph paper, 5 mm squares'], ['graph10', 'Square paper, 1 cm'], ['iso', 'Isometric paper, 5 mm'], ['semilog', 'Semi-log graph paper'], ['margin', 'Lined paper with margin'], ['lined', 'Lined paper, no margin'], ['four', 'Four-line English paper'], ['dot', 'Dot grid, 5 mm']] },
-      { type: 'select', name: 'colour', label: 'Line colour', value: 'blue', choices: [['blue', 'Blue'], ['green', 'Green'], ['orange', 'Orange'], ['grey', 'Grey'], ['black', 'Black']] },
-      { type: 'select', name: 'pages', label: 'Pages', value: '1', more: true, choices: [['1', '1 page'], ['5', '5 pages'], ['10', '10 pages'], ['25', '25 pages'], ['50', '50 pages'], ['100', '100 pages'], ['own', 'My own number']] },
-      { type: 'number', name: 'count', label: 'How many pages? (1 to 100)', placeholder: '30', more: true, when: 'pages=own' },
-      { type: 'select', name: 'spacing', label: 'Line gap', value: '8', more: true, when: 'type=margin,lined', choices: [['6', '6 mm'], ['7', '7 mm'], ['8', '8 mm'], ['10', '10 mm'], ['12', '12 mm']] },
+      { type: 'select', name: 'pages', label: 'Pages', value: '1', choices: [['1', '1 page'], ['5', '5 pages'], ['10', '10 pages'], ['25', '25 pages'], ['50', '50 pages'], ['100', '100 pages'], ['own', 'My own number']] },
+      { type: 'number', name: 'count', label: 'How many pages? (1 to 100)', placeholder: '30', when: 'pages=own' },
       { type: 'select', name: 'cycles', label: 'Log cycles', value: '3', when: 'type=semilog', choices: [['1', '1 cycle'], ['2', '2 cycles'], ['3', '3 cycles'], ['4', '4 cycles']] },
+      { type: 'select', name: 'colour', label: 'Line colour', value: 'blue', choices: [['blue', 'Blue'], ['green', 'Green'], ['orange', 'Orange'], ['grey', 'Grey'], ['black', 'Black']] },
+      { type: 'select', name: 'spacing', label: 'Line gap', value: '8', more: true, when: 'type=margin,lined', choices: [['6', '6 mm'], ['7', '7 mm'], ['8', '8 mm'], ['10', '10 mm'], ['12', '12 mm']] },
       { type: 'select', name: 'strength', label: 'Line darkness', value: 'normal', more: true, choices: [['light', 'Light'], ['normal', 'Normal'], ['dark', 'Dark, for weak printers']] },
       { type: 'select', name: 'head', label: 'Name, class and date line', value: 'no', more: true, choices: [['no', 'No'], ['yes', 'Yes']] },
       { type: 'text', name: 'heading', label: 'Heading on each page', placeholder: 'Physics practical', more: true },
@@ -141,7 +141,7 @@ export const newTools = {
     howTitle: 'How to print it at the right size',
     steps: ['Pick the paper and the line colour.', 'Download the PDF and open Print.', 'Set paper to A4 and scale to 100% or Actual size. "Fit to page" makes the squares smaller.'],
     sections: [
-      { h: 'Which paper do I need?', table: [['Use', 'Paper'], ['Maths and physics graphs', 'Graph paper, 1 mm'], ['Rough graphs and tables', 'Graph paper, 5 mm squares'], ['Homework and answers', 'Lined paper with margin'], ['Handwriting practice', 'Four-line English paper'], ['Diagrams and neat notes', 'Dot grid, 5 mm']] },
+      { h: 'Which paper do I need?', table: [['Use', 'Paper'], ['Maths and physics graphs', 'Graph paper, 1 mm'], ['Rough graphs and tables', 'Graph paper, 5 mm squares'], ['Homework and answers', 'Lined paper with margin'], ['Handwriting practice', 'Four-line English paper'], ['Diagrams and neat notes', 'Dot grid, 5 mm'], ['3D shapes', 'Isometric paper'], ['Lab readings with a big range', 'Semi-log graph paper']] },
       { h: 'Check the scale', p: ['On the 1 mm graph sheet, a thicker line comes every 1 cm. Put a ruler on the print: ten big squares should measure 10 cm. If not, your printer has scaled the page.'] },
     ],
     faq: [{ q: 'Do you have isometric and semi-log paper?', a: 'Yes. Choose them in the Paper list. For semi-log paper you can also pick 1 to 4 log cycles.' }, { q: 'Can I use this graph in my exam?', a: 'Use the graph sheet your school or board gives you. This one is for practice, homework and project files.' }, { q: 'How big is the graph area?', a: 'It is 19 cm by 27 cm on an A4 page, with a white edge so home printers do not cut it.' }, { q: 'Will light lines photocopy well?', a: 'Grey and blue lines may fade in a photocopy. Print every page if you need clear lines.' }, SITE, COST],
@@ -156,16 +156,16 @@ export const newTools = {
     facts: ['Hindi names work too', DEVICE, FIRST],
     paper: { kind: 'front', file: 'front-page.pdf', fields: [
       { type: 'select', name: 'kind', label: 'Front page for', value: 'Assignment', choices: [['Assignment', 'Assignment'], ['Practical File', 'Practical file'], ['Project File', 'Project file'], ['Holiday Homework', 'Holiday homework'], ['Lab Record', 'Lab record']] },
-      { type: 'select', name: 'design', label: 'Design', value: 'double', choices: [['double', 'Double border'], ['corners', 'Corners'], ['lines', 'Side bars']] },
+      { type: 'text', name: 'school', label: 'School or college', placeholder: 'School name' },
       { type: 'text', name: 'subject', label: 'Subject', placeholder: 'Physics' },
+      { type: 'text', name: 'topic', label: 'Topic', placeholder: 'Ray optics' },
       { type: 'text', name: 'name', label: 'Your name', placeholder: 'Full name' },
       { type: 'text', name: 'cls', label: 'Class / section', placeholder: '12 A' },
-      { type: 'text', name: 'school', label: 'School or college', placeholder: 'School name' },
-      { type: 'text', name: 'roll', label: 'Roll number', placeholder: '24', more: true },
-      { type: 'text', name: 'topic', label: 'Topic', placeholder: 'Ray optics', more: true },
-      { type: 'text', name: 'teacher', label: 'Teacher', placeholder: 'Teacher name', more: true },
+      { type: 'text', name: 'roll', label: 'Roll number', placeholder: '24' },
+      { type: 'text', name: 'teacher', label: 'Teacher', placeholder: 'Teacher name' },
+      { type: 'text', name: 'date', label: 'Date', placeholder: 'Leave empty to write by hand' },
       { type: 'text', name: 'session', label: 'Session', placeholder: '2026-27', more: true },
-      { type: 'text', name: 'date', label: 'Date', placeholder: 'Leave empty to write by hand', more: true },
+      { type: 'select', name: 'design', label: 'Design', value: 'double', choices: [['double', 'Double border'], ['corners', 'Corners'], ['lines', 'Side bars']] },
       { type: 'text', name: 'heading', label: 'Own heading', placeholder: 'Investigatory Project', more: true },
       { type: 'text', name: 'extra', label: 'Group members, with commas', placeholder: 'Asha, Ravi, Imran', more: true },
       { type: 'text', name: 'extraName', label: 'Name for that line', placeholder: 'Group members', more: true },
@@ -183,7 +183,7 @@ export const newTools = {
       { h: 'Assignment, project or practical file?', table: [['Type', 'What to add'], ['Assignment', 'Topic and date'], ['Project file', 'Topic, session and teacher'], ['Practical file', 'Subject, roll number and session'], ['Holiday homework', 'Class and subject']] },
       { h: 'Make it part of one PDF', p: ['Submitting online? Download the front page, then use our Merge tool to put it before your assignment pages.'] },
     ],
-    faq: [{ q: 'Can I add my school logo and group members?', a: 'Yes. Open More options, choose the logo from your phone, and type the names with commas. The logo stays on your device.' }, { q: 'Can I type my name in Hindi?', a: 'Yes. Type in Hindi or any language your phone can show, and it will appear on the page.' }, { q: 'Can I add my school logo?', a: 'Not yet. Leave space and paste a printed logo, or ask your school for its own format.' }, { q: 'Are my details saved?', a: 'No. The page is made on your device, and what you type is not sent to us.' }, SITE, COST],
+    faq: [{ q: 'Can I add my school logo and group members?', a: 'Yes. Open More options, choose the logo from your phone, and type the names with commas. The logo stays on your device.' }, { q: 'Can I type my name in Hindi?', a: 'Yes. Type in Hindi or any language your phone can show, and it will appear on the page.' }, { q: 'Are my details saved?', a: 'Only on your own device, so a refresh does not lose them. Nothing is sent to us. Press Clear all my details to remove them.' }, SITE, COST],
     links: [['/tools/merge/', 'Join the front page with your assignment'], ['/tools/image-to-pdf/', 'Turn photos of your pages into a PDF'], ['/tools/graph-and-lined-paper-pdf/', 'Graph and lined paper to print']],
   },
   ...newTools2,

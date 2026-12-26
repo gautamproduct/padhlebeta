@@ -19,12 +19,15 @@ const mid = (p: PDFPage, t: string, x: number, y: number, size: number, font: PD
 
 async function omr(o: PaperOpts) {
   const { doc, rgb, font, bold } = await setup();
-  const total = Math.round(Math.min(200, Math.max(5, Number(o.count) || Number(o.questions) || 100))), from = Math.max(1, Math.round(Number(o.from) || 1)), opts = o.options === '5' ? 5 : 4;
+  const total = Math.round(Math.min(200, Math.max(5, Number(o.count || o.questions || 180) || 5))), from = Math.min(9800, Math.max(1, Math.round(Number(o.from) || 1))), opts = o.options === '5' ? 5 : 4;
   const ink = ({ black: rgb(0.2, 0.2, 0.2), blue: rgb(0.16, 0.36, 0.72), green: rgb(0.1, 0.48, 0.3) } as Record<string, RGB>)[o.colour] ?? rgb(0.78, 0.16, 0.36), text = rgb(0.1, 0.1, 0.1);
   // "Reasoning 40, Maths 20" becomes headed sections. They set the total, up to 200 questions.
   const typed = o.parts || (total === 180 && o.subjects === 'nmms' ? 'MAT 90, SAT 90' : '');
   const parts = [...typed.matchAll(/([^,\n]*?)[\s:=-]*(\d+)\s*(?:,|\n|$)/g)].map((m) => [m[1].trim() || 'Section', Number(m[2])] as [string, number]).filter((m) => m[1] > 0);
-  const neet = !parts.length && total === 180 && opts === 4 && o.subjects === 'neet' && from === 1;
+  // Section names typed without numbers share the questions equally.
+  const names = typed.split(/[,\n]/).map((s) => s.trim()).filter(Boolean).slice(0, total);
+  if (names.length && !parts.length) names.forEach((n, i) => parts.push([n, Math.floor(((i + 1) * total) / names.length) - Math.floor((i * total) / names.length)]));
+  const neet = !parts.length && total === 180 && o.subjects === 'neet';
   type Row = { head?: string; q?: number }; const flow: Row[] = []; let num = from;
   if (parts.length) for (const [h, n] of parts) { const room = Math.min(n, 200 - (num - from)); if (room < 1) break; flow.push({ head: h }); for (let i = 0; i < room; i++) flow.push({ q: num++ }); }
   else for (let i = 0; i < total; i++) flow.push({ q: num++ });
@@ -66,7 +69,7 @@ async function omr(o: PaperOpts) {
 
 async function answer(o: PaperOpts) {
   const { doc, rgb, font, bold } = await setup();
-  const pages = Math.round(Math.min(100, Math.max(2, Number(o.count) || Number(o.pages) || 16))), t = rgb(0.1, 0.1, 0.1), g = rgb(0.62, 0.68, 0.78), red = rgb(0.85, 0.35, 0.4);
+  const pages = Math.round(Math.min(100, Math.max(2, Number(o.count || o.pages || 16) || 2))), t = rgb(0.1, 0.1, 0.1), g = rgb(0.62, 0.68, 0.78), red = rgb(0.85, 0.35, 0.4);
   const gap = (Number(o.spacing) || 8) * MM, L = 25 * MM, R = W - 15 * MM, side = o.margin || 'both', ln = ({ grey: rgb(0.7, 0.7, 0.7), black: rgb(0.35, 0.35, 0.35) } as Record<string, RGB>)[o.colour] ?? g;
   const cover = o.cover !== 'no', site = await urlLine(doc);
   if (cover) {
@@ -81,7 +84,7 @@ async function answer(o: PaperOpts) {
     const cw = (W - 112) / 10;
     for (let r = 0; r < 4; r++) for (let c = 0; c < 10; c++) { const x = 56 + c * cw, y = 330 - r * 50; p.drawRectangle({ x, y, width: cw, height: 32, borderColor: t, borderWidth: 0.6 }); p.drawRectangle({ x, y, width: cw, height: 13, borderColor: t, borderWidth: 0.6, color: rgb(1, 1, 1) }); mid(p, String(r * 10 + c + 1), x + cw / 2, y + 18, 9, bold, t); }
     p.drawText('Total marks:', { x: 56, y: 140, size: 12, font: bold, color: t }); line(p, 140, 137, 250, 137, t);
-    mid(p, 'Practice sheet. This is not an official CBSE answer book.', W / 2, 62, 9, font, t);
+    mid(p, 'Practice sheet. This is not an official board answer book.', W / 2, 62, 9, font, t);
     site(p, W / 2, 44, 9);
   }
   for (let n = 1; n <= pages - (cover ? 1 : 0); n++) {
@@ -130,7 +133,7 @@ async function paper(o: PaperOpts) {
   if (o.head === 'yes') p.drawText('Name: ____________________________      Class: ____________      Date: ____________', { x: 14 * MM, y: H - 25, size: 9, font, color: rgb(0.2, 0.2, 0.2) });
   if (o.heading) await text1(p, o.heading, W / 2, H - (o.head === 'yes' ? 13 : 22), o.head === 'yes' ? 8 : 11, font, rgb(0.1, 0.1, 0.1), W - 80, 'center');
   (await urlLine(doc))(p, W / 2, 17);
-  const n = Math.round(Math.min(100, Math.max(1, Number(o.count) || Number(o.pages) || 1)));
+  const n = Math.round(Math.min(100, Math.max(1, Number(o.count || o.pages || 1) || 1)));
   if (n === 1) return doc.save();
   const { PDFDocument } = await getPdfLib();
   const out = await PDFDocument.create();
@@ -151,13 +154,13 @@ async function front(o: PaperOpts) {
   if (o.design === 'lines') { x.fillRect(26, 26, 10, H - 52); x.fillRect(W - 36, 26, 10, H - 52); x.fillRect(48, 48, W - 96, 2); x.fillRect(48, H - 50, W - 96, 2); }
   else if (o.design === 'corners') { box(34, 1); x.lineWidth = 5; for (const [a, b, dx, dy] of [[24, 24, 1, 1], [W - 24, 24, -1, 1], [24, H - 24, 1, -1], [W - 24, H - 24, -1, -1]]) { x.beginPath(); x.moveTo(a + dx * 90, b); x.lineTo(a, b); x.lineTo(a, b + dy * 90); x.stroke(); } }
   else { box(24, 3); box(32, 1); }
+  const fold = (t: string, max: number) => { const out: string[] = []; let cur = ''; for (const w of t.split(/\s+/)) { const n = cur ? cur + ' ' + w : w; if (cur && x.measureText(n).width > max) { out.push(cur); cur = w; } else cur = n; } out.push(cur); return out; };
   /** Shrinks, then wraps, so long names never cross the border. */
   const put = (t: string, y: number, size: number, weight = 700, fam = F, color = '#1b1b1b', max = W - 130) => {
     x.fillStyle = color; let s = size; x.font = `${weight} ${s}px ${fam}`;
     while (x.measureText(t).width > max && s > size * 0.7) { s -= 0.5; x.font = `${weight} ${s}px ${fam}`; }
-    const lines: string[] = []; let cur = '';
-    for (const w of t.split(/\s+/)) { const n = cur ? cur + ' ' + w : w; if (cur && x.measureText(n).width > max) { lines.push(cur); cur = w; } else cur = n; }
-    lines.push(cur); lines.slice(0, 3).forEach((l, i) => x.fillText(l, W / 2, y + i * s * 1.25, max)); return (Math.min(3, lines.length) - 1) * s * 1.25;
+    let lines = fold(t, max); while (lines.length > 3 && s > 8) { s -= 0.5; x.font = `${weight} ${s}px ${fam}`; lines = fold(t, max); }
+    lines.slice(0, 3).forEach((l, i) => x.fillText(l, W / 2, y + i * s * 1.25, max)); return (Math.min(3, lines.length) - 1) * s * 1.25;
   };
   const logo = await loadLogo(o.logo); if (logo) drawLogo(x, logo, W / 2, 58, 74);
   let y = logo ? 164 : 120;
@@ -170,10 +173,14 @@ async function front(o: PaperOpts) {
   if (o.topic) y += put(`Topic: ${o.topic}`, y, 16, 500) + 30;
   if (o.note) put(o.note, Math.min(y, 545), 13, 500);
   const pair = (h: string, rows: [string, string][], left: number, width: number) => {
-    x.textAlign = 'left'; x.fillStyle = col; x.font = `700 13px ${F}`; x.fillText(h, left, 590); let yy = 614;
-    for (const [k, v] of rows) {
-      x.font = `500 10.5px ${F}`; x.fillStyle = '#666'; x.fillText(k, left, yy);
-      if (v) { x.fillStyle = '#1b1b1b'; let s = 14; x.font = `600 ${s}px ${F}`; while (x.measureText(v).width > width && s > 8) { s -= 0.5; x.font = `600 ${s}px ${F}`; } x.fillText(v, left, yy + 17, width); }
+    x.textAlign = 'left'; x.fillStyle = col; let hs = 13; x.font = `700 ${hs}px ${F}`; while (x.measureText(h).width > width && hs > 8) { hs -= 0.5; x.font = `700 ${hs}px ${F}`; } x.fillText(h, left, 590, width); let yy = 614;
+    for (const [r, [k, v]] of rows.entries()) {
+      x.font = `500 10.5px ${F}`; x.fillStyle = '#666'; x.fillText(k, left, yy, width);
+      if (v) { x.fillStyle = '#1b1b1b'; let s = 14; x.font = `600 ${s}px ${F}`; const most = r === 3 ? 3 : 2; let l = [v];
+        // One line down to 11 px, then two lines (three for group members).
+        while (x.measureText(v).width > width && s > 11) { s -= 0.5; x.font = `600 ${s}px ${F}`; }
+        l = fold(v, width); while ((l.length > most || (l.length > 1 && s > 10.5)) && s > 7) { s -= 0.5; x.font = `600 ${s}px ${F}`; l = fold(v, width); }
+        l.slice(0, most).forEach((t, i) => x.fillText(t, left, yy + (l.length > 1 ? 13 : 17) + i * s * 1.15, width)); }
       else { x.strokeStyle = '#999'; x.lineWidth = 0.7; x.beginPath(); x.moveTo(left, yy + 19); x.lineTo(left + width, yy + 19); x.stroke(); }
       yy += 38;
     }
