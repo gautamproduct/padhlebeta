@@ -10,9 +10,9 @@ const basic = fields.filter((f) => !f.more), more = fields.filter((f) => f.more)
 <form class="pm" data-paper={kind} data-file={file}>
   <div class="pm__fields">
     {basic.map((f) => <PaperField f={f} />)}
-    {more.length > 0 ? (<details class="pm__more"><summary>More options</summary><div>{more.map((f) => <PaperField f={f} />)}</div></details>) : null}
+    {more.length > 0 ? (<details class="pm__more"><summary>More options (only if you want)</summary><div>{more.map((f) => <PaperField f={f} />)}</div></details>) : null}
   </div>
-  <div class="pm__preview"><canvas data-canvas role="img" aria-label="Preview of the first page"></canvas><p data-note aria-live="polite">Making preview…</p></div>
+  <div class="pm__preview"><canvas data-canvas role="img" aria-label="Preview of the page"></canvas><div class="pm__nav"><button type="button" data-prev aria-label="Previous page" hidden>‹</button><p data-note aria-live="polite">Making preview…</p><button type="button" data-next aria-label="Next page" hidden>›</button></div></div>
   <button class="btn btn--primary btn--lg pm__go" type="submit" disabled>{button}</button>
   <p class="pm__fine">A4 size · Made on your device, nothing is uploaded · Your first PDF is free</p>
 </form>
@@ -24,25 +24,30 @@ const basic = fields.filter((f) => !f.more), more = fields.filter((f) => f.more)
     const canvas = form.querySelector('canvas')!, note = form.querySelector<HTMLElement>('[data-note]')!, go = form.querySelector<HTMLButtonElement>('.pm__go')!;
     const kind = form.dataset.paper as PaperKind;
     const read = () => Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, String(v).trim()])) as PaperOpts;
+    /** Same as read(), with a picked logo turned into data the sheet maker can draw. */
+    const readAll = async () => { const o = read(); for (const el of form.querySelectorAll<HTMLInputElement>('input[type=file]')) { const f = el.files?.[0]; o[el.name] = f ? await new Promise<string>((res) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => res(''); r.readAsDataURL(f); }) : ''; } return o; };
     // The same PDF object is reused until an option changes, so downloading it again is not counted twice.
-    let made: Blob | null = null, run = 0, timer = 0;
-    const sync = () => { const o = read(); form.querySelectorAll<HTMLElement>('[data-when]').forEach((el) => { const [k, vals] = el.dataset.when!.split('='); el.hidden = !vals.split(',').includes(o[k]); }); };
+    let made: Blob | null = null, run = 0, timer = 0, at = 1;
+    const prev = form.querySelector<HTMLButtonElement>('[data-prev]')!, next = form.querySelector<HTMLButtonElement>('[data-next]')!;
+    const sync = () => { const o = read(); form.querySelectorAll<HTMLElement>('[data-when]').forEach((el) => { const [k, vals] = el.dataset.when!.split('='); el.hidden = !vals.split(',').includes(o[k]); el.querySelectorAll<HTMLInputElement>('input,select,textarea').forEach((i) => { i.disabled = el.hidden; }); }); };
     const draw = async () => {
       const mine = ++run;
       try {
-        const bytes = await makePaper(kind, read());
-        if (mine !== run) return;
-        made = pdfBlob(bytes);
+        let bytes: Uint8Array;
+        if (made) bytes = new Uint8Array(await made.arrayBuffer());
+        else { bytes = await makePaper(kind, await readAll()); if (mine !== run) return; made = pdfBlob(bytes); }
         const doc = await (await getPdfJs()).getDocument({ data: bytes.slice() }).promise;
-        const page = await doc.getPage(1), vp = page.getViewport({ scale: 1.7 });
+        const page = await doc.getPage((at = Math.min(at, doc.numPages))), vp = page.getViewport({ scale: 1.7 });
         const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
         await page.render({ canvasContext: c.getContext('2d')!, viewport: vp }).promise;
-        if (mine === run) { canvas.width = c.width; canvas.height = c.height; canvas.getContext('2d')!.drawImage(c, 0, 0); note.textContent = doc.numPages > 1 ? `Page 1 of ${doc.numPages}` : 'Preview'; go.disabled = false; }
+        if (mine === run) { canvas.style.aspectRatio = `${c.width} / ${c.height}`; prev.hidden = next.hidden = doc.numPages < 2; prev.disabled = at < 2; next.disabled = at >= doc.numPages; canvas.width = c.width; canvas.height = c.height; canvas.getContext('2d')!.drawImage(c, 0, 0); note.textContent = doc.numPages > 1 ? `Page ${at} of ${doc.numPages}` : 'Preview'; go.disabled = false; }
         await doc.destroy();
       } catch { if (mine === run) { note.textContent = 'Could not make this sheet. Change an option and try again.'; } }
     };
-    const change = () => { sync(); made = null; go.disabled = true; clearTimeout(timer); timer = window.setTimeout(draw, 250); };
+    const change = () => { sync(); run++; made = null; go.disabled = true; clearTimeout(timer); timer = window.setTimeout(draw, 250); };
     form.addEventListener('input', change);
+    prev.addEventListener('click', () => { at--; void draw(); });
+    next.addEventListener('click', () => { at++; void draw(); });
     form.addEventListener('submit', (e) => { e.preventDefault(); if (made) downloadBlob(made, form.dataset.file!); });
     sync(); void draw();
   });
@@ -56,7 +61,11 @@ const basic = fields.filter((f) => !f.more), more = fields.filter((f) => f.more)
   .pm__more summary { cursor: pointer; font-weight: 600; font-size: .9375rem; min-height: 44px; display: flex; align-items: center; color: var(--accent); }
   .pm__preview { background: var(--bg-soft); border-radius: var(--radius-lg); padding: var(--space-4); text-align: center; }
   .pm__preview canvas { width: min(100%, 330px); aspect-ratio: 210 / 297; background: #fff; box-shadow: var(--shadow-lg); border-radius: 3px; }
-  .pm__preview p { margin: 10px 0 0; font-family: var(--font-ui); font-size: .8125rem; color: var(--fg-muted); }
+  .pm__nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; }
+  .pm__nav button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border-strong); background: var(--bg-field); color: var(--fg); font-size: 22px; line-height: 1; cursor: pointer; }
+  .pm__nav button:disabled { opacity: .35; cursor: default; }
+  .pm__nav button[hidden] { display: none; }
+  .pm__preview p { margin: 0; font-family: var(--font-ui); font-size: .8125rem; color: var(--fg-muted); }
   .pm__go { width: 100%; justify-content: center; }
   .pm__go:disabled { opacity: .6; }
   .pm__fine { margin: 0; text-align: center; font-family: var(--font-ui); font-size: .8125rem; color: var(--fg-muted); }

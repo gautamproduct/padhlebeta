@@ -6,10 +6,14 @@ const { f } = Astro.props as { f: Field };
   <span>{f.label}</span>
   {f.type === 'select'
     ? (<select name={f.name}>{f.choices.map((c) => (<option value={c[0]} selected={c[0] === f.value}>{c[1]}</option>))}</select>)
-    : (<input type="text" name={f.name} placeholder={f.placeholder} value={f.value ?? ''} maxlength="90" autocomplete="off" />)}
+    : f.type === 'area' ? (<textarea name={f.name} rows={f.rows ?? 4} placeholder={f.placeholder} maxlength="20000">{f.value ?? ''}</textarea>)
+    : f.type === 'image' ? (<input type="file" name={f.name} accept="image/png,image/jpeg,image/webp" />)
+    : (<input type={f.type} name={f.name} placeholder={f.placeholder} value={f.value ?? ''} maxlength="90" autocomplete="off" />)}
 </label>
 <style>
   .pm__f { display: grid; gap: 6px; font-family: var(--font-ui); font-size: .9375rem; font-weight: 600; min-width: 0; }
   .pm__f[hidden] { display: none; }
-  .pm__f select, .pm__f input { width: 100%; min-height: 46px; font: inherit; font-size: 16px; font-weight: 500; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--bg-field); color: var(--fg); }
+  .pm__f textarea { width: 100%; min-height: 96px; resize: vertical; line-height: 1.5; }
+  .pm__f:has(textarea) { grid-column: 1 / -1; }
+  .pm__f select, .pm__f input, .pm__f textarea { width: 100%; min-height: 46px; font: inherit; font-size: 16px; font-weight: 500; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--bg-field); color: var(--fg); }
 </style>

@@ -4,7 +4,7 @@
  * is divided by the paper colour around it, so shadows go and ink stays.
  */
 import { urlLine } from './pdf-url-line';
-import { getPdfLib, forEachRenderedPage, canvasToBytes, downloadBlob, progressBar, pdfBlob, baseName, num, type ToolRunner } from './pdf-runtime';
+import { getPdfLib, forEachRenderedPage, canvasToBytes, downloadBlob, progressBar, pdfBlob, baseName, num, parseRanges, type ToolRunner } from './pdf-runtime';
 
 /** Clean one page in place. Returns false for a dark page (white text on black), which this tool must not touch. */
 export function cleanScan(img: ImageData, { bw = false, strength = 2 }: { bw?: boolean; strength?: number } = {}): boolean {
@@ -62,7 +62,9 @@ export const run: ToolRunner = async (files, opts, statusEl) => {
   const out = await PDFDocument.create();
   const site = await urlLine(out);
   let dark = 0, count = 0;
-  await forEachRenderedPage(await file.arrayBuffer(), num(opts.quality, 150), async (pg, i, total) => {
+  const data = await file.arrayBuffer(), wanted = String(opts.pages ?? '').trim();
+  const only = wanted ? parseRanges(wanted, (await PDFDocument.load(data.slice(0), { ignoreEncryption: true })).getPageCount()) : undefined;
+  await forEachRenderedPage(data, num(opts.quality, 150), async (pg, i, total) => {
     progressBar(statusEl, (i / total) * 92, `Cleaning page ${i + 1} of ${total}…`);
     const img = pg.ctx.getImageData(0, 0, pg.canvas.width, pg.canvas.height);
     count++;
@@ -74,7 +76,7 @@ export const run: ToolRunner = async (files, opts, statusEl) => {
     const sheet = out.addPage([W, H]);
     sheet.drawImage(jpg, { x: (W - W * s) / 2, y: band, width: W * s, height: H * s });
     site(sheet, W / 2, size * 1.8, size);
-  });
+  }, only);
   if (dark === count) throw new Error('This PDF has a dark background, not a shadow. Use our Dark to Light tool for it.');
   const bytes = await out.save();
   progressBar(statusEl, 100, 'Done!');

@@ -1,6 +1,6 @@
 /** Booklet: two A5 pages on each side of an A4 sheet, ordered so the folded stack reads like a book. */
 import { urlLine } from './pdf-url-line';
-import { getPdfLib, downloadBlob, progressBar, pdfBlob, baseName, num, MM_TO_PT, type ToolRunner } from './pdf-runtime';
+import { getPdfLib, downloadBlob, progressBar, pdfBlob, baseName, num, parseRanges, MM_TO_PT, type ToolRunner } from './pdf-runtime';
 
 /** Printed sides in order: [left, right] page numbers (1-based, 0 = blank). Sides alternate front, back. */
 export function bookletOrder(pages: number): [number, number][] {
@@ -11,11 +11,11 @@ export function bookletOrder(pages: number): [number, number][] {
   return sides;
 }
 
-export async function makeBooklet(src: ArrayBuffer | Uint8Array, o: { side?: 'all' | 'front' | 'back'; flip?: 'short' | 'long'; marginMm?: number } = {}): Promise<Uint8Array> {
+export async function makeBooklet(src: ArrayBuffer | Uint8Array, o: { side?: 'all' | 'front' | 'back'; flip?: 'short' | 'long'; marginMm?: number; pages?: string } = {}): Promise<Uint8Array> {
   const { PDFDocument, degrees } = await getPdfLib();
   const doc = await PDFDocument.load(src, { ignoreEncryption: true });
   const out = await PDFDocument.create();
-  const pages = doc.getPages();
+  const pages = o.pages?.trim() ? parseRanges(o.pages, doc.getPageCount()).map((n) => doc.getPage(n - 1)) : doc.getPages();
   const W = 841.89, H = 595.28, m = (o.marginMm ?? 6) * MM_TO_PT;
   const site = await urlLine(out), foot = Math.max(m, 14) + 7; // keeps every page clear of the site line
   // A page with no content at all cannot be embedded: treat it as blank.
@@ -46,7 +46,7 @@ export const run: ToolRunner = async (files, opts, statusEl) => {
   statusEl.classList.remove('is-hidden');
   progressBar(statusEl, 20, 'Arranging pages…');
   const side = (opts.side === 'front' || opts.side === 'back' ? opts.side : 'all') as 'all' | 'front' | 'back';
-  const bytes = await makeBooklet(await file.arrayBuffer(), { side, flip: opts.flip === 'long' ? 'long' : 'short', marginMm: num(opts.margin, 6) });
+  const bytes = await makeBooklet(await file.arrayBuffer(), { side, flip: opts.flip === 'long' ? 'long' : 'short', marginMm: num(opts.margin, 6), pages: String(opts.pages ?? '') });
   progressBar(statusEl, 100, 'Done!');
   downloadBlob(pdfBlob(bytes), `${baseName(file)}-booklet${side === 'all' ? '' : '-' + side}.pdf`);
 };
