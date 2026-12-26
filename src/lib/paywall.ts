@@ -221,6 +221,7 @@ html[data-theme='dark'] .pbpw__msg--err:not(:empty){color:#ff8a80}
 .pbpw__file span{display:block;font-size:12.5px;line-height:1.5;opacity:.85}
 .pbpw__x{background:none;border:0;color:var(--fg-subtle,#6b7085);font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:12px 16px;cursor:pointer}
 .pbpw__x:hover{color:var(--fg,#14161f)}
+@media (max-width:480px) and (max-height:625px){.pbpw__intro .pbpw__hero{padding:14px 24px 13px}.pbpw__intro .pbpw__ht{margin:8px 0 2px;font-size:20px}.pbpw__intro .pbpw__price{font-size:44px;margin:12px 0 6px!important}.pbpw__intro .pbpw__chai{font-size:12.5px;margin:0 -12px 8px}.pbpw__intro .pbpw__ftimer{margin-bottom:8px;padding:4px 12px}.pbpw__intro .pbpw__feat{margin:8px 0;gap:6px}.pbpw__intro .pbpw__feat li{font-size:13.5px;line-height:1.35}.pbpw__intro .pbpw__pro{font-size:12px;margin:0 -8px 10px;padding:5px 10px}}
 `;
 
 /** After closing the offer, keep the processed PDF one tap away. */
@@ -309,7 +310,9 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
     write(PASS_KEY, { until, email } satisfies CachedPass);
     close();
     onUnlocked();
-    proToast(`✓ Pro unlocked till ${new Date(until).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}. Unlimited PDFs!`);
+    // Lifetime passes end about 100 years ahead: a bare "2 Dec" would look already over.
+    const lifetime = until - Date.now() > 5 * 365 * 864e5;
+    proToast(lifetime ? '✓ Pro unlocked for lifetime. Unlimited PDFs!' : `✓ Pro unlocked till ${new Date(until).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}. Unlimited PDFs!`);
   };
 
   const showPay = (idToken: string, email: string) => {
@@ -366,12 +369,28 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
       try {
         const me = await api<{ email: string; passUntil: number }>('/api/me', { idToken: token });
         if (me.passUntil > Date.now()) { stop(); unlock(me.passUntil, me.email); }
-      } catch { /* keep waiting */ }
+      } catch (e) { if ((e as Error).message === 'auth') signInAgain(); /* anything else: keep waiting */ }
     };
+    /** Google sign-ins last about an hour. If the student pays after that, ask for a fresh sign-in instead of waiting forever. */
+    const signInAgain = () => {
+      if (!token || unlocked || !wrap.isConnected) return;
+      stop();
+      token = '';
+      lastCred = '';
+      const box = document.createElement('div');
+      box.className = 'pbpw__g';
+      box.dataset.g = '';
+      box.style.marginTop = '14px';
+      step.append(box);
+      (window as any).google.accounts.id.renderButton(box, GBTN());
+      say(tx('Your sign-in has expired. Already paid? Sign in again to unlock.', 'आपका साइन-इन एक्सपायर हो गया। पेमेंट कर दिया है? अनलॉक करने के लिए फिर से साइन इन करें।'), true);
+    };
+    const GBTN = () => ({ theme: document.documentElement.dataset.theme === 'dark' ? 'filled_black' : 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', width: 280, locale: (localStorage.getItem('pb-lang2') || 'en') });
     // Before sign-in: a simple "your PDF is ready" screen; the price shows only if the free PDF is used.
     const offer = [...wrap.querySelectorAll<HTMLElement>('.pbpw__emoji,.pbpw__price,.pbpw__chai,.pbpw__h,.pbpw__p,.pbpw__sub')];
     offer.forEach((el) => (el.hidden = true));
     const intro = document.createElement('div');
+    intro.className = 'pbpw__intro'; // small phones: tighter spacing so the Google button shows without scrolling
     intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Your PDF is ready</div><div class="pbpw__hs">Your first PDF is free</div></div><p class="pbpw__p" style="margin:18px 0 14px">Sign in with Google to download it.</p>`;
     if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${proOnly ? tx('Logo remover is a Pro feature', 'लोगो हटाना Pro फ़ीचर है') : proEnded() ? tx('Your Pro has ended', 'आपका Pro खत्म हो गया') : tx('You\'ve used your free PDF', 'आपकी फ्री PDF इस्तेमाल हो गई')}</div><div class="pbpw__hs">${proOnly ? tx('Remove coaching logos &amp; watermarks from every page.', 'हर पेज से कोचिंग लोगो और वॉटरमार्क हटाएँ।') : proEnded() ? tx('Renew to keep unlimited PDFs and every tool.', 'अनलिमिटेड PDF और सारे टूल्स के लिए रिन्यू करें।') : tx('Toppers don&#39;t stop at one PDF.', 'टॉपर्स एक PDF पर नहीं रुकते।')}</div></div><div class="pbpw__price" style="margin-top:18px"><s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s><span class="pbpw__rs">₹</span><span data-fp>${browserArm()}</span><span class="pbpw__per">${s.per}</span></div><p class="pbpw__chai">${tx('☕ Less than a samosa &amp; chai · launch price', '☕ एक समोसा-चाय से भी कम · लॉन्च प्राइस')}</p><p class="pbpw__ftimer" data-ft><span class="pbpw__dot"></span>${tx('Launch price ends in', 'लॉन्च प्राइस खत्म होने में')} <b data-ftt>30:00</b></p><ul class="pbpw__feat"><li>${tx('Unlimited PDF downloads for 30 days', '30 दिन तक अनलिमिटेड PDF डाउनलोड')}</li><li>${tx('Logo &amp; watermark remover', 'लोगो और वॉटरमार्क हटाने का टूल')}</li><li>${tx('Print-ready white A4, saves up to 60% ink', 'प्रिंट के लिए तैयार सफ़ेद A4, 60% तक इंक बचत')}</li><li>${tx('Every exam-form tool, on all your devices', 'हर एग्ज़ाम-फ़ॉर्म टूल, आपके सभी डिवाइस पर')}</li></ul><p class="pbpw__pro">${tx('Sign in to pay · Already Pro? <b>Sign in to unlock</b>', 'पेमेंट के लिए साइन इन करें · पहले से Pro? <b>साइन इन करके अनलॉक करें</b>')}</p>`;
     wrap.querySelector('.pbpw__box')!.prepend(intro);
@@ -524,11 +543,10 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
         if (!lastCred && !oneTapTried) { oneTapTried = true; try { g.prompt(); } catch { /* button below still works */ } }
         // Reopened after "Not now": reuse the recent sign-in instead of asking again.
         if (lastCred && Date.now() - lastCredAt < 50 * 60e3) { void cb({ credential: lastCred }); }
-        const dark = document.documentElement.dataset.theme === 'dark';
         const slot = step.querySelector<HTMLElement>('[data-g]');
         if (!slot) return;
         slot.innerHTML = '';
-        g.renderButton(slot, { theme: dark ? 'filled_black' : 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', width: 280, locale: (localStorage.getItem('pb-lang2') || 'en') });
+        g.renderButton(slot, GBTN());
         if (!token) say(''); // keep "Checking your account…" when a recent sign-in is being reused
         // Diagnostics: did the Google button actually appear?
         setTimeout(() => { const gb = step.querySelector('[data-g] iframe, [data-g] div[role=button]'); track(gb ? 'g_shown' : 'g_blank'); if (mine === run) offerRetry(); }, 2500);
