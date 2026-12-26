@@ -9,6 +9,8 @@ export const runners: Record<string, () => Promise<{ run: ToolRunner }>> = {
   'pages-per-sheet': () => import('./pdf-pages-per-sheet'),
   'grayscale-pdf': () => import('./pdf-grayscale'),
   merge: () => import('./pdf-merge'),
+  'scanned-pdf-cleaner': () => import('./pdf-clean-scan'),
+  'pdf-booklet-maker': () => import('./pdf-booklet'),
   'split-pdf': () => import('./pdf-split'),
   'extract-pages': () => import('./pdf-extract-pages'),
   'organize-pdf': () => import('./pdf-organize'),

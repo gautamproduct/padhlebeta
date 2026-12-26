@@ -1,0 +1,54 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Breadcrumbs from '~/components/Breadcrumbs.astro';
+import FAQ from '~/components/FAQ.astro';
+import ToolShell from '~/components/ToolShell.astro';
+import PaperMaker from '~/components/PaperMaker.astro';
+import { url, absUrl } from '~/lib/url';
+import { site } from '~/data/site';
+import { newTools } from '~/data/new-tools';
+export interface Props { slug: keyof typeof newTools }
+const t = newTools[Astro.props.slug];
+const page = absUrl(`/tools/${Astro.props.slug}/`);
+const ld = { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: `${t.h1} – ${site.name}`, description: t.meta, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any (web browser)', url: page };
+---
+<BaseLayout title={t.title} rawTitle description={t.meta} keywords={t.keywords} jsonLd={ld}>
+  <section class="section page-hero"><div class="container">
+    <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Tools', href: '/tools/' }, { label: t.short }]} />
+    <div class="nt">
+      <div class="nt__copy">
+        <h1>{t.h1}</h1>
+        <p class="nt__lede">{t.lede}</p>
+        <ul class="nt__facts" role="list">{t.facts.map((f) => <li>✓ {f}</li>)}</ul>
+      </div>
+      <div id="tool" class="tool-card nt__tool">
+        {t.shell ? <ToolShell tool={t.shell} runLabel={t.button} /> : <PaperMaker {...t.paper!} button={t.button} />}
+      </div>
+    </div>
+  </div></section>
+  <section class="section section--tight"><div class="container prose nt__body">
+    <h2>{t.howTitle}</h2>
+    <ol>{t.steps.map((s) => <li>{s}</li>)}</ol>
+    {t.sections.map((s) => (<>
+      <h2>{s.h}</h2>
+      {s.p?.map((p) => <p>{p}</p>)}
+      {s.table && <div class="nt__tw"><table><thead><tr>{s.table[0].map((c) => <th>{c}</th>)}</tr></thead><tbody>{s.table.slice(1).map((r) => <tr>{r.map((c) => <td>{c}</td>)}</tr>)}</tbody></table></div>}
+      {s.list && <ul>{s.list.map((l) => <li>{l}</li>)}</ul>}
+    </>))}
+    <h2>Useful next</h2>
+    <ul>{t.links.map(([h, l]) => <li><a href={url(h)}>{l}</a></li>)}</ul>
+  </div></section>
+  <FAQ items={t.faq} />
+</BaseLayout>
+<style>
+  .nt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-7); align-items: start; }
+  .nt > * { min-width: 0; }
+  .nt h1 { font-size: clamp(1.75rem, 3vw, 2.65rem); line-height: 1.1; overflow-wrap: break-word; }
+  .nt__lede { font-family: var(--font-ui); font-size: var(--text-lg); line-height: 1.6; color: var(--fg-muted); margin-top: var(--space-4); }
+  .nt__facts { list-style: none; padding: 0; margin: var(--space-4) 0 0; display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; font-family: var(--font-ui); font-size: .9rem; font-weight: 600; }
+  .nt__body { max-width: 760px; }
+  .nt__tw { overflow-x: auto; }
+  .nt__tw table { width: 100%; border-collapse: collapse; font-family: var(--font-ui); font-size: .9375rem; }
+  .nt__tw th, .nt__tw td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  @media (max-width: 900px) { .nt { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); } .nt__lede { font-size: 1.0625rem; margin-top: var(--space-3); } }
+</style>

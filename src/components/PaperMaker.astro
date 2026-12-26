@@ -1,0 +1,63 @@
+---
+/** Options + live A4 preview + download for the printable-sheet pages. The PDF is made in the browser. */
+import type { PaperKind } from '~/lib/paper-maker';
+import PaperField from './PaperField.astro';
+import type { Field } from '~/data/new-tools';
+export interface Props { kind: PaperKind; fields: readonly Field[]; file: string; button: string }
+const { kind, fields, file, button } = Astro.props;
+const basic = fields.filter((f) => !f.more), more = fields.filter((f) => f.more);
+---
+<form class="pm" data-paper={kind} data-file={file}>
+  <div class="pm__fields">
+    {basic.map((f) => <PaperField f={f} />)}
+    {more.length > 0 ? (<details class="pm__more"><summary>More options</summary><div>{more.map((f) => <PaperField f={f} />)}</div></details>) : null}
+  </div>
+  <div class="pm__preview"><canvas data-canvas role="img" aria-label="Preview of the first page"></canvas><p data-note aria-live="polite">Making preview…</p></div>
+  <button class="btn btn--primary btn--lg pm__go" type="submit" disabled>{button}</button>
+  <p class="pm__fine">A4 size · Made on your device, nothing is uploaded · Your first PDF is free</p>
+</form>
+
+<script>
+  import { makePaper, type PaperKind, type PaperOpts } from '~/lib/paper-maker';
+  import { getPdfJs, downloadBlob, pdfBlob } from '~/lib/pdf-runtime';
+  document.querySelectorAll<HTMLFormElement>('.pm').forEach((form) => {
+    const canvas = form.querySelector('canvas')!, note = form.querySelector<HTMLElement>('[data-note]')!, go = form.querySelector<HTMLButtonElement>('.pm__go')!;
+    const kind = form.dataset.paper as PaperKind;
+    const read = () => Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, String(v).trim()])) as PaperOpts;
+    // The same PDF object is reused until an option changes, so downloading it again is not counted twice.
+    let made: Blob | null = null, run = 0, timer = 0;
+    const sync = () => { const o = read(); form.querySelectorAll<HTMLElement>('[data-when]').forEach((el) => { const [k, vals] = el.dataset.when!.split('='); el.hidden = !vals.split(',').includes(o[k]); }); };
+    const draw = async () => {
+      const mine = ++run;
+      try {
+        const bytes = await makePaper(kind, read());
+        if (mine !== run) return;
+        made = pdfBlob(bytes);
+        const doc = await (await getPdfJs()).getDocument({ data: bytes.slice() }).promise;
+        const page = await doc.getPage(1), vp = page.getViewport({ scale: 1.7 });
+        const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+        await page.render({ canvasContext: c.getContext('2d')!, viewport: vp }).promise;
+        if (mine === run) { canvas.width = c.width; canvas.height = c.height; canvas.getContext('2d')!.drawImage(c, 0, 0); note.textContent = doc.numPages > 1 ? `Page 1 of ${doc.numPages}` : 'Preview'; go.disabled = false; }
+        await doc.destroy();
+      } catch { if (mine === run) { note.textContent = 'Could not make this sheet. Change an option and try again.'; } }
+    };
+    const change = () => { sync(); made = null; go.disabled = true; clearTimeout(timer); timer = window.setTimeout(draw, 250); };
+    form.addEventListener('input', change);
+    form.addEventListener('submit', (e) => { e.preventDefault(); if (made) downloadBlob(made, form.dataset.file!); });
+    sync(); void draw();
+  });
+</script>
+
+<style>
+  .pm { display: grid; gap: var(--space-4); padding: var(--space-5); }
+  @media (max-width: 480px) { .pm { padding: var(--space-4); } }
+  .pm__fields, .pm__more > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); }
+  .pm__more { grid-column: 1 / -1; font-family: var(--font-ui); }
+  .pm__more summary { cursor: pointer; font-weight: 600; font-size: .9375rem; min-height: 44px; display: flex; align-items: center; color: var(--accent); }
+  .pm__preview { background: var(--bg-soft); border-radius: var(--radius-lg); padding: var(--space-4); text-align: center; }
+  .pm__preview canvas { width: min(100%, 330px); aspect-ratio: 210 / 297; background: #fff; box-shadow: var(--shadow-lg); border-radius: 3px; }
+  .pm__preview p { margin: 10px 0 0; font-family: var(--font-ui); font-size: .8125rem; color: var(--fg-muted); }
+  .pm__go { width: 100%; justify-content: center; }
+  .pm__go:disabled { opacity: .6; }
+  .pm__fine { margin: 0; text-align: center; font-family: var(--font-ui); font-size: .8125rem; color: var(--fg-muted); }
+</style>

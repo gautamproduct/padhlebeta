@@ -1,0 +1,15 @@
+---
+import type { Field } from '~/data/new-tools';
+const { f } = Astro.props as { f: Field };
+---
+<label class="pm__f" data-when={f.when}>
+  <span>{f.label}</span>
+  {f.type === 'select'
+    ? (<select name={f.name}>{f.choices.map((c) => (<option value={c[0]} selected={c[0] === f.value}>{c[1]}</option>))}</select>)
+    : (<input type="text" name={f.name} placeholder={f.placeholder} value={f.value ?? ''} maxlength="90" autocomplete="off" />)}
+</label>
+<style>
+  .pm__f { display: grid; gap: 6px; font-family: var(--font-ui); font-size: .9375rem; font-weight: 600; min-width: 0; }
+  .pm__f[hidden] { display: none; }
+  .pm__f select, .pm__f input { width: 100%; min-height: 46px; font: inherit; font-size: 16px; font-weight: 500; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--bg-field); color: var(--fg); }
+</style>
