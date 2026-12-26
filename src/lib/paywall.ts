@@ -210,7 +210,6 @@ body:has([data-cs-ws]:not([hidden])) .pbpw__pill{display:none!important}.pbpw__p
 .pbpw__msg{font-size:13px;color:var(--fg-subtle,#6b7085);margin:10px 0 0;min-height:1em}
 .pbpw__msg:not(:empty){position:sticky;bottom:0;z-index:2;margin:8px -24px 0;padding:8px 24px;background:var(--bg-elev,#fff);font-size:14px;font-weight:600;color:var(--fg,#14161f)}
 .pbpw__msg--err:not(:empty){color:#b42318}
-.pbpw__why{font-size:13.5px;line-height:1.4;font-weight:600;color:var(--fg,#14161f);background:var(--bg-sunken,#f3f4f8);border-radius:12px;padding:9px 12px;margin:0 0 12px}
 .pbpw__retry{display:block;width:100%;max-width:280px;margin:0 auto;min-height:44px;border:1.5px solid var(--accent,#3554f5);border-radius:999px;background:none;color:var(--accent,#3554f5);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 html[data-theme='dark'] .pbpw__msg--err:not(:empty){color:#ff8a80}
 .pbpw--file .pbpw__feat{margin-bottom:18px}
@@ -411,8 +410,6 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
       const tid = setInterval(tick, 1000); tick(); requestAnimationFrame(tick); // second call runs once the card is on the page (no 30:00 / ₹30 flash)
     }
     const payStep = (email: string, endsAt: number, launch = PRICE_RUPEES, group = 'A', hadPro = false) => {
-      // The first card goes by this browser's timer; the account's own window may have ended earlier (new phone, cleared browser).
-      const sawLaunch = premiumOnly && !proEnded() && firstSeen() + 30 * 60e3 > Date.now();
       const renew = hadPro || proEnded(); // also when the old pass was bought on another phone; returning students renew at ₹30 (user decision 20 Dec)
       const offerOn = (e: number) => renew || offerOnBase(e);
       if (renew) launch = 30;
@@ -468,16 +465,6 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
       step.innerHTML = `<a class="pbpw__btn" data-pay href="${href}" target="_blank" rel="noopener" style="text-decoration:none">${payLabel()}</a>
         <div class="pbpw__trust"><span>🔒 Secured by Razorpay</span><span>UPI · Cards · Netbanking</span></div><p class="pbpw__fine">Unlocks in seconds for <b>${email.replace(/[<>&"]/g, '')}</b> · No auto-renew</p>`;
       step.querySelector<HTMLElement>('[data-pay]')!.addEventListener('click', () => { track('pay_click', offerOn(endsAt) ? launch : REGULAR_RUPEES); say('Waiting for payment… this unlocks by itself.', false, true); });
-      if (sawLaunch && !offerOn(endsAt) && endsAt > 0) {
-        const on = new Date(endsAt).toLocaleDateString(HI() ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' });
-        wrap.querySelector('.pbpw__why')?.remove(); // two sign-ins at once: show it only once
-        const why = document.createElement('p');
-        why.className = 'pbpw__why';
-        why.textContent = tx(`Your ₹${launch} price on this Google account ended on ${on}. It is ₹${REGULAR_RUPEES} now.`, `इस Google अकाउंट पर आपका ₹${launch} वाला प्राइस ${on} को खत्म हो गया। अब कीमत ₹${REGULAR_RUPEES} है।`);
-        const used = wrap.querySelector<HTMLElement>('.pbpw__p')!; // takes the place of "You've used your free PDF", right above Pay
-        used.hidden = true;
-        used.insertAdjacentElement('afterend', why);
-      }
       if (group === 'B') {
         const y = document.createElement('a');
         y.href = payHref(YEAR_LINK, email); y.target = '_blank'; y.rel = 'noopener';
