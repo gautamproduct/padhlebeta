@@ -276,3 +276,37 @@
 **Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec). Build checked: passes, 430 pages.
 
 **Suggested (not made):** (1) Keep the new pay screen; no case for undoing it on this data. (2) Fire g_blank only while the sign-in step is still open, so it counts real failures. (3) Keep the price arm separate from the lifetime group in scripts/funnel.mjs.
+
+## 2026-12-26 (day 10 of tracking; run at 21:34 IST; 7d window)
+
+**Funnel (unique browsers/accounts)**
+
+| stage | 7d | step conv | 1d | step conv |
+|---|---|---|---|---|
+| land | 5972 | | 944 | |
+| dl_try | 3420 | 57.3% | 486 | 51.5% |
+| dl_free | 3285 | 96.1% | 419 | 86.2% |
+| wall | 1565 | 47.6% of dl_free | 237 | 56.6% of dl_free |
+| logo_try (side path) | 742 | 47.4% of wall | 107 | 45.1% of wall |
+| logo_dl (side path) | 206 | 27.8% of logo_try | 31 | 29.0% of logo_try |
+| signin | 506 | 32.3% of wall | 69 | 29.1% of wall |
+| offer | 515 | 101.8% of signin | 77 | 111.6% of signin |
+| pay_click | 193 | 37.5% of offer | 20 | 26.0% of offer |
+| paid | 151 | 78.2% of pay_click | 16 | 80.0% of pay_click |
+| unlock | 160 | | 17 | |
+
+**Price test:** ended 18 Dec by the owner, ARMS = [30]. No decision this run. Script arms (7d): 30 = 515 offers / 0 paid, because all paid events sit under lifetime group A (89) / B (62). Not usable per price. Real ₹ per offer user: 7d ₹5,657 / 515 = **₹10.98**; last 24h ₹500 / 77 = **₹6.49**.
+
+**Real revenue (Razorpay, captured, last 7d from 19 Dec 21:34):** 151 payments = 132 × ₹30 + 16 × ₹50 + 3 × ₹299 = **₹5,657 gross**, no refunds on them. Last 24h: 16 payments = 15 × ₹30 + 1 × ₹50 = **₹500**. By calendar day: 20th ₹700, 21st ₹920, 22nd ₹1,069, 23rd ₹1,138, 24th ₹500, 25th ₹720, 26th ₹470 (15 payments, to 21:34). Failed attempts: 26 in 7d (21 payment_timed_out), 1 in 24h (timeout). The 19 Dec triple ₹30 payment is now outside this window, so its refund status was not re-checked this run; it was unrefunded this morning.
+
+**Lifetime ₹299 test:** no new sale since 23 Dec 15:35; 3 in total. The owner cut it from 70% to 30% of new students at about 20:45 today (190852f), so today mixes two splits. Decision is the owner's, due 30 Dec.
+
+**Biggest drop (>=100 entering, main pay path):** wall -> signin, 1565 -> 506 (32.3%; 1d 29.1%). Today by calendar day 64 / 217 = 29.5%, inside the usual 28-39% range.
+
+**Watch: offer -> pay_click is low again.** 26 Dec: 19 / 70 = 27.1% (to 21:34). 24-26 Dec together: 62 / 215 = 28.8%, against 184 / 481 = 38.3% on 18-23 Dec. A gap this size is unlikely to be chance alone, so yesterday's "recovered" was too early. Paid / offer has hardly moved: 53 / 215 = 24.7% against 126 / 481 = 26.2%. So fewer students click, but about the same share pay. The cause is not proven: the new pay-screen text, the 70% lifetime split and Christmas all fall in the same days. The owner removed the "₹30 price ended" note and cut the split tonight, both in one evening, so a rebound will not show which one mattered.
+
+**Google sign-in check:** g_fail 5 browsers in 7d, 0 in 1d; no signin_err recorded. g_blank 234 vs g_shown 1560 in 7d; 31 vs 246 in 1d (g_blank overstates real failures, see 24 Dec).
+
+**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
+
+**Suggested (not made):** (1) Leave the pay screen alone until 29 Dec and compare 27-29 Dec offer -> pay_click with 38.3% (before) and 28.8% (24-26 Dec). (2) Fire g_blank only while the sign-in step is still open. (3) Keep the price arm separate from the lifetime group in scripts/funnel.mjs.
