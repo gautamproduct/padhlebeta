@@ -336,6 +336,8 @@ export const platforms: readonly Platform[] = [
       links: [
         { label: 'NCERT Class 9 books PDF (all subjects)', href: '/ncert-pdf/class-9/' },
         { label: 'NCERT Class 10 books PDF (all subjects)', href: '/ncert-pdf/class-10/' },
+        { label: 'Blank answer sheet to practise sample papers', href: '/tools/cbse-blank-answer-sheet-pdf/' },
+        { label: 'Study timetable maker for a day-wise plan', href: '/tools/study-timetable-maker/' },
       ],
     },
     name: 'Next Toppers',
@@ -359,6 +361,10 @@ export const platforms: readonly Platform[] = [
       {
         q: 'Where can I get Next Toppers Class 9 books PDF?',
         a: 'From Next Toppers’ own app, website or official channels — they publish their books and notes. Padhle Beta does not host them. For a free official textbook, NCERT Class 9 books are available chapter-wise on this site.',
+      },
+      {
+        q: 'Where can I get the Next Toppers Class 9 36 days challenge book PDF?',
+        a: 'Look in the official Next Toppers app, website or channels. Padhle Beta does not host or share the book. If you already have the PDF, open it in the converter on this page to turn dark pages white, then print 2 pages per sheet to save paper.',
       },
       {
         q: 'How do I get notes from the Next Toppers app?',

@@ -103,6 +103,14 @@ export const intents: readonly Intent[] = [
         a: 'Not in Auto mode — only pages that are mostly dark are inverted.',
       },
       {
+        q: 'Why do photos look like negatives after converting black to white?',
+        a: 'Flipping the page also flips its photos. In the converter, choose Keep colour and drag a box over the photo or diagram. That part keeps its original colours while the rest of the page turns white.',
+      },
+      {
+        q: 'The text looks light after converting. How do I make it darker?',
+        a: 'Raise Contrast a little in the converter settings and check the preview. Stop if light-coloured ink starts to fade, then download the PDF again.',
+      },
+      {
         q: 'Is it free?',
         a: 'Yes — your first PDF is free with no signup and no watermark. Need more? Unlimited for 30 days is ₹30 in the first 30 minutes after you see the price, then ₹50.',
       },
