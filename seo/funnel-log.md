@@ -310,3 +310,53 @@
 **Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
 
 **Suggested (not made):** (1) Leave the pay screen alone until 29 Dec and compare 27-29 Dec offer -> pay_click with 38.3% (before) and 28.8% (24-26 Dec). (2) Fire g_blank only while the sign-in step is still open. (3) Keep the price arm separate from the lifetime group in scripts/funnel.mjs.
+
+## 2026-12-27 (day 11 of tracking; funnel read at 22:57 IST, payments at 23:15 IST; 7d window)
+
+**Funnel (unique browsers/accounts)**
+
+| stage | 7d | step conv | 1d | step conv |
+|---|---|---|---|---|
+| land | 6047 | | 823 | |
+| dl_try | 3425 | 56.6% | 431 | 52.4% |
+| dl_free | 3254 | 95.0% | 374 | 86.8% |
+| wall | 1553 | 47.7% of dl_free | 197 | 52.7% of dl_free |
+| logo_try (side path) | 742 | 47.8% of wall | 98 | 49.7% of wall |
+| logo_dl (side path) | 203 | 27.4% of logo_try | 24 | 24.5% of logo_try |
+| signin | 504 | 32.5% of wall | 69 | 35.0% of wall |
+| offer | 515 | 102.2% of signin | 71 | 102.9% of signin |
+| pay_click | 189 | 36.7% of offer | 28 | 39.4% of offer |
+| paid | 144 | 76.2% of pay_click | 19 | 67.9% of pay_click |
+| unlock | 153 | | 21 | |
+
+**Price test:** ended 18 Dec by the owner, ARMS = [30]. No decision this run. Script arms (7d): 30 = 515 offers / 0 paid, because all paid events sit under lifetime group A (84) / B (60). Not usable per price. Real ₹ per offer user: 7d ₹5,447 / 515 = **₹10.58**; last 24h ₹630 / 71 = **₹8.87**.
+
+**Real revenue (Razorpay, captured, last 7d from 20 Dec 22:57):** 144 payments = 125 × ₹30 + 16 × ₹50 + 3 × ₹299 = **₹5,447 gross**, no refunds on them. Last 24h: 19 payments = 16 × ₹30 + 3 × ₹50 = **₹630**. By calendar day: 21st ₹920, 22nd ₹1,069, 23rd ₹1,138, 24th ₹500, 25th ₹720, 26th ₹470, 27th ₹630 (19 payments, to 23:15). No student paid twice in the window. Failed attempts: 37 in 7d (21 payment_timed_out), 16 in 24h. The 16 come from only 5 payers retrying (one tried a wallet 6 times, one an international card 3 times); 1 of the 5 went on to pay. Not a gateway problem.
+
+**Lifetime ₹299 test:** no new sale since 23 Dec 15:35; 3 in total. First full day at the 30% split. Decision is the owner's, due 30 Dec.
+
+**Biggest drop (>=100 entering, main pay path):** wall -> signin, 1553 -> 504 (32.5%; 1d 35.0%). Inside the usual 28-39% range.
+
+**Follow-up on offer -> pay_click:** last 24h 28 / 71 = 39.4%, back at the 18-23 Dec level (38.3%) after 28.8% on 24-26 Dec. Paid / offer 19 / 71 = 26.8% (24-26 Dec 24.7%; 18-23 Dec 26.2%). This is the first day after the owner removed the "₹30 price ended" note and cut the lifetime split to 30%, and also the first day after Christmas. One day, about 70 students: a good sign, not proof, and it cannot say which of the three caused it.
+
+**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
+
+**Run note:** `npx wrangler whoami` (the token refresh at the top of scripts/funnel.mjs) hung for over 30 minutes; the numbers above come from the same queries run with the saved token, which was valid until 23:05 IST. If the token cannot refresh, tomorrow's run will fail until `npx wrangler login` is run by the owner. The Razorpay connector timed out once and worked on retry.
+
+**Suggested (not made):** (1) Leave the pay screen alone through 29 Dec and compare 27-29 Dec offer -> pay_click with 38.3% and 28.8%. (2) Fire g_blank only while the sign-in step is still open. (3) Keep the price arm separate from the lifetime group in scripts/funnel.mjs. (4) Give the `wrangler whoami` call in scripts/funnel.mjs a timeout so a stuck refresh fails fast.
+
+## 2026-12-28 (day 12 of tracking; run at 21:35 IST; payments only, NO funnel data)
+
+**Funnel: not read.** `node scripts/funnel.mjs` failed for both 7d and 1d: the saved Cloudflare login expired at 01:24 IST on 28 Dec and wrangler says it "could not be refreshed". No stage counts, step conversions, biggest drop or ₹ per offer user for today; nothing is estimated here. Fix (owner): run `npx wrangler login` in worker/. Then `node scripts/funnel.mjs 7` can cover this day too, as events are read from Cloudflare over a rolling window.
+
+**Price test:** ended 18 Dec by the owner, ARMS = [30]. No decision this run. Arm results not readable today.
+
+**Real revenue (Razorpay, captured, last 7d from 21 Dec 21:35):** 133 payments = 117 × ₹30 + 13 × ₹50 + 3 × ₹299 = **₹5,057 gross**, no refunds on them. Last 24h: 18 payments = 18 × ₹30 = **₹540** (no ₹50 sale). By calendar day: 22nd ₹1,069, 23rd ₹1,138, 24th ₹500, 25th ₹720, 26th ₹470, 27th ₹630, 28th ₹450 (15 payments, to 21:35; 27th was ₹540 / 16 payments by the same time). No student paid twice in the window. Failed attempts: 34 in 7d (16 payment_timed_out), 4 in 24h from 3 payers, 1 of whom also paid.
+
+**Lifetime ₹299 test:** no new sale since 23 Dec 15:35; 3 in total. Decision is the owner's, due 30 Dec; the per-group numbers for it also need the Cloudflare login.
+
+**Follow-up on offer -> pay_click:** the 27-29 Dec comparison cannot be updated until the login is renewed.
+
+**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec). Build checked: passes, 442 pages.
+
+**Suggested (not made):** (1) Renew the Cloudflare login before 30 Dec. (2) Leave the pay screen alone through 29 Dec. (3) Fire g_blank only while the sign-in step is still open. (4) Keep the price arm separate from the lifetime group in scripts/funnel.mjs, and make the script print wrangler's login error and time out instead of hanging.
