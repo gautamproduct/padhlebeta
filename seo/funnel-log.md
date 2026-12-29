@@ -360,3 +360,19 @@
 **Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec). Build checked: passes, 442 pages.
 
 **Suggested (not made):** (1) Renew the Cloudflare login before 30 Dec. (2) Leave the pay screen alone through 29 Dec. (3) Fire g_blank only while the sign-in step is still open. (4) Keep the price arm separate from the lifetime group in scripts/funnel.mjs, and make the script print wrangler's login error and time out instead of hanging.
+
+## 2026-12-29 (day 13 of tracking; run at 21:35 IST; payments only, NO funnel data, second day running)
+
+**Funnel: not read.** `node scripts/funnel.mjs` failed again for both 7d and 1d. `npx wrangler whoami` says: "Not logged in. Your auth token has expired and could not be refreshed". No stage counts, step conversions, biggest drop or ₹ per offer user for today; nothing is estimated here. Fix (owner): run `npx wrangler login` in worker/. Events are read from Cloudflare over a rolling window, so a 7d read after the login still covers 28 and 29 Dec.
+
+**Price test:** ended 18 Dec by the owner, ARMS = [30]. No decision this run. Arm results not readable today.
+
+**Real revenue (Razorpay, captured, last 7d from 22 Dec 21:35):** 128 payments = 114 × ₹30 + 12 × ₹50 + 2 × ₹299 = **₹4,618 gross**, no refunds on them. Last 24h: 21 payments = 17 × ₹30 + 4 × ₹50 = **₹710**. By calendar day: 23rd ₹1,138, 24th ₹500, 25th ₹720, 26th ₹470, 27th ₹630, 28th ₹570 (19 payments), 29th ₹590 (17 payments, to 21:35; 28th was ₹450 / 15 payments by the same time). The 7d total is lower than yesterday's ₹5,057 mainly because 22 Dec (₹1,069, which had a ₹299 sale) left the window; the last six days sit at ₹470-720 a day. No student paid twice in the window. Failed attempts: 30 in 7d (14 payment_timed_out, 5 cancelled, 5 international card not allowed), 2 in 24h from 2 payers, 1 of whom also paid.
+
+**Lifetime ₹299 test:** no new sale since 23 Dec 15:35; 2 inside this 7d window. Per-group numbers need the Cloudflare login.
+
+**Follow-up on offer -> pay_click:** the 27-29 Dec comparison (against 38.3% on 18-23 Dec and 28.8% on 24-26 Dec) is still open; it needs the login. Paying students per day are steady (19, 19, 17 so far on 27-29 Dec against 16, 22, 15 on 24-26 Dec), which says nothing clear either way without the offer counts.
+
+**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
+
+**Suggested (not made):** (1) Renew the Cloudflare login; two days of funnel reads are now missing from this log. (2) Fire g_blank only while the sign-in step is still open. (3) Keep the price arm separate from the lifetime group in scripts/funnel.mjs, and make the script print wrangler's login error and time out instead of hanging.
