@@ -376,3 +376,43 @@
 **Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
 
 **Suggested (not made):** (1) Renew the Cloudflare login; two days of funnel reads are now missing from this log. (2) Fire g_blank only while the sign-in step is still open. (3) Keep the price arm separate from the lifetime group in scripts/funnel.mjs, and make the script print wrangler's login error and time out instead of hanging.
+
+## 2026-12-30 (day 14 of tracking; run at 21:35 IST; funnel readable again after two missed days)
+
+**Funnel (unique browsers/accounts)**
+
+| stage | 7d | step conv | 1d | step conv |
+|---|---|---|---|---|
+| land | 6013 | | 988 | |
+| dl_try | 3348 | 55.7% | 554 | 56.1% |
+| dl_free | 3116 | 93.1% | 476 | 85.9% |
+| wall | 1492 | 47.9% of dl_free | 239 | 50.2% of dl_free |
+| logo_try (side path) | 688 | 46.1% of wall | 87 | 36.4% of wall |
+| logo_dl (side path) | 174 | 25.3% of logo_try | 22 | 25.3% of logo_try |
+| signin | 460 | 30.8% of wall | 66 | 27.6% of wall |
+| offer | 479 | 104.1% of signin | 66 | 100.0% of signin |
+| pay_click | 163 | 34.0% of offer | 24 | 36.4% of offer |
+| paid | 128 | 78.5% of pay_click | 19 | 79.2% of pay_click |
+| unlock | 143 | | 22 | |
+
+**Missed days, filled in (IST calendar days):**
+
+| day | land | wall | signin | offer | pay_click | paid |
+|---|---|---|---|---|---|---|
+| 28 Dec | 964 | 214 | 74 | 77 | 29 | 19 |
+| 29 Dec | 1098 | 270 | 68 | 75 | 23 | 19 |
+| 30 Dec (to 21:35) | 900 | 221 | 61 | 61 | 20 | 17 |
+
+**Price test:** ended 18 Dec by the owner, ARMS = [30]. No decision this run. Script arms (7d): 30 = 479 offers / 0 paid, because all paid events sit under lifetime group A (76) / B (52). Not usable per price. Real ₹ per offer user: 7d ₹4,140 / 479 = **₹8.64**; last 24h ₹630 / 66 = **₹9.55**.
+
+**Real revenue (Razorpay, captured, last 7d from 23 Dec 21:34):** 128 payments = 113 × ₹30 + 15 × ₹50 + 0 × ₹299 = **₹4,140 gross**, no refunds on them. Last 24h: 19 payments = 16 × ₹30 + 3 × ₹50 = **₹630**. By calendar day: 24th ₹500, 25th ₹720, 26th ₹470, 27th ₹630, 28th ₹570, 29th ₹650, 30th ₹570 (17 payments, to 21:34; 29th was ₹590 / 17 by the same time). The 7d total fell from ₹4,618 yesterday mainly because 23 Dec (₹1,138, with two ₹299 sales) left the window. No student paid twice in the window. Failed attempts: 27 in 7d (11 payment_timed_out), 1 in 24h, whose payer also paid.
+
+**Lifetime ₹299 test:** no sale since 23 Dec 15:35, so none in this 7d window. Decision is the owner's; no change made here.
+
+**Biggest drop (>=100 entering, main pay path):** wall -> signin, 1492 -> 460 (30.8%; 1d 27.6%). **Watch:** 29 Dec 68 / 270 = 25.2% (lowest day since 18 Dec) and 30 Dec 61 / 221 = 27.6%; together 26.3%, against 816 / 2557 = 31.9% on 18-28 Dec. Two days only, and the cause is not known. The Google button does not look worse: g_blank 33 vs g_shown 252 in 1d (13%), 231 vs 1562 in 7d (15%); g_fail 1 in 1d, 5 in 7d; signin_err 1.
+
+**Follow-up on offer -> pay_click (27-29 Dec comparison, now closed):** 81 / 224 = 36.2%, against 38.3% on 18-23 Dec and 28.7% on 24-26 Dec. Paid / offer: 57 / 224 = 25.4%, against 26.2% and 24.5%. Clicks look mostly recovered, but the gap to 24-26 Dec is within what chance could produce, and paying share hardly moved throughout. It cannot be tied to the removed "₹30 price ended" note, the 30% lifetime split or the end of Christmas.
+
+**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec). Build checked: passes, 442 pages.
+
+**Suggested (not made):** (1) Check wall -> signin again on 31 Dec and 1 Jan before touching the sign-in step. (2) Fire g_blank only while the sign-in step is still open. (3) Keep the price arm separate from the lifetime group in scripts/funnel.mjs, and make the script time out and print wrangler's login error.
