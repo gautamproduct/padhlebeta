@@ -88,7 +88,7 @@ export default defineConfig({
         const origin = new URL(item.url).origin + BASE_PREFIX;
         const pm = path.match(/^\/(?:hi\/)?print\/([a-z0-9-]+-notes)\/$/);
         const imgs = pm ? [`${pm[1]}-dark-to-white-pdf`]
-          : path === '/tools/dark-to-light/' ? ['dark-pdf-to-white-before-after', 'dark-biology-notes-to-white-pdf', 'dark-maths-notes-to-white-pdf', 'current-affairs-pdf-print-white']
+          : path === '/tools/dark-to-light/' ? ['dark-pdf-to-white-before-after', 'dark-biology-notes-to-white-pdf', 'dark-maths-notes-to-white-pdf', 'current-affairs-pdf-print-white', 'screenshot-to-pdf-white-notes']
           : path === '/' ? ['dark-pdf-to-white-before-after', 'dark-biology-notes-to-white-pdf'] : [];
         if (imgs.length) item.img = imgs.map((n) => ({ url: `${origin}/images/${n}.png` }));
         if (BLOG_DATES[path]) item.lastmod = new Date(BLOG_DATES[path]).toISOString();

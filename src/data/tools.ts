@@ -172,8 +172,12 @@ export const tools: readonly Tool[] = [
         a: 'Tap “Choose images” under the PDF button and select all the screenshots together. They become pages of one PDF, in the order you chose. Pick how many go on a sheet, then download.',
       },
       {
-        q: 'Can I turn a black screenshot into a white page for printing?',
-        a: 'Yes. Dark screenshots are detected and turned into white pages with dark writing, and pen colours are kept. White screenshots stay as they are.',
+        q: 'How do I change a black image or screenshot to white?',
+        a: 'Tap “Choose images” and pick the JPG or PNG. Dark images are detected and turned into white pages with dark writing, and pen colours are kept. White images stay as they are. The result downloads as a PDF.',
+      },
+      {
+        q: 'Screenshot ko PDF kaise banaye?',
+        a: '“Choose images” par tap karein, saare screenshots ek saath select karein aur “Download PDF” dabayein. Sab screenshots ek hi PDF me aa jayenge, aur kaale screenshots white ho jayenge.',
       },
       {
         q: 'Can I make PDF notes from YouTube lecture screenshots?',
@@ -189,6 +193,8 @@ export const tools: readonly Tool[] = [
       'screenshot to pdf',
       'multiple screenshots to one pdf',
       'jpg to pdf white background',
+      'black image to white converter',
+      'screenshot ko pdf kaise banaye',
       'lecture screenshots to pdf notes',
     ],
   },

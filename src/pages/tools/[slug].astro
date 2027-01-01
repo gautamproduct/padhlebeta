@@ -112,6 +112,9 @@ import DarkToWhiteFeature from '~/components/DarkToWhiteFeature.astro';
       <div class="prose tool-about">
         <h2>About this tool</h2>
         <p>{tool.longDescription}</p>
+        {tool.slug === 'image-to-pdf' && (
+          <p>Dark lecture screenshots? This tool keeps them dark. To print them on white paper, use <a href={url('/tools/dark-to-light/#screenshot-to-pdf')}>screenshot to white PDF</a>.</p>
+        )}
       </div>
     </div>
   </section>
@@ -183,9 +186,19 @@ import DarkToWhiteFeature from '~/components/DarkToWhiteFeature.astro';
       <div class="container prose">
         <span class="eyebrow">Screenshots too</span>
         <h2 style="margin-top: var(--space-3)">Screenshot to PDF: turn lecture screenshots into white notes</h2>
-        <p>Have screenshots instead of a PDF? Tap “Choose images” under the PDF button and pick all of them together. Each screenshot becomes one page of a single PDF, in the order you chose.</p>
+        <p>Have screenshots instead of a PDF? Turn all of them into one PDF here, with white pages that are ready to print.</p>
+        <figure class="shot-fig"><img src={url('/images/screenshot-to-pdf-white-notes.png')} alt="Four black lecture screenshots turned into one white A4 PDF page with pen colours kept" width="1200" height="675" loading="lazy" decoding="async" /><figcaption>Four black screenshots → one white A4 page</figcaption></figure>
+        <h3>How to convert screenshots to PDF</h3>
+        <ol>
+          <li>Tap “Choose images” at the top of this page and select all the screenshots together.</li>
+          <li>In Layout, pick how many go on one A4 sheet.</li>
+          <li>Tap “Download PDF”. You get one PDF with every screenshot, in the order you chose.</li>
+        </ol>
+        <h3>Black image to white, pen colours kept</h3>
         <p>Dark screenshots turn white and your pen colours stay. White screenshots are left as they are. For wide lecture screenshots, 2 or 4 per A4 sheet is easy to read; for tall phone screenshots, start with 1 or 2.</p>
         <p>To cut out the phone bar or player buttons, use “Page crop” in Layout, or White-out on one page. JPG, JPEG, PNG and WebP all work, and nothing is uploaded.</p>
+        <h3 lang="hi-Latn">Screenshot ko PDF kaise banaye?</h3>
+        <p lang="hi-Latn">Upar “Choose images” par tap karein, saare screenshots ek saath select karein aur “Download PDF” dabayein. Sab ek hi PDF me aa jayenge, aur kaale screenshots white ho jayenge.</p>
         <p><a href="#tool">Choose your screenshots ↑</a></p>
       </div>
     </section>
@@ -424,4 +437,5 @@ import DarkToWhiteFeature from '~/components/DarkToWhiteFeature.astro';
   }
 </style>
 
+<style is:global>.shot-fig{margin:var(--space-5) 0}.shot-fig img{width:100%;height:auto;border-radius:12px;border:1px solid var(--border,#e5e7eb);display:block}.shot-fig figcaption{font-size:.85rem;opacity:.7;text-align:center;margin-top:6px}</style>
 <style is:global>.pb-shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:24px}.pb-shots img{width:100%;height:auto;border-radius:12px;border:1px solid var(--border,#e5e7eb);display:block}.pb-shots figcaption{font-size:.85rem;opacity:.7;text-align:center;margin-top:6px}</style>

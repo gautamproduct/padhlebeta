@@ -661,7 +661,7 @@ export const platforms: readonly Platform[] = [
       'Dark-mode code screenshots and IDE exports are unreadable when printed — muddy grey syntax on a black slab. Converting inverts them into light-theme code that prints sharp, ideal for DSA notes and lab records.',
     materials: [
       { title: 'PDF of screenshots', note: 'Convert with Dark → Light.' },
-      { title: 'Loose PNG/JPG screenshots', note: 'Combine with Image to PDF first.' },
+      { title: 'Loose PNG/JPG screenshots', note: 'Open Dark → Light and tap “Choose images”. They become one PDF.' },
     ],
     defaults: { perSheet: '1', grayscale: true },
     settingsWhy: 'Code needs sharp small text — keep 1 per sheet and pick High quality.',
@@ -669,7 +669,7 @@ export const platforms: readonly Platform[] = [
     faq: [
       {
         q: 'How do I print dark-mode code screenshots?',
-        a: 'Put the screenshots into a PDF with Image to PDF, then convert on this page with Black & white output ticked.',
+        a: 'Open our Dark PDF to White PDF tool, tap “Choose images” and select all the screenshots. They become one white PDF. For the cleanest print, turn on Black & white. If you already have a PDF, convert it on this page.',
       },
     ],
   },
