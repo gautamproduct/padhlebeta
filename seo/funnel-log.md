@@ -85,7 +85,7 @@
 
 **Biggest drop (≥100 entering, main pay path):** wall → signin, 598 → 191 (31.9% retained; 1d 28.0%, down from 34.9% on 18 Dec). offer → pay_click is next at 34.8%. Side path logo_try → logo_dl is lower (27.3%) but not on the pay path.
 
-**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec). Build checked: passes, 442 pages.
+**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
 
 **Suggested (not made):** (1) Fix scripts/funnel.mjs so 'paid' rows store/read the price arm separately from the lifetime group. (2) wall → signin fell to 28% in 1d. Check whether the ₹299 lifetime line (group B) or the "Step 1 of 2" line changed it, by splitting wall → signin by group. (3) Duplicate-payment guard: if an account already has an active pass, show "Pro is already active" instead of the pay button.
 
@@ -115,7 +115,7 @@
 
 **Biggest drop (≥100 entering, main pay path):** wall → signin, 819 → 264 (32.2% retained; 1d 32.4%, recovered from 28.0% on 19 Dec). offer → pay_click comes next at 37.8% (1d 41.7%, up from 32.8%). The logo side path is lower (27.3%) but isn't on the pay path.
 
-**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec). Build checked: passes, 442 pages.
+**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
 
 **Suggested (not made):** (1) Still open: fix scripts/funnel.mjs so 'paid' rows keep the price arm separate from the lifetime group A/B. (2) Split wall → signin by lifetime group, to see whether the ₹299 line affects sign-in. (3) UPI timeouts (4/day) are now the main loss after pay_click. Once the pause lifts, add an honest "finish the payment in your UPI app within a few minutes" note on the return/waiting screen.
 
@@ -145,7 +145,7 @@
 
 **Lifetime ₹299 test:** no ₹299 payments in Razorpay in 7d.
 
-**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec). Build checked: passes, 442 pages.
+**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
 
 **Suggested (not made):** (1) Fix scripts/funnel.mjs so 'paid' rows keep the price arm separate from lifetime group A/B. (2) Split wall -> signin by lifetime group. (3) UPI timeouts remain the main loss after pay_click: once the pause lifts, add an honest "finish the payment in your UPI app within a few minutes" note on the waiting screen.
 
@@ -175,7 +175,7 @@
 
 **Biggest drop (>=100 entering, main pay path):** wall -> signin, 1317 -> 438 (33.3%; 1d 28.5%, down from 38.7% in the morning run's 1d window). offer -> pay_click next at 38.2%.
 
-**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec). Build checked: passes, 442 pages.
+**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
 
 **Suggested (not made):** unchanged from the morning run (keep price arm separate from lifetime group in scripts/funnel.mjs; split wall -> signin by group; a UPI "finish payment in time" note once the pause lifts).
 
@@ -205,7 +205,7 @@
 
 **Biggest drop (>=100 entering, main pay path):** wall -> signin, 1509 -> 493 (32.7%; 1d 27.3%, after 28.5% in last night's run). offer -> pay_click next at 39.4%. The logo side path is lower (27.8%) but off the pay path.
 
-**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec). Build checked: passes, 442 pages.
+**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
 
 **Suggested (not made):** (1) wall -> signin has been under 30% in two 1d windows running; check the signin_err, g_blank and g_fail events first, to see if Google sign-in is failing or students are just leaving. (2) Keep the price arm separate from the lifetime group in scripts/funnel.mjs. (3) A UPI "finish payment in time" note once the pause lifts.
 
@@ -239,7 +239,7 @@
 
 **Google sign-in check (yesterday's suggestion):** signin_err 0 recorded in 7d. g_fail 5 browsers in 7d, 2 in 1d. g_blank 174 browsers vs g_shown 1152 in 7d; 34 vs 262 in 1d. g_blank can also fire when the student has already signed in or closed the card within 2.5s, so it overstates real failures, and one browser can be in both counts. Failed loads and account-check errors are too few to explain the wall -> signin drop; how much of g_blank is real is unknown.
 
-**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec). Build checked: passes, 442 pages.
+**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
 
 **Suggested (not made):** (1) Re-check offer -> pay_click after 2-3 more full days; if it stays under 30%, ask the owner about undoing the new pay-screen text, starting with the "₹30 price ended, it is ₹50 now" line. (2) Fire g_blank only when the sign-in step is still open, so it counts real failures. (3) Keep the price arm separate from the lifetime group in scripts/funnel.mjs.
 
@@ -307,7 +307,7 @@
 
 **Google sign-in check:** g_fail 5 browsers in 7d, 0 in 1d; no signin_err recorded. g_blank 234 vs g_shown 1560 in 7d; 31 vs 246 in 1d (g_blank overstates real failures, see 24 Dec).
 
-**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec). Build checked: passes, 442 pages.
+**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
 
 **Suggested (not made):** (1) Leave the pay screen alone until 29 Dec and compare 27-29 Dec offer -> pay_click with 38.3% (before) and 28.8% (24-26 Dec). (2) Fire g_blank only while the sign-in step is still open. (3) Keep the price arm separate from the lifetime group in scripts/funnel.mjs.
 
@@ -339,7 +339,7 @@
 
 **Follow-up on offer -> pay_click:** last 24h 28 / 71 = 39.4%, back at the 18-23 Dec level (38.3%) after 28.8% on 24-26 Dec. Paid / offer 19 / 71 = 26.8% (24-26 Dec 24.7%; 18-23 Dec 26.2%). This is the first day after the owner removed the "₹30 price ended" note and cut the lifetime split to 30%, and also the first day after Christmas. One day, about 70 students: a good sign, not proof, and it cannot say which of the three caused it.
 
-**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec). Build checked: passes, 442 pages.
+**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
 
 **Run note:** `npx wrangler whoami` (the token refresh at the top of scripts/funnel.mjs) hung for over 30 minutes; the numbers above come from the same queries run with the saved token, which was valid until 23:05 IST. If the token cannot refresh, tomorrow's run will fail until `npx wrangler login` is run by the owner. The Razorpay connector timed out once and worked on retry.
 
@@ -373,7 +373,7 @@
 
 **Follow-up on offer -> pay_click:** the 27-29 Dec comparison (against 38.3% on 18-23 Dec and 28.8% on 24-26 Dec) is still open; it needs the login. Paying students per day are steady (19, 19, 17 so far on 27-29 Dec against 16, 22, 15 on 24-26 Dec), which says nothing clear either way without the offer counts.
 
-**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec). Build checked: passes, 442 pages.
+**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec).
 
 **Suggested (not made):** (1) Renew the Cloudflare login; two days of funnel reads are now missing from this log. (2) Fire g_blank only while the sign-in step is still open. (3) Keep the price arm separate from the lifetime group in scripts/funnel.mjs, and make the script print wrangler's login error and time out instead of hanging.
 
