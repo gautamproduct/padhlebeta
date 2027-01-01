@@ -948,7 +948,12 @@ export function mountStudio(root: HTMLElement) {
   const imageInput = root.querySelector<HTMLInputElement>('[data-cs-images]');
   imageInput?.addEventListener('change', () => { const f = Array.from(imageInput.files ?? []); imageInput.value = ''; addFiles(f, true); });
   addInput.addEventListener('change', () => { const f = Array.from(addInput.files ?? []); addInput.value = ''; addFiles(f, false); });
-  drop.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('label, button')) input.click(); });
+  drop.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    // A label passes its click on to its input, which bubbles here too: ignore it, or the PDF window opens over the image one.
+    if (t.closest('label, button, input')) return;
+    (imageInput && t.closest('.cs-drop__hint--images') ? imageInput : input).click();
+  });
   drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('is-over'); });
   drop.addEventListener('dragleave', () => drop.classList.remove('is-over'));
   drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('is-over'); addFiles(Array.from(e.dataTransfer?.files ?? []), true); });
