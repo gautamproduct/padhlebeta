@@ -21,6 +21,8 @@ export type Intent = {
   /** Short label used when linking to this page. */
   linkText: string;
   /** Optional in-text link to a sibling page, with exact-match anchor, so each page owns its own query. */
+  /** The converter on this page also takes screenshots. */
+  images?: boolean;
   seeAlso?: { before: string; anchor: string; slug: string; after: string };
 };
 
@@ -1117,6 +1119,83 @@ export const intents: readonly Intent[] = [
       {
         q: 'Which tool saves the most ink?',
         a: 'The one that leaves the paper truly white. If the background is still light grey after converting, the printer uses ink on the whole page, so check the result before printing.',
+      },
+    ],
+  },
+  {
+    slug: 'screenshot-to-pdf-notes',
+    lang: 'en-IN',
+    images: true,
+    title: 'Screenshot to PDF Notes – Lecture Screenshots, White A4',
+    h1: 'Turn lecture screenshots into PDF notes',
+    answer:
+      'Choose all your lecture screenshots at once. Each one becomes a page, dark screens turn white, and you can fit up to 64 on one A4 sheet before you download the PDF.',
+    description:
+      'Combine lecture screenshots into one PDF. Dark screens turn white, pen colours stay, several fit on an A4 page. Nothing is uploaded. First PDF is free.',
+    eyebrow: 'Screenshots → printable notes',
+    linkText: 'Screenshot to PDF notes',
+    intro:
+      'Screenshots from a video class pile up in the gallery and never get revised. Put a whole chapter in one PDF, in order, clean enough to print and write on.',
+    defaults: { perSheet: '4' },
+    sections: [
+      {
+        h2: 'How to make PDF notes from screenshots',
+        body: [
+          'Tap “Choose screenshots” and select every screenshot of the chapter. Untick the ones you don’t need. To change the order, drag the small pages on a laptop.',
+          'Pick how many go on one sheet, check the “Printed sheet” view, then download. You can add a PDF to the same file too, such as the teacher’s own notes.',
+        ],
+      },
+      {
+        h2: 'Why not just use a normal image to PDF tool?',
+        body: [
+          'A normal converter keeps the screenshot as it is. If the class had a black board, the PDF has a black page, and the printer covers the whole sheet in ink.',
+          'Here, dark screenshots become white pages with dark writing. Red, green and blue pens keep their colour, and yellow is printed darker so you can read it on paper. White screenshots stay as they are.',
+        ],
+      },
+      {
+        h2: 'How many screenshots per page?',
+        body: [
+          'For wide screenshots from a laptop or a phone held sideways, 2 or 4 per A4 sheet is easy to read. Use 6 or more only for quick revision. For tall phone screenshots, start with 2 and check the preview.',
+        ],
+      },
+      {
+        h2: 'Cut out the phone bar and player buttons',
+        body: [
+          'In Layout, “Page crop” trims the edges of every screenshot by the same amount. For one page, use White-out to cover a logo, a chat box or the play button.',
+          'Screenshots look best when the video is full screen, at the highest quality, with the controls hidden.',
+        ],
+      },
+      {
+        h2: 'Your screenshots stay with you',
+        body: [
+          'The PDF is made inside your browser and the screenshots are not uploaded. Use it for your own study, and don’t share paid course material.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: 'How do I convert multiple screenshots to one PDF?',
+        a: 'Choose all the screenshots together on this page. They open as pages in one file. Pick how many go on a sheet and download one PDF.',
+      },
+      {
+        q: 'Is it free?',
+        a: 'The first PDF is free without signing in. After that, unlimited PDFs need a one-time Pro pass, with no auto-renewal.',
+      },
+      {
+        q: 'Can I turn YouTube lecture screenshots into notes?',
+        a: 'Yes. Take the screenshots yourself while watching, then choose them here. The tool does not download anything from YouTube.',
+      },
+      {
+        q: 'Will black screenshots print in white?',
+        a: 'Yes. Dark screenshots are detected and turned white. You can switch this on or off for any page.',
+      },
+      {
+        q: 'Can I copy or search the text in the PDF?',
+        a: 'No. Every page is a picture, so the text can’t be searched. It is made for reading and printing.',
+      },
+      {
+        q: 'Does it work on a phone?',
+        a: 'Yes, in Chrome on Android and Safari on iPhone. Use PNG or JPG screenshots. For a very long chapter, make two smaller PDFs if the phone slows down.',
       },
     ],
   },

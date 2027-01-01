@@ -14,8 +14,11 @@ export interface Props {
   dropTitle?: string;
   /** Starting values, e.g. { perSheet: '2', grayscale: true } from platform pages. */
   defaults?: Record<string, string | number | boolean | undefined>;
+  /** Also take screenshots and photos, one page each. */
+  images?: boolean;
 }
-const { dropTitle = 'Drop your dark notes PDF here', defaults = {} } = Astro.props;
+const { dropTitle = 'Drop your dark notes PDF here', defaults = {}, images = false } = Astro.props;
+const accept = images ? 'application/pdf,.pdf,image/png,image/jpeg,image/webp' : 'application/pdf,.pdf';
 const per = Number(defaults.perSheet ?? 1);
 const init = {
   invertMode: defaults.mode === 'all' ? 'all' : 'auto',
@@ -32,12 +35,12 @@ const sliders = [
 ];
 ---
 
-<div class="cs" data-studio data-init={JSON.stringify(init)} data-sample={url('/sample-dark-notes.pdf')}>
+<div class="cs" data-studio data-init={JSON.stringify(init)} data-sample={url('/sample-dark-notes.pdf')} data-images={images ? 'true' : undefined}>
   <div class="cs-drop" data-cs-drop>
-    <input type="file" id="cs-file" class="sr-only" accept="application/pdf,.pdf" multiple data-cs-input />
+    <input type="file" id="cs-file" class="sr-only" accept={accept} multiple data-cs-input />
     <svg class="cs-drop__icon" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 18v-6M9 14l3-3 3 3"/></svg>
     <p class="cs-drop__title">{dropTitle}</p>
-    <label for="cs-file" class="cs-drop__button">Choose PDF</label>
+    <label for="cs-file" class="cs-drop__button">{images ? 'Choose screenshots' : 'Choose PDF'}</label>
     <p class="cs-drop__hint">or drop it here · preview &amp; customise before you download</p>
     <button type="button" class="cs-drop__sample" data-cs-sample>No PDF handy? <u>Try a sample</u> →</button>
     <p class="cs-drop__error" role="alert" data-cs-drop-error hidden></p>
@@ -50,8 +53,8 @@ const sliders = [
         <span data-cs-file>—</span>
       </div>
       <div class="cs-top__actions">
-        <label class="cs-btn cs-btn--ghost" for="cs-file-add">+ Add PDF</label>
-        <input type="file" id="cs-file-add" class="sr-only" accept="application/pdf,.pdf" multiple data-cs-add />
+        <label class="cs-btn cs-btn--ghost" for="cs-file-add">{images ? '+ Add more' : '+ Add PDF'}</label>
+        <input type="file" id="cs-file-add" class="sr-only" accept={accept} multiple data-cs-add />
         <button type="button" class="cs-btn cs-btn--ghost" data-cs-restart>Start over</button>
         <button type="button" class="cs-btn cs-btn--icon" data-cs-close aria-label="Close editor">✕</button>
       </div>
@@ -589,6 +592,5 @@ const sliders = [
     .cs-t__inc::after, .cs-t__inv::after { content: "" ; position: absolute; inset: -12px; }
     .cs-t__inc, .cs-t__inv { position: relative; }
     [data-cs-all], [data-cs-none] { min-height: 40px; min-width: 52px; padding: 0 12px; }
-    .cs-pane input[type=checkbox] { width: 22px; height: 22px; }
   }
 </style>

@@ -186,6 +186,28 @@ export function mountStudio(root: HTMLElement) {
 
   // ---------- helpers ----------
   const isPdf = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+  /** Pages that set data-images also take screenshots and photos; each one becomes a page. */
+  const takesImages = root.dataset.images === 'true';
+  const isImage = (f: File) => takesImages && (/^image\//.test(f.type) || /\.(png|jpe?g|webp|heic)$/i.test(f.name));
+  /** All chosen images as one PDF, one image per page, so the rest of the editor works unchanged. */
+  async function imagesToPdf(imgs: File[]): Promise<Uint8Array> {
+    const { PDFDocument } = await getPdfLib();
+    const out = await PDFDocument.create();
+    for (const f of imgs) {
+      const bmp = await createImageBitmap(f).catch(() => { throw new Error(`image:${f.name}`); });
+      const k = Math.min(1, Math.sqrt(8_000_000 / (bmp.width * bmp.height))); // phone memory
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * k);
+      c.height = Math.round(bmp.height * k);
+      c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+      bmp.close();
+      const jpg = await out.embedJpg(await canvasToBytes(c, 'image/jpeg', 0.95));
+      const pt = A4[1] / Math.max(c.width, c.height);
+      out.addPage([c.width * pt, c.height * pt]).drawImage(jpg, { x: 0, y: 0, width: c.width * pt, height: c.height * pt });
+      c.width = 0;
+    }
+    return out.save();
+  }
   const invertFor = (p: Page) =>
     s.invertMode === 'all' ? true : s.invertMode === 'off' ? false : s.invertMode === 'custom' ? p.invert : p.dark;
   const enhanceFor = (p: Page, forThumb = false): Enhance => ({
@@ -229,10 +251,11 @@ export function mountStudio(root: HTMLElement) {
 
   // ---------- loading ----------
   async function addFiles(files: File[], replace: boolean) {
-    const pdfs = files.filter(isPdf);
+    const images = files.filter(isImage);
+    const pdfs = files.filter((f) => isPdf(f) || isImage(f));
     dropErr.hidden = true;
     if (!pdfs.length) {
-      dropErr.textContent = files.length ? `“${files[0].name}” isn’t a PDF. Choose a .pdf file — photos of notes? Use Image to PDF first.` : '';
+      dropErr.textContent = files.length && takesImages ? `“${files[0].name}” can’t be opened here. Choose screenshots (PNG or JPG) or a PDF.` : files.length ? `“${files[0].name}” isn’t a PDF. Choose a .pdf file — photos of notes? Use Image to PDF first.` : '';
       dropErr.hidden = !files.length;
       return;
     }
@@ -240,16 +263,17 @@ export function mountStudio(root: HTMLElement) {
       pages = [];
       current = 0;
       previewCache = null;
-      baseName = pdfs[0].name.replace(/\.pdf$/i, '') || 'notes';
+      baseName = isPdf(pdfs[0]) ? pdfs[0].name.replace(/\.pdf$/i, '') || 'notes' : 'screenshot-notes';
       filenameInput.value = `${baseName}-print-ready`;
     }
     openWorkspace();
-    showBusy('Reading your PDF…', 'loading');
+    showBusy(images.length ? 'Reading your screenshots…' : 'Reading your PDF…', 'loading');
     const pdfjs = await getPdfJs();
     const fresh: Page[] = [];
     try {
       for (const f of pdfs) {
-        const doc = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise;
+        if (isImage(f) && f !== images[0]) continue; // all images load together, in the order chosen
+        const doc = await pdfjs.getDocument({ data: isImage(f) ? await imagesToPdf(images) : await f.arrayBuffer() }).promise;
         for (let n = 1; n <= doc.numPages; n++) {
           const pg = await doc.getPage(n);
           const vp = pg.getViewport({ scale: 1 });
@@ -261,7 +285,9 @@ export function mountStudio(root: HTMLElement) {
       hideBusy('loading');
       if (!pages.length) closeWorkspace();
       const msg = String(err?.message ?? '');
-      dropErr.textContent = /password/i.test(msg)
+      dropErr.textContent = msg.startsWith('image:')
+        ? `“${msg.slice(6)}” could not be opened. Use a PNG or JPG screenshot.`
+        : /password/i.test(msg)
         ? 'This PDF is password-protected. Open it, save a copy without the password, then try again.'
         : 'This file looks damaged or isn’t a real PDF. Try downloading it again from your coaching app.';
       dropErr.hidden = false;
