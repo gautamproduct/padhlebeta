@@ -665,7 +665,7 @@ export const platforms: readonly Platform[] = [
     ],
     defaults: { perSheet: '1', grayscale: true },
     settingsWhy: 'Code needs sharp small text — keep 1 per sheet and pick High quality.',
-    tips: ['Syntax colours invert to their complements; tick Black & white for the cleanest print.'],
+    tips: ['Syntax colours are kept, with bright ones printed darker; tick Black & white for the cleanest print.'],
     faq: [
       {
         q: 'How do I print dark-mode code screenshots?',

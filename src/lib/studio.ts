@@ -109,7 +109,7 @@ type Settings = Omit<Enhance, 'invert'> & {
   perPage: number | null;
 };
 
-const DEFAULT_ENHANCE = { forceWhite: true, grayscale: false, brightness: 100, contrast: 110, sharpen: 25, eraseTop: 8, eraseBottom: 6, eraseOn: false };
+const DEFAULT_ENHANCE = { keepInk: true, forceWhite: true, grayscale: false, brightness: 100, contrast: 110, sharpen: 25, eraseTop: 8, eraseBottom: 6, eraseOn: false };
 const DARK_THRESHOLD = 110;
 const THUMB_W = 240;
 const A4: [number, number] = [595.28, 841.89];
@@ -190,6 +190,7 @@ export function mountStudio(root: HTMLElement) {
     s.invertMode === 'all' ? true : s.invertMode === 'off' ? false : s.invertMode === 'custom' ? p.invert : p.dark;
   const enhanceFor = (p: Page, forThumb = false): Enhance => ({
     invert: invertFor(p),
+    keepInk: s.keepInk,
     grayscale: s.grayscale,
     forceWhite: s.forceWhite,
     brightness: s.brightness,

@@ -15,6 +15,51 @@ export function meanLuminance(img: ImageData): number {
   return n ? sum / n : 255;
 }
 
+/**
+ * The page's own dark background colour (black, grey, navy, green board…): the most common dark
+ * colour on a sparse grid. Returns black when no dark colour covers at least a fifth of the page.
+ */
+export function darkBackground(img: ImageData): [number, number, number] {
+  const d = img.data;
+  const bins = new Map<number, [number, number, number, number]>();
+  let n = 0;
+  for (let p = 0; p < d.length; p += 4 * 17) {
+    n++;
+    const r = d[p], g = d[p + 1], b = d[p + 2];
+    if (0.299 * r + 0.587 * g + 0.114 * b > 90) continue;
+    const key = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+    const e = bins.get(key);
+    if (e) { e[0]++; e[1] += r; e[2] += g; e[3] += b; } else bins.set(key, [1, r, g, b]);
+  }
+  let best: [number, number, number, number] | undefined;
+  for (const e of bins.values()) if (!best || e[0] > best[0]) best = e;
+  return best && best[0] > n * 0.2 ? [best[1] / best[0], best[2] / best[0], best[3] / best[0]] : [0, 0, 0];
+}
+
+/** Brightest a pen stroke may print, 0–1: bright yellow or cyan would vanish on white paper. */
+const INK_MAX_LUMA = 0.42;
+/** Anything this close to the background (0–1) is haze, not ink. */
+const HAZE = 0.2;
+
+/**
+ * Dark page → white page with the pen colours kept: lightness flips, hue stays. Red stays red,
+ * yellow prints as a darker gold, white ink becomes black.
+ */
+function invertKeepHue(d: Uint8ClampedArray, [br, bg, bb]: [number, number, number], dropHaze: boolean) {
+  const kr = 1 / (255 - br), kg = 1 / (255 - bg), kb = 1 / (255 - bb);
+  for (let p = 0; p < d.length; p += 4) {
+    const r = Math.max(0, (d[p] - br) * kr), g = Math.max(0, (d[p + 1] - bg) * kg), b = Math.max(0, (d[p + 2] - bb) * kb);
+    const max = Math.max(r, g, b);
+    if (dropHaze && max < HAZE) { d[p] = d[p + 1] = d[p + 2] = 255; continue; }
+    const shift = 1 - max - Math.min(r, g, b);
+    let R = r + shift, G = g + shift, B = b + shift;
+    const luma = 0.299 * R + 0.587 * G + 0.114 * B;
+    const cap = 1 - (1 - INK_MAX_LUMA) * max;
+    if (luma > cap) { const k = cap / luma; R *= k; G *= k; B *= k; }
+    d[p] = R * 255; d[p + 1] = G * 255; d[p + 2] = B * 255;
+  }
+}
+
 export type PixelOpts = {
   invert?: boolean;
   grayscale?: boolean;
@@ -50,6 +95,8 @@ export function transformPixels(img: ImageData, { invert = false, grayscale = fa
 
 export type Enhance = {
   invert: boolean;
+  /** When inverting, keep each pen's own colour instead of its opposite. */
+  keepInk?: boolean;
   grayscale: boolean;
   /** Snap near-white pixels to pure white. */
   forceWhite: boolean;
@@ -74,9 +121,13 @@ export function applyEnhance(img: ImageData, e: Enhance) {
   const b = e.brightness / 100;
   const c = e.contrast / 100;
   const tone = b !== 1 || c !== 1;
+  // Black & white needs no hue, so it keeps the plain invert.
+  const keepInk = e.invert && !!e.keepInk && !e.grayscale;
+  if (keepInk) invertKeepHue(d, darkBackground(img), e.forceWhite);
+  const invert = e.invert && !keepInk;
   for (let p = 0; p < d.length; p += 4) {
     let r = d[p], g = d[p + 1], bl = d[p + 2];
-    if (e.invert) { r = 255 - r; g = 255 - g; bl = 255 - bl; }
+    if (invert) { r = 255 - r; g = 255 - g; bl = 255 - bl; }
     if (tone) {
       r = (r * b - 128) * c + 128;
       g = (g * b - 128) * c + 128;
