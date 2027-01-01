@@ -121,6 +121,25 @@ function safeEq(a: string, b: string): boolean {
   return d === 0;
 }
 
+/**
+ * The Razorpay account is shared with other sites (e.g. yespyq), which label their orders notes.site.
+ * True only when a payment or its order carries another site's label. PadhleBeta payments have no label,
+ * and if the order cannot be read we treat the payment as ours, so a paying student is never blocked.
+ */
+const otherLabel = (notes: any) => { const s = String(notes?.site ?? '').trim().toLowerCase(); return !!s && !s.startsWith('padhlebeta'); };
+async function fromOtherSite(env: Env, p: any, order?: any): Promise<boolean> {
+  if (otherLabel(p?.notes) || otherLabel(order?.notes)) return true;
+  if (order?.notes || !p?.order_id || !env.RZP_KEY_ID || !env.RZP_KEY_SECRET) return false;
+  try {
+    const r = await fetch('https://api.razorpay.com/v1/orders/' + encodeURIComponent(String(p.order_id)), {
+      headers: { Authorization: 'Basic ' + btoa(env.RZP_KEY_ID + ':' + env.RZP_KEY_SECRET) },
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!r.ok) { console.log('[site] order', r.status); return false; }
+    return otherLabel(((await r.json()) as any).notes);
+  } catch (e) { console.log('[site] order lookup failed', String(e)); return false; }
+}
+
 async function webhook(req: Request, env: Env): Promise<Response> {
   const raw = await req.text();
   if (raw.length > 100_000) return new Response('too large', { status: 413 });
@@ -130,6 +149,8 @@ async function webhook(req: Request, env: Env): Promise<Response> {
   let ev: any;
   try { ev = JSON.parse(raw); } catch { return new Response('bad json', { status: 400 }); }
   const p = ev?.payload?.payment?.entity;
+  const ours = p && PAID_PAISE.has(p.amount) && ['payment.captured', 'order.paid', 'payment.failed'].includes(ev.event);
+  if (ours && (await fromOtherSite(env, p, ev.payload?.order?.entity))) return new Response('ok'); // another site's payment
   // Only full ₹30 captured payments count (the account also takes other payments).
   if ((ev.event === 'payment.captured' || ev.event === 'order.paid') && p?.status === 'captured' && PAID_PAISE.has(p.amount) && p.currency === 'INR') {
     const key = normEmail(String(p.email ?? ''));
@@ -338,6 +359,8 @@ export async function watchdog(env: Env, now = Date.now()): Promise<string[]> {
     if (now - p.created_at * 1000 < 10 * 60e3) continue; // give the webhook 10 minutes first
     const key = normEmail(String(p.email ?? p.notes?.email ?? ''));
     if (!key) continue;
+    if ((await getPass(env, key))?.payments.includes(String(p.id))) continue; // already counted
+    if (await fromOtherSite(env, p)) continue;
     const fresh = await grant(env, key, String(p.id), Number(p.created_at) * 1000, p.amount === YEAR_PAISE ? YEAR_MS : PASS_MS);
     if (fresh) fixed.push(`${key} ₹${p.amount / 100} ${p.id}`);
   }
