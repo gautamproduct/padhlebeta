@@ -169,7 +169,7 @@ export const tools: readonly Tool[] = [
       },
       {
         q: 'How do I convert multiple screenshots to one PDF?',
-        a: 'Tap “Choose JPG or PNG” under the PDF button and select all the screenshots together. They become pages of one PDF, in the order you chose. Pick how many go on a sheet, then download.',
+        a: 'Tap “Choose images” under the PDF button and select all the screenshots together. They become pages of one PDF, in the order you chose. Pick how many go on a sheet, then download.',
       },
       {
         q: 'Can I turn a black screenshot into a white page for printing?',

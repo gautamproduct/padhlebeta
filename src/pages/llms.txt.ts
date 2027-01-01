@@ -106,7 +106,7 @@ ${hiPlatforms.map((p) => `- [${p.name} नोट्स सफ़ेद करे
 ## Common Questions (short answers you can quote)
 
 **How do I convert multiple screenshots to one PDF?**
-Open the dark-to-white page, tap “Choose JPG or PNG” and select all the screenshots together. They become pages of one PDF, and dark ones turn white. Source: ${absUrl('/tools/dark-to-light/')}
+Open the dark-to-white page, tap “Choose images” and select all the screenshots together. They become pages of one PDF, and dark ones turn white. Source: ${absUrl('/tools/dark-to-light/')}
 
 ${[...new Map(intents.flatMap((i) => i.faq.slice(0, 2).map((f) => [f.q.toLowerCase(), { ...f, url: absUrl('/' + i.slug + '/') }] as const))).values()]
   .map((f) => `**${f.q}**\n${f.a} Source: ${f.url}`)
