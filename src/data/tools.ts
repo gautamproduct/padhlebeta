@@ -134,6 +134,7 @@ export const tools: readonly Tool[] = [
       'Auto mode leaves already-white pages (covers, questions) untouched',
       '2, 4 or 6 slides per sheet cuts paper cost by up to 83%',
       '“Clean background” removes the grey toner haze other converters leave',
+      'Works with screenshots too — JPG, PNG and WebP become one PDF',
       'Runs in your browser — your notes never leave your device',
     ],
     steps: [
@@ -166,6 +167,18 @@ export const tools: readonly Tool[] = [
         q: 'Is the output text-searchable?',
         a: 'The output is image-based so it prints exactly as it looks. If you need to search the text, keep the original PDF for reading on screen and use this version for printing.',
       },
+      {
+        q: 'How do I convert multiple screenshots to one PDF?',
+        a: 'Tap “Choose JPG or PNG” under the PDF button and select all the screenshots together. They become pages of one PDF, in the order you chose. Pick how many go on a sheet, then download.',
+      },
+      {
+        q: 'Can I turn a black screenshot into a white page for printing?',
+        a: 'Yes. Dark screenshots are detected and turned into white pages with dark writing, and pen colours are kept. White screenshots stay as they are.',
+      },
+      {
+        q: 'Can I make PDF notes from YouTube lecture screenshots?',
+        a: 'Yes. Take the screenshots yourself while watching, then choose them here. The tool does not download anything from YouTube.',
+      },
     ],
     keywords: [
       'dark pdf to light pdf',
@@ -173,6 +186,10 @@ export const tools: readonly Tool[] = [
       'invert pdf colors for printing',
       'print dark slides without wasting ink',
       'pdf background white kaise kare',
+      'screenshot to pdf',
+      'multiple screenshots to one pdf',
+      'jpg to pdf white background',
+      'lecture screenshots to pdf notes',
     ],
   },
   {

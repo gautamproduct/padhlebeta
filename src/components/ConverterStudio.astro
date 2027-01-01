@@ -14,11 +14,10 @@ export interface Props {
   dropTitle?: string;
   /** Starting values, e.g. { perSheet: '2', grayscale: true } from platform pages. */
   defaults?: Record<string, string | number | boolean | undefined>;
-  /** Also take screenshots and photos, one page each. */
+  /** Also take screenshots and photos, one page each. They get their own button: one picker for both makes phones ask "Camera, Photos or Files?" before every PDF. */
   images?: boolean;
 }
 const { dropTitle = 'Drop your dark notes PDF here', defaults = {}, images = false } = Astro.props;
-const accept = images ? 'application/pdf,.pdf,image/png,image/jpeg,image/webp' : 'application/pdf,.pdf';
 const per = Number(defaults.perSheet ?? 1);
 const init = {
   invertMode: defaults.mode === 'all' ? 'all' : 'auto',
@@ -37,11 +36,17 @@ const sliders = [
 
 <div class="cs" data-studio data-init={JSON.stringify(init)} data-sample={url('/sample-dark-notes.pdf')} data-images={images ? 'true' : undefined}>
   <div class="cs-drop" data-cs-drop>
-    <input type="file" id="cs-file" class="sr-only" accept={accept} multiple data-cs-input />
+    <input type="file" id="cs-file" class="sr-only" accept="application/pdf,.pdf" multiple data-cs-input />
     <svg class="cs-drop__icon" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 18v-6M9 14l3-3 3 3"/></svg>
     <p class="cs-drop__title">{dropTitle}</p>
-    <label for="cs-file" class="cs-drop__button">{images ? 'Choose screenshots' : 'Choose PDF'}</label>
+    <label for="cs-file" class="cs-drop__button">Choose PDF</label>
     <p class="cs-drop__hint">or drop it here · preview &amp; customise before you download</p>
+    {images && (
+      <>
+        <input type="file" id="cs-images" class="sr-only" accept="image/png,image/jpeg,image/webp" multiple data-cs-images />
+        <label for="cs-images" class="cs-drop__sample cs-drop__images">Have screenshots? <u>Choose JPG or PNG</u></label>
+      </>
+    )}
     <button type="button" class="cs-drop__sample" data-cs-sample>No PDF handy? <u>Try a sample</u> →</button>
     <p class="cs-drop__error" role="alert" data-cs-drop-error hidden></p>
   </div>
@@ -53,8 +58,8 @@ const sliders = [
         <span data-cs-file>—</span>
       </div>
       <div class="cs-top__actions">
-        <label class="cs-btn cs-btn--ghost" for="cs-file-add">{images ? '+ Add more' : '+ Add PDF'}</label>
-        <input type="file" id="cs-file-add" class="sr-only" accept={accept} multiple data-cs-add />
+        <label class="cs-btn cs-btn--ghost" for="cs-file-add" data-cs-add-label>+ Add PDF</label>
+        <input type="file" id="cs-file-add" class="sr-only" accept="application/pdf,.pdf" multiple data-cs-add />
         <button type="button" class="cs-btn cs-btn--ghost" data-cs-restart>Start over</button>
         <button type="button" class="cs-btn cs-btn--icon" data-cs-close aria-label="Close editor">✕</button>
       </div>
@@ -305,6 +310,7 @@ const sliders = [
   .cs-drop__button:hover { background: var(--accent-hover); }
   .cs-drop input:focus-visible + .cs-drop__icon + .cs-drop__title + .cs-drop__button { outline: 2px solid var(--accent); outline-offset: 3px; }
   .cs-drop__hint { font-family: var(--font-ui); font-size: 0.875rem; color: var(--fg-muted); margin: var(--space-3) 0 0; }
+  .cs-drop__images { display: block; width: fit-content; margin-inline: auto; }
   .cs-drop__sample { margin-top: var(--space-4); border: 0; background: none; cursor: pointer; font-family: var(--font-ui); font-size: 0.875rem; font-weight: 600; color: var(--accent); }
   .cs-drop__error { margin: var(--space-4) auto 0; max-width: 32rem; font-family: var(--font-ui); font-size: 0.9375rem; color: #B91C1C; }
   :global(html[data-theme='dark']) .cs-drop__error { color: #FCA5A5; }

@@ -61,6 +61,7 @@ export default defineConfig({
   site: SITE,
   base: BASE,
   trailingSlash: 'ignore',
+  redirects: { '/screenshot-to-pdf-notes': `${BASE_PREFIX}/tools/dark-to-light/` },
   build: {
     format: 'directory',
     // Inline page CSS: removes render-blocking stylesheet requests.

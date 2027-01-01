@@ -299,6 +299,10 @@ export function mountStudio(root: HTMLElement) {
       previewCache = null;
       baseName = isPdf(pdfs[0]) ? pdfs[0].name.replace(/\.pdf$/i, '') || 'notes' : 'screenshot-notes';
       filenameInput.value = `${baseName}-print-ready`;
+      // Adding to screenshots usually means more screenshots.
+      const withImages = images.length > 0;
+      addInput.accept = withImages ? 'image/png,image/jpeg,image/webp,application/pdf,.pdf' : 'application/pdf,.pdf';
+      $('[data-cs-add-label]').textContent = withImages ? '+ Add more' : '+ Add PDF';
     }
     openWorkspace();
     showBusy(images.length ? 'Reading your screenshots…' : 'Reading your PDF…', 'loading');
@@ -941,6 +945,8 @@ export function mountStudio(root: HTMLElement) {
 
   // ---------- entry points ----------
   input.addEventListener('change', () => { const f = Array.from(input.files ?? []); input.value = ''; addFiles(f, true); });
+  const imageInput = root.querySelector<HTMLInputElement>('[data-cs-images]');
+  imageInput?.addEventListener('change', () => { const f = Array.from(imageInput.files ?? []); imageInput.value = ''; addFiles(f, true); });
   addInput.addEventListener('change', () => { const f = Array.from(addInput.files ?? []); addInput.value = ''; addFiles(f, false); });
   drop.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('label, button')) input.click(); });
   drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('is-over'); });

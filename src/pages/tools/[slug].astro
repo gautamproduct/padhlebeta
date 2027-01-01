@@ -82,7 +82,7 @@ import DarkToWhiteFeature from '~/components/DarkToWhiteFeature.astro';
         <div class="d2w-entry">
           <DarkToWhiteFeature mode="pick" heading="h1" title="Dark PDF & PPT notes → white, printable A4" />
           <div id="tool" class="tool-card d2w-entry__tool">
-            <ConverterStudio dropTitle="Drop your dark PDF here" />
+            <ConverterStudio images dropTitle="Drop your dark PDF here" />
           </div>
         </div>
       ) : (
@@ -177,6 +177,19 @@ import DarkToWhiteFeature from '~/components/DarkToWhiteFeature.astro';
       </div>
     </div>
   </section>
+
+  {tool.slug === 'dark-to-light' && (
+    <section class="section section--tight" id="screenshot-to-pdf">
+      <div class="container prose">
+        <span class="eyebrow">Screenshots too</span>
+        <h2 style="margin-top: var(--space-3)">Screenshot to PDF: turn lecture screenshots into white notes</h2>
+        <p>Have screenshots instead of a PDF? Tap “Choose JPG or PNG” under the PDF button and pick all of them together. Each screenshot becomes one page of a single PDF, in the order you chose.</p>
+        <p>Dark screenshots turn white and your pen colours stay. White screenshots are left as they are. For wide lecture screenshots, 2 or 4 per A4 sheet is easy to read; for tall phone screenshots, start with 1 or 2.</p>
+        <p>To cut out the phone bar or player buttons, use “Page crop” in Layout, or White-out on one page. JPG, JPEG, PNG and WebP all work, and nothing is uploaded.</p>
+        <p><a href="#tool">Choose your screenshots ↑</a></p>
+      </div>
+    </section>
+  )}
 
   {guides.length > 0 && (
     <section class="section section--tight">
