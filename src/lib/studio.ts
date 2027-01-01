@@ -11,7 +11,8 @@ import { ENABLED, hasPass, setProOnly, track } from './paywall';
 
 import { getPdfJs, getPdfLib, canvasToBytes, downloadNotesPdf } from './pdf-runtime';
 import { applyEnhance, meanLuminance, type Enhance } from './pdf-pixels';
-import { nUpGrid } from './pdf-pages-per-sheet';
+import { nUpGrid, sheetArea } from './pdf-pages-per-sheet';
+import { contentMap, isBlank, trimBox, MAP_W, type Box, type ContentMap } from './pdf-content';
 import { consumeHandoff, recordRecentTool } from './workspace';
 
 type PdfDoc = Awaited<ReturnType<Awaited<ReturnType<typeof getPdfJs>>['getDocument']>['promise']>;
@@ -24,6 +25,10 @@ type Page = {
   heightPt: number;
   include: boolean;
   dark: boolean;
+  /** Nothing is written on it. */
+  blank?: boolean;
+  /** Where the writing is; made when edge trim is first used. */
+  map?: ContentMap;
   /** Used when invert mode is "custom". */
   invert: boolean;
   thumb?: ImageData;
@@ -65,15 +70,15 @@ function applyEdits(img: ImageData, orig: ImageData, edits: Edits): ImageData {
   return ctx.getImageData(0, 0, W, H);
 }
 
-/** Cut `pct`% off every edge. */
-function cropImage(img: ImageData, pct: number): ImageData {
-  if (!pct) return img;
+/** Cut the given share off each edge. */
+function cropImage(img: ImageData, { l, t, r, b }: Box): ImageData {
+  if (!l && !t && !r && !b) return img;
   const W = img.width, H = img.height;
-  const dx = Math.round(W * pct / 100), dy = Math.round(H * pct / 100);
+  const dx = Math.round(W * l), dy = Math.round(H * t);
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const ctx = c.getContext('2d', { willReadFrequently: true })!;
   ctx.putImageData(img, 0, 0);
-  return ctx.getImageData(dx, dy, Math.max(1, W - dx * 2), Math.max(1, H - dy * 2));
+  return ctx.getImageData(dx, dy, Math.max(1, W - dx - Math.round(W * r)), Math.max(1, H - dy - Math.round(H * b)));
 }
 
 function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke, W: number, H: number) {
@@ -105,6 +110,14 @@ type Settings = Omit<Enhance, 'invert'> & {
   eraseOn: boolean;
   /** % trimmed off every edge (page crop). */
   crop: number;
+  /** Leave out pages with nothing on them. */
+  skipBlank: boolean;
+  /** Cut the empty space around the writing, page by page. */
+  autoTrim: boolean;
+  numbers: boolean;
+  bind: 'none' | 'left' | 'top';
+  /** Both-side printing: binding space swaps sides on the back. */
+  bothSides: boolean;
   /** Set when the grid came from a "slides per page" preset; re-optimised on orientation/page changes. */
   perPage: number | null;
 };
@@ -114,6 +127,7 @@ const DARK_THRESHOLD = 110;
 const THUMB_W = 240;
 const A4: [number, number] = [595.28, 841.89];
 const MM = 72 / 25.4;
+const BIND_MM = 12;
 
 /** Small, quick celebration when a PDF downloads. Skipped for reduced-motion users. */
 function confetti() {
@@ -153,6 +167,11 @@ export function mountStudio(root: HTMLElement) {
     paper: init.paper ?? 'a4',
     quality: 150,
     crop: 0,
+    skipBlank: true,
+    autoTrim: false,
+    numbers: false,
+    bind: 'none',
+    bothSides: false,
   };
 
   const drop = $('[data-cs-drop]');
@@ -223,9 +242,24 @@ export function mountStudio(root: HTMLElement) {
   });
   const included = () => pages.filter((p) => p.include);
   const perSheet = () => s.cols * s.rows;
-  const cropK = () => 1 - (2 * s.crop) / 100;
-  const pw = (p: Page) => p.widthPt * cropK();
-  const ph = (p: Page) => p.heightPt * cropK();
+  /** What is cut off this page: the crop slider, or the automatic trim where that cuts more. */
+  const boxFor = (p: Page): Box => {
+    const c = s.crop / 100;
+    if (!s.autoTrim || !p.map) return { l: c, t: c, r: c, b: c };
+    const gone = p.edits.flatMap((e) => (e.k === 'cover' ? [e.r] : []));
+    if (s.eraseOn) gone.push({ x: 0, y: 0, w: 1, h: s.eraseTop / 100 }, { x: 0, y: 1 - s.eraseBottom / 100, w: 1, h: s.eraseBottom / 100 });
+    const keep = p.edits.flatMap((e) => {
+      if (e.k === 'keep') return [e.r];
+      if (e.k !== 'pen') return [];
+      const xs = e.s.pts.map((q) => q[0]), ys = e.s.pts.map((q) => q[1]), m = e.s.w;
+      return [{ x: Math.min(...xs) - m, y: Math.min(...ys) - m, w: Math.max(...xs) - Math.min(...xs) + 2 * m, h: Math.max(...ys) - Math.min(...ys) + 2 * m }];
+    });
+    const b = trimBox(p.map, gone, keep);
+    return { l: Math.max(c, b.l), t: Math.max(c, b.t), r: Math.max(c, b.r), b: Math.max(c, b.b) };
+  };
+  const sheetOpts = () => ({ marginMm: s.margin, numbers: s.numbers, bind: s.bind === 'none' ? undefined : { side: s.bind, mm: BIND_MM, flip: s.bind === 'left' && s.bothSides } });
+  const pw = (p: Page) => { const b = boxFor(p); return p.widthPt * (1 - b.l - b.r); };
+  const ph = (p: Page) => { const b = boxFor(p); return p.heightPt * (1 - b.t - b.b); };
   const cloneImg = (img: ImageData) => new ImageData(new Uint8ClampedArray(img.data), img.width, img.height);
 
   async function renderToImage(p: Page, targetWidthPx: number): Promise<ImageData> {
@@ -306,12 +340,51 @@ export function mountStudio(root: HTMLElement) {
       p.thumb = await renderToImage(p, THUMB_W);
       p.dark = meanLuminance(p.thumb) < DARK_THRESHOLD;
       p.invert = p.dark;
+      await checkBlank(p, p.thumb);
       paintThumb(p);
       if (i === 0) { applyPerPage(); syncControls(); updateSummary(); hideBusy('loading'); renderPreview(); }
     }
     hideBusy('loading');
+    // A file with nothing but blank pages: keep them rather than leave nothing to print.
+    if (pages.length && pages.every((p) => p.blank)) setSkipBlank(false);
+    if (s.autoTrim) await mapPages();
+    syncControls();
     renderPreview();
     updateSummary();
+  }
+
+  // ---------- blank pages and edge trim ----------
+  /** Small render first; only pages that look empty get the closer look. */
+  async function checkBlank(p: Page, small: ImageData) {
+    p.blank = isBlank(contentMap(small)) && isBlank((p.map = contentMap(await renderToImage(p, MAP_W))));
+    if (p.blank && s.skipBlank) setInclude(p, false);
+  }
+  function setInclude(p: Page, on: boolean) {
+    p.include = on;
+    const li = thumbsEl.querySelector(`[data-id="${p.id}"]`);
+    li?.classList.toggle('is-excluded', !on);
+    const box = li?.querySelector<HTMLInputElement>('.cs-t__inc');
+    if (box) box.checked = on;
+  }
+  function setSkipBlank(on: boolean) {
+    s.skipBlank = on;
+    pages.forEach((p) => { if (p.blank) setInclude(p, !on); });
+  }
+  let mapJob = 0;
+  let mapping = '';
+  /** Find the writing on every page. Runs in the background; a newer run replaces it. */
+  async function mapPages() {
+    const job = ++mapJob;
+    const todo = pages.filter((p) => !p.map);
+    for (let i = 0; i < todo.length; i++) {
+      if (job !== mapJob || !s.autoTrim) { mapping = ''; return; }
+      mapping = `Checking page ${i + 1} of ${todo.length}…`;
+      $('[data-cs-trim-note]').textContent = mapping;
+      todo[i].map ??= contentMap(await renderToImage(todo[i], MAP_W));
+    }
+    if (job !== mapJob) return;
+    mapping = '';
+    onChange();
   }
 
   // ---------- thumbnails ----------
@@ -383,7 +456,7 @@ export function mountStudio(root: HTMLElement) {
     if (!p.thumb) return;
     let img = cloneImg(p.thumb);
     applyEnhance(img, enhanceFor(p, true));
-    img = cropImage(applyEdits(img, p.thumb, p.edits), s.crop);
+    img = cropImage(applyEdits(img, p.thumb, p.edits), boxFor(p));
     drawImage(p.thumbCanvas, img);
     const li = thumbsEl.querySelector(`[data-id="${p.id}"] .cs-t__inv`);
     li?.setAttribute('aria-pressed', String(invertFor(p)));
@@ -407,6 +480,7 @@ export function mountStudio(root: HTMLElement) {
   let previewJob = 0;
   async function renderPreview() {
     const job = ++previewJob;
+    previewWrap.classList.toggle('has-number', s.numbers && view === 'sheet');
     if (!pages.length) return;
     current = Math.max(0, Math.min(current, pages.length - 1));
     if (view === 'sheet') return renderSheet();
@@ -421,29 +495,31 @@ export function mountStudio(root: HTMLElement) {
     if (!showOriginal) { applyEnhance(img, enhanceFor(p)); img = applyEdits(img, previewCache.img, p.edits); }
     lastPreview = img;
     drawImage(preview, img);
-    if (s.crop && !showOriginal) {
+    const cut = boxFor(p);
+    if ((cut.l || cut.t || cut.r || cut.b) && !showOriginal) {
       const ctx = preview.getContext('2d')!, W = preview.width, H = preview.height;
-      const dx = W * s.crop / 100, dy = H * s.crop / 100;
+      const x0 = W * cut.l, y0 = H * cut.t, x1 = W * (1 - cut.r), y1 = H * (1 - cut.b);
       ctx.save();
       ctx.fillStyle = 'rgba(31,26,51,0.38)';
-      ctx.fillRect(0, 0, W, dy); ctx.fillRect(0, H - dy, W, dy); ctx.fillRect(0, dy, dx, H - 2 * dy); ctx.fillRect(W - dx, dy, dx, H - 2 * dy);
+      ctx.fillRect(0, 0, W, y0); ctx.fillRect(0, y1, W, H - y1); ctx.fillRect(0, y0, x0, y1 - y0); ctx.fillRect(x1, y0, W - x1, y1 - y0);
       ctx.strokeStyle = '#3b5bdb'; ctx.lineWidth = Math.max(2, W / 300); ctx.setLineDash([10, 6]);
-      ctx.strokeRect(dx, dy, W - 2 * dx, H - 2 * dy);
+      ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
       ctx.restore();
     }
     fitPreview();
     previewLabel.textContent = showOriginal
       ? 'Original'
-      : `Page ${current + 1} of ${pages.length}${p.include ? '' : ' · excluded'}${invertFor(p) ? ' · inverted' : ''}`;
+      : `Page ${current + 1} of ${pages.length}${p.include ? '' : p.blank ? ' · blank, left out' : ' · excluded'}${invertFor(p) ? ' · inverted' : ''}`;
   }
 
   function sheetGeometry() {
     const first = included()[0] ?? pages[0];
     const fit = (sheet: [number, number]) => {
-      const m = s.margin * MM, g = s.gap * MM;
-      const cellW = (sheet[0] - m * 2 - g * (s.cols - 1)) / s.cols;
-      const cellH = (sheet[1] - m * 2 - g * (s.rows - 1)) / s.rows;
-      return { sheet, cellW, cellH, m, g, scale: Math.min(cellW / pw(first), cellH / ph(first)) };
+      const g = s.gap * MM, a = sheetArea(sheet, 0, sheetOpts());
+      const cellW = (a.w - g * (s.cols - 1)) / s.cols;
+      const cellH = (a.h - g * (s.rows - 1)) / s.rows;
+      // Whole-page shape, so trimming one page does not turn every sheet around.
+      return { sheet, cellW, cellH, g, scale: Math.min(cellW / first.widthPt, cellH / first.heightPt) };
     };
     const portrait = fit(A4);
     const landscape = fit([A4[1], A4[0]]);
@@ -462,16 +538,34 @@ export function mountStudio(root: HTMLElement) {
     ctx.fillRect(0, 0, preview.width, preview.height);
     const pos = Math.max(0, inc.indexOf(pages[current]));
     const sheetIdx = Math.floor(pos / perSheet());
+    const a = sheetArea(g.sheet, sheetIdx, sheetOpts());
     const slice = inc.slice(sheetIdx * perSheet(), (sheetIdx + 1) * perSheet());
     slice.forEach((p, i) => {
       const col = i % s.cols, row = Math.floor(i / s.cols);
       const k = Math.min(g.cellW / pw(p), g.cellH / ph(p));
       const w = pw(p) * k, h = ph(p) * k;
-      const x = g.m + col * (g.cellW + g.g) + (g.cellW - w) / 2;
-      const y = g.m + row * (g.cellH + g.g) + (g.cellH - h) / 2;
+      const x = a.x + col * (g.cellW + g.g) + (g.cellW - w) / 2;
+      const y = a.y + row * (g.cellH + g.g) + (g.cellH - h) / 2;
       if (p.thumbCanvas.width) ctx.drawImage(p.thumbCanvas, x * scale, y * scale, w * scale, h * scale);
       if (s.border) { ctx.strokeStyle = '#b3b3b3'; ctx.lineWidth = 1; ctx.strokeRect(x * scale, y * scale, w * scale, h * scale); }
     });
+    if (s.bind !== 'none') {
+      // Guide only: shows where the holes or staples go. Not printed.
+      const b = BIND_MM * MM * scale, W = preview.width, H = preview.height;
+      const right = s.bind === 'left' && s.bothSides && sheetIdx % 2 === 1;
+      const r: [number, number, number, number] = s.bind === 'top' ? [0, 0, W, b] : [right ? W - b : 0, 0, b, H];
+      ctx.save();
+      ctx.fillStyle = 'rgba(59,91,219,0.12)'; ctx.fillRect(...r);
+      ctx.strokeStyle = '#3b5bdb'; ctx.lineWidth = 2; ctx.setLineDash([10, 6]);
+      ctx.beginPath();
+      if (s.bind === 'top') { ctx.moveTo(0, b); ctx.lineTo(W, b); } else { const x = right ? W - b : b; ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+      ctx.stroke(); ctx.restore();
+    }
+    if (s.numbers) {
+      ctx.fillStyle = '#333'; ctx.font = `700 ${10 * scale}px Helvetica, Arial, sans-serif`; ctx.textAlign = 'center';
+      ctx.fillText(String(sheetIdx + 1), (a.x + a.w / 2) * scale, preview.height - 3.5 * MM * scale);
+      ctx.textAlign = 'start';
+    }
     fitPreview();
     const sheets = Math.ceil(inc.length / perSheet());
     previewLabel.textContent = `Printed sheet ${sheetIdx + 1} of ${sheets} · A4 ${g.sheet[0] > g.sheet[1] ? 'landscape' : 'portrait'}`;
@@ -495,9 +589,9 @@ export function mountStudio(root: HTMLElement) {
       const rows = n / cols;
       if (rows > 8) continue;
       for (const sh of sheets) {
-        const m = s.margin * MM, g = s.gap * MM;
-        const cellW = (sh[0] - m * 2 - g * (cols - 1)) / cols;
-        const cellH = (sh[1] - m * 2 - g * (rows - 1)) / rows;
+        const g = s.gap * MM, a = sheetArea(sh, 0, sheetOpts());
+        const cellW = (a.w - g * (cols - 1)) / cols;
+        const cellH = (a.h - g * (rows - 1)) / rows;
         const scale = Math.min(cellW / pw, cellH / ph);
         if (scale > best.scale) best = { cols, rows, scale };
       }
@@ -525,7 +619,8 @@ export function mountStudio(root: HTMLElement) {
     $('[data-cs-summary]').textContent = n ? `${n} page${n === 1 ? '' : 's'} → ${sheets} sheet${sheets === 1 ? '' : 's'}` : 'No pages selected';
     const saved = n > 1 && sheets < n ? Math.round((1 - sheets / n) * 100) : 0;
     $('[data-cs-summary-sub]').textContent = `${perSheet()} per page · ${s.paper === 'a4' || perSheet() > 1 ? 'A4' : 'original size'}${saved ? ` · ${saved}% paper saved` : ''}`;
-    $('[data-cs-selected]').textContent = `${n} of ${pages.length} pages selected`;
+    const out = pages.filter((p) => p.blank && !p.include).length;
+    $('[data-cs-selected]').textContent = out ? `${n} of ${pages.length} pages · ${out} blank left out` : `${n} of ${pages.length} pages selected`;
     $<HTMLButtonElement>('[data-cs-download]').disabled = n === 0;
     $('[data-cs-file]').textContent = `${baseName}.pdf · ${pages.length} page${pages.length === 1 ? '' : 's'}`;
   }
@@ -535,6 +630,12 @@ export function mountStudio(root: HTMLElement) {
     $$<HTMLButtonElement>('[data-cs-invert]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.csInvert === s.invertMode)));
     $$<HTMLButtonElement>('[data-cs-orient]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.csOrient === s.orientation)));
     $$<HTMLButtonElement>('[data-cs-paper]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.csPaper === s.paper)));
+    $$<HTMLButtonElement>('[data-cs-bind]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.csBind === s.bind)));
+    $('[data-cs-both]').hidden = s.bind !== 'left';
+    $('[data-cs-bind-note]').hidden = s.bind === 'none';
+    const blanks = pages.filter((p) => p.blank).length, them = blanks === 1 ? 'page' : 'pages';
+    $('[data-cs-blank-note]').textContent = !blanks ? 'No blank pages in this file' : s.skipBlank ? `${blanks} blank ${them} left out` : `${blanks} blank ${them} will print`;
+    $('[data-cs-trim-note]').textContent = mapping || 'Cuts empty space so writing prints bigger';
     $$<HTMLButtonElement>('[data-cs-quality]').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.csQuality) === s.quality)));
     $$<HTMLButtonElement>('[data-cs-view]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.csView === view)));
     $$<HTMLButtonElement>('[data-cs-count]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.csCount) === s.cols * s.rows)));
@@ -578,8 +679,12 @@ export function mountStudio(root: HTMLElement) {
     el.addEventListener('input', () => {
       (s as any)[key] = el instanceof HTMLInputElement && el.type === 'checkbox' ? el.checked : Number(el.value);
       if (key === 'cols' || key === 'rows') s.perPage = null; // manual grid wins
+      if (key === 'skipBlank') setSkipBlank(s.skipBlank);
+      if (key === 'numbers' && s.numbers) s.paper = 'a4';
+      if (key === 'numbers') applyPerPage();
+      if (key === 'autoTrim' && s.autoTrim && pages.some((p) => !p.map)) void mapPages();
       if (key === 'margin' || key === 'gap' || key === 'crop') applyPerPage();
-      const layoutOnly = ['cols', 'rows', 'margin', 'gap', 'border'].includes(key);
+      const layoutOnly = ['cols', 'rows', 'margin', 'gap', 'border', 'skipBlank', 'numbers', 'bothSides'].includes(key);
       if (layoutOnly) view = 'sheet';
       onChange(!layoutOnly);
     });
@@ -609,11 +714,23 @@ export function mountStudio(root: HTMLElement) {
     view = 'sheet';
     onChange(false);
   }));
-  $$<HTMLButtonElement>('[data-cs-paper]').forEach((b) => b.addEventListener('click', () => { s.paper = b.dataset.csPaper as Settings['paper']; onChange(false); }));
+  $$<HTMLButtonElement>('[data-cs-paper]').forEach((b) => b.addEventListener('click', () => {
+    s.paper = b.dataset.csPaper as Settings['paper'];
+    // Original size has no free margin for a number or holes.
+    if (s.paper === 'original') { s.numbers = false; s.bind = 'none'; applyPerPage(); }
+    onChange(false);
+  }));
+  $$<HTMLButtonElement>('[data-cs-bind]').forEach((b) => b.addEventListener('click', () => {
+    s.bind = b.dataset.csBind as Settings['bind'];
+    if (s.bind !== 'none') s.paper = 'a4';
+    applyPerPage();
+    view = 'sheet';
+    onChange(false);
+  }));
   $$<HTMLButtonElement>('[data-cs-quality]').forEach((b) => b.addEventListener('click', () => { s.quality = Number(b.dataset.csQuality); syncControls(); }));
   $$<HTMLButtonElement>('[data-cs-view]').forEach((b) => b.addEventListener('click', () => { view = b.dataset.csView as typeof view; syncControls(); renderPreview(); }));
   $('[data-cs-reset-enhance]').addEventListener('click', () => { Object.assign(s, DEFAULT_ENHANCE, { invertMode: 'auto' }); onChange(); });
-  $('[data-cs-all]').addEventListener('click', () => { pages.forEach((p) => (p.include = true)); buildThumbs(); onChange(false); });
+  $('[data-cs-all]').addEventListener('click', () => { if (pages.some((p) => p.blank)) s.skipBlank = false; pages.forEach((p) => (p.include = true)); buildThumbs(); onChange(false); });
   $('[data-cs-none]').addEventListener('click', () => { pages.forEach((p) => (p.include = false)); buildThumbs(); onChange(false); });
 
   $$<HTMLButtonElement>('[data-cs-tab]').forEach((b) => b.addEventListener('click', () => {
@@ -776,6 +893,9 @@ export function mountStudio(root: HTMLElement) {
       const out = await PDFDocument.create();
       for (let i = 0; i < list.length; i++) {
         const p = list[i];
+        // Export started before this page was checked.
+        if (p.blank === undefined) { await checkBlank(p, await renderToImage(p, THUMB_W)); if (!p.include && (i < list.length - 1 || out.getPageCount())) continue; }
+        if (s.autoTrim) p.map ??= contentMap(await renderToImage(p, MAP_W));
         busyText.textContent = `Converting page ${i + 1} of ${list.length}…`;
         busyBar.style.width = `${(i / list.length) * 90}%`;
         // Cap pixels for iOS canvas limits.
@@ -787,7 +907,7 @@ export function mountStudio(root: HTMLElement) {
         if (!p.thumb) { p.dark = meanLuminance(img) < DARK_THRESHOLD; p.invert = p.dark; }
         const src = p.edits.length ? cloneImg(img) : img;
         applyEnhance(img, enhanceFor(p));
-        img = cropImage(applyEdits(img, src, p.edits), s.crop);
+        img = cropImage(applyEdits(img, src, p.edits), boxFor(p));
         const c = document.createElement('canvas');
         drawImage(c, img);
         const jpg = await out.embedJpg(await canvasToBytes(c, 'image/jpeg', 0.85));
@@ -797,7 +917,7 @@ export function mountStudio(root: HTMLElement) {
       busyBar.style.width = '94%';
       let bytes = await out.save();
       if (!(s.paper === 'original' && perSheet() === 1)) {
-        bytes = await nUpGrid(bytes, { cols: s.cols, rows: s.rows, orientation: s.orientation, marginMm: s.margin, gapMm: s.gap, border: s.border && perSheet() > 1 });
+        bytes = await nUpGrid(bytes, { ...sheetOpts(), cols: s.cols, rows: s.rows, orientation: s.autoTrim ? (sheetGeometry().sheet[0] > A4[0] ? 'landscape' : 'portrait') : s.orientation, gapMm: s.gap, border: s.border && perSheet() > 1 });
       }
       busyBar.style.width = '100%';
       const name = `${(filenameInput.value.trim() || `${baseName}-print-ready`).replace(/[\\/:*?"<>|]+/g, '-').replace(/\.pdf$/i, '')}.pdf`;

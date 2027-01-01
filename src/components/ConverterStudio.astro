@@ -119,6 +119,15 @@ const sliders = [
         </div>
 
         <div class="cs-pane" data-cs-pane="layout" hidden>
+          <label class="cs-row cs-toggle">
+            <div><strong>Remove blank pages</strong><span data-cs-blank-note>No blank pages in this file</span></div>
+            <input type="checkbox" data-cs-set="skipBlank" checked />
+          </label>
+          <label class="cs-row cs-toggle">
+            <div><strong>Trim empty edges</strong><span data-cs-trim-note>Cuts empty space so writing prints bigger</span></div>
+            <input type="checkbox" data-cs-set="autoTrim" />
+          </label>
+          <hr />
           <p class="cs-label">Slides per page</p>
           <div class="cs-presets">
             <button type="button" data-cs-count="1"><span class="cs-mini" style="--c:1;--r:1"><i></i></span>1</button>
@@ -162,6 +171,22 @@ const sliders = [
         </div>
 
         <div class="cs-pane" data-cs-pane="export" hidden>
+          <label class="cs-row cs-toggle">
+            <div><strong>Page numbers</strong><span>At the bottom of each sheet</span></div>
+            <input type="checkbox" data-cs-set="numbers" />
+          </label>
+          <p class="cs-label">Binding space</p>
+          <div class="cs-seg" role="radiogroup" aria-label="Binding space">
+            <button type="button" data-cs-bind="none">None</button>
+            <button type="button" data-cs-bind="left">Left</button>
+            <button type="button" data-cs-bind="top">Top</button>
+          </div>
+          <p class="cs-note" data-cs-bind-note hidden>Extra 12 mm for holes, staples or a spiral. The blue strip is a guide and won’t print.</p>
+          <label class="cs-row cs-toggle" data-cs-both hidden>
+            <div><strong>Printing on both sides</strong><span>Space moves to the right on the back</span></div>
+            <input type="checkbox" data-cs-set="bothSides" />
+          </label>
+          <hr />
           <p class="cs-label">Paper</p>
           <div class="cs-seg" role="radiogroup" aria-label="Paper">
             <button type="button" data-cs-paper="a4">A4 (print-ready)</button>
@@ -325,6 +350,7 @@ const sliders = [
   .cs-pane hr { border: 0; border-top: 1px solid var(--border); margin: 0; }
 
   .cs-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); font-family: var(--font-ui); }
+  .cs-row[hidden] { display: none; }
   .cs-row strong { display: block; font-size: 0.9375rem; }
   .cs-row span { display: block; font-size: 0.8125rem; color: var(--fg-muted); }
   .cs-toggle { cursor: pointer; }
@@ -593,4 +619,6 @@ const sliders = [
     .cs-t__inc, .cs-t__inv { position: relative; }
     [data-cs-all], [data-cs-none] { min-height: 40px; min-width: 52px; padding: 0 12px; }
   }
+  /* Keep the label off the page number. */
+  .cs-preview.has-number { padding-bottom: 36px; }
 </style>
