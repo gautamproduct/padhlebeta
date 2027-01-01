@@ -91,13 +91,16 @@ const counted = new WeakSet<Blob>();
 /** Auth mode: the server approved one free download; the next download uses it. */
 let serverFreeGrant = false;
 /** True if this download may go ahead now (counts it against the free quota). */
-/** Set by tools when a Pro-only option (logo remover) is on: that download always needs Pro. */
-let proOnly = false;
+/** Set by tools when the open file uses a Pro-only option: the logo remover, or files added to it. That download needs Pro. */
+export type ProReason = 'logo' | 'add' | null;
+let proOnly: ProReason = null;
+/** Added files matter only while the free PDF is unused: everyone else needs Pro anyway and keeps the usual screen. */
+export const lockedBy = (): ProReason => (proOnly === 'add' && usedToday() >= FREE_PER_DAY ? null : proOnly);
 let wallTracked = false;
 let lastCred = '';
 let lastCredAt = 0;
 let oneTapTried = false;
-export function setProOnly(on: boolean) { proOnly = on; }
+export function setProOnly(why: ProReason) { proOnly = why; }
 /** Launch-price arm for this browser (50/50, sticky), shown before sign-in and confirmed by the server. */
 /** When this browser first saw the launch price; the server starts the account's window from it at sign-in. */
 function firstSeen(): number {
@@ -116,9 +119,10 @@ function browserArm(): number {
 }
 export function allowDownload(blob: Blob): boolean {
   if (!ENABLED || hasPass() || counted.has(blob)) return true;
-  if (AUTH_MODE && proOnly) { track('logo_dl'); return false; }
+  if (AUTH_MODE && proOnly === 'logo') { track('logo_dl'); return false; }
   track('dl_try');
   if (AUTH_MODE) {
+    if (lockedBy() === 'add') return false;
     if (usedToday() < FREE_PER_DAY) { track('dl_free'); counted.add(blob); write(FREE_KEY, { n: usedToday() + 1, d: today() }); return true; }
     if (!serverFreeGrant) return false;
     serverFreeGrant = false;
@@ -224,19 +228,21 @@ html[data-theme='dark'] .pbpw__msg--err:not(:empty){color:#ff8a80}
 `;
 
 /** After closing the offer, keep the processed PDF one tap away. */
-function showPill(onUnlocked: () => void, premiumOnly = false, fileName = '') {
+function showPill(onUnlocked: () => void, premiumOnly = false, fileName = '', why: ProReason = null) {
   document.querySelector('.pbpw__pill')?.remove();
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'pbpw__pill';
   b.textContent = premiumOnly ? '★ Unlock PadhleBeta Pro' : '🔒 Your PDF is ready · Unlock Pro';
-  b.addEventListener('click', () => { b.remove(); showPaywall(onUnlocked, premiumOnly, fileName); });
+  b.addEventListener('click', () => { b.remove(); showPaywall(onUnlocked, premiumOnly, fileName, why); });
   document.body.appendChild(b);
 }
 
 /** Show the ₹30 offer; onUnlocked runs once the account has an active pass. */
-export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileName = '') {
-  if (AUTH_MODE && (usedToday() >= FREE_PER_DAY || proOnly)) premiumOnly = true;
+/** `why`: the file waiting behind this screen has added files, even if they are unticked or closed by now. */
+export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileName = '', why: ProReason = null) {
+  const lock = lockedBy() ?? (why === 'add' && usedToday() < FREE_PER_DAY ? 'add' : null);
+  if (AUTH_MODE && (usedToday() >= FREE_PER_DAY || lock)) premiumOnly = true;
   if (document.querySelector('.pbpw')) return;
   if (!wallTracked) { wallTracked = true; track('wall'); }
   const s = paywallStrings(PRICE_RUPEES, FREE_PER_DAY);
@@ -251,14 +257,15 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
   wrap.className = 'pbpw';
   wrap.setAttribute('role', 'dialog');
   wrap.setAttribute('aria-modal', 'true');
-  wrap.setAttribute('aria-label', 'PadhleBeta Pro');
+  const addTitle = tx('Adding files is a Pro feature', 'फ़ाइलें जोड़ना Pro फ़ीचर है');
+  wrap.setAttribute('aria-label', lock === 'add' ? addTitle : 'PadhleBeta Pro');
   wrap.innerHTML = `
     <div class="pbpw__box" tabindex="-1">
       <div class="pbpw__emoji"><div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Unlimited PDFs. Every tool.</div><div class="pbpw__hs">Your rank won't wait. Neither should your notes.</div></div></div>
       <div class="pbpw__price" id="pbpw-price"><span class="pbpw__rs">₹</span>${PRICE_RUPEES}<span class="pbpw__per">${s.per}</span></div>
       <p class="pbpw__chai">☕ Less than a samosa &amp; chai</p>
       <p class="pbpw__sub">${s.sub}</p>
-      <div class="pbpw__h" id="pbpw-h"><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>Logo &amp; watermark remover</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul></div>
+      <div class="pbpw__h" id="pbpw-h"><ul class="pbpw__feat"><li>Unlimited PDF downloads for 30 days</li><li>${lock === 'add' ? 'Add files, remove logos &amp; watermarks' : 'Logo &amp; watermark remover'}</li><li>Print-ready white A4, saves up to 60% ink</li><li>Every exam-form tool, on all your devices</li></ul></div>
       <p class="pbpw__p" id="pbpw-p">${s.p2}</p>
       <div data-step></div>
       <p class="pbpw__msg" data-msg aria-live="polite"></p>
@@ -284,7 +291,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
     window.removeEventListener('popstate', onPop);
     if (!popped && history.state?.pbpw) history.back();
     if (!unlocked) track('close');
-    if (!unlocked) showPill(onUnlocked, premiumOnly, fileName);
+    if (!unlocked) showPill(onUnlocked, premiumOnly, fileName, lock);
     wrap.remove();
     document.removeEventListener('keydown', onKey);
     document.body.style.overflow = prevOverflow;
@@ -352,7 +359,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
       } catch (e) {
         btn.disabled = false;
         btn.textContent = s.pay;
-        if ((e as Error).message === 'auth') { close(); showPaywall(onUnlocked, premiumOnly, fileName); return; } // token expired → sign in again
+        if ((e as Error).message === 'auth') { close(); showPaywall(onUnlocked, premiumOnly, fileName, lock); return; } // token expired → sign in again
         say('Could not open payment. Check internet and try again.', true);
       }
     });
@@ -391,7 +398,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
     const intro = document.createElement('div');
     intro.className = 'pbpw__intro'; // small phones: tighter spacing so the Google button shows without scrolling
     intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Your PDF is ready</div><div class="pbpw__hs">Your first PDF is free</div></div><p class="pbpw__p" style="margin:18px 0 14px">Sign in with Google to download it.</p>`;
-    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${proOnly ? tx('Logo remover is a Pro feature', 'लोगो हटाना Pro फ़ीचर है') : proEnded() ? tx('Your Pro has ended', 'आपका Pro खत्म हो गया') : tx('You\'ve used your free PDF', 'आपकी फ्री PDF इस्तेमाल हो गई')}</div><div class="pbpw__hs">${proOnly ? tx('Remove coaching logos &amp; watermarks from every page.', 'हर पेज से कोचिंग लोगो और वॉटरमार्क हटाएँ।') : proEnded() ? tx('Renew to keep unlimited PDFs and every tool.', 'अनलिमिटेड PDF और सारे टूल्स के लिए रिन्यू करें।') : tx('Toppers don&#39;t stop at one PDF.', 'टॉपर्स एक PDF पर नहीं रुकते।')}</div></div><div class="pbpw__price" style="margin-top:18px"><s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s><span class="pbpw__rs">₹</span><span data-fp>${browserArm()}</span><span class="pbpw__per">${s.per}</span></div><p class="pbpw__chai">${tx('☕ Less than a samosa &amp; chai · launch price', '☕ एक समोसा-चाय से भी कम · लॉन्च प्राइस')}</p><p class="pbpw__ftimer" data-ft><span class="pbpw__dot"></span>${tx('Launch price ends in', 'लॉन्च प्राइस खत्म होने में')} <b data-ftt>30:00</b></p><ul class="pbpw__feat"><li>${tx('Unlimited PDF downloads for 30 days', '30 दिन तक अनलिमिटेड PDF डाउनलोड')}</li><li>${tx('Logo &amp; watermark remover', 'लोगो और वॉटरमार्क हटाने का टूल')}</li><li>${tx('Print-ready white A4, saves up to 60% ink', 'प्रिंट के लिए तैयार सफ़ेद A4, 60% तक इंक बचत')}</li><li>${tx('Every exam-form tool, on all your devices', 'हर एग्ज़ाम-फ़ॉर्म टूल, आपके सभी डिवाइस पर')}</li></ul><p class="pbpw__pro">${tx('Sign in to pay · Already Pro? <b>Sign in to unlock</b>', 'पेमेंट के लिए साइन इन करें · पहले से Pro? <b>साइन इन करके अनलॉक करें</b>')}</p>`;
+    if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${lock === 'logo' ? tx('Logo remover is a Pro feature', 'लोगो हटाना Pro फ़ीचर है') : lock === 'add' ? addTitle : proEnded() ? tx('Your Pro has ended', 'आपका Pro खत्म हो गया') : tx('You\'ve used your free PDF', 'आपकी फ्री PDF इस्तेमाल हो गई')}</div><div class="pbpw__hs">${lock === 'logo' ? tx('Remove coaching logos &amp; watermarks from every page.', 'हर पेज से कोचिंग लोगो और वॉटरमार्क हटाएँ।') : lock === 'add' ? tx('Join more files into this one.', 'और फ़ाइलें इसी में जोड़ें।') : proEnded() ? tx('Renew to keep unlimited PDFs and every tool.', 'अनलिमिटेड PDF और सारे टूल्स के लिए रिन्यू करें।') : tx('Toppers don&#39;t stop at one PDF.', 'टॉपर्स एक PDF पर नहीं रुकते।')}</div></div><div class="pbpw__price" style="margin-top:18px"><s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s><span class="pbpw__rs">₹</span><span data-fp>${browserArm()}</span><span class="pbpw__per">${s.per}</span></div><p class="pbpw__chai">${tx('☕ Less than a samosa &amp; chai · launch price', '☕ एक समोसा-चाय से भी कम · लॉन्च प्राइस')}</p><p class="pbpw__ftimer" data-ft><span class="pbpw__dot"></span>${tx('Launch price ends in', 'लॉन्च प्राइस खत्म होने में')} <b data-ftt>30:00</b></p><ul class="pbpw__feat"><li>${tx('Unlimited PDF downloads for 30 days', '30 दिन तक अनलिमिटेड PDF डाउनलोड')}</li><li>${lock === 'add' ? tx('Add files, remove logos &amp; watermarks', 'फ़ाइलें जोड़ें, लोगो और वॉटरमार्क हटाएँ') : tx('Logo &amp; watermark remover', 'लोगो और वॉटरमार्क हटाने का टूल')}</li><li>${tx('Print-ready white A4, saves up to 60% ink', 'प्रिंट के लिए तैयार सफ़ेद A4, 60% तक इंक बचत')}</li><li>${tx('Every exam-form tool, on all your devices', 'हर एग्ज़ाम-फ़ॉर्म टूल, आपके सभी डिवाइस पर')}</li></ul><p class="pbpw__pro">${tx('Sign in to pay · Already Pro? <b>Sign in to unlock</b>', 'पेमेंट के लिए साइन इन करें · पहले से Pro? <b>साइन इन करके अनलॉक करें</b>')}</p>`;
     wrap.querySelector('.pbpw__box')!.prepend(intro);
     // First-card countdown (before sign-in). Same window continues after sign-in (server honours firstSeen()).
     if (premiumOnly) {
@@ -422,8 +429,10 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
       const strike = `<s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s>`;
       intro.remove();
       offer.forEach((el) => (el.hidden = false));
-      // Students back from an earlier day see the PDF they came for (user approved 24 Dec). Logo remover, renewals and non-PDF files keep the usual header.
-      if (premiumOnly && !proOnly && !renew && /\.pdf$/i.test(fileName) && freeOnEarlierDay()) {
+      // Added files lock only while the free PDF is still there, so "You've used your free PDF" would be untrue.
+      if (lock === 'add') wrap.querySelector<HTMLElement>('.pbpw__p')!.hidden = true;
+      // Students back from an earlier day see the PDF they came for (user approved 24 Dec). Pro-only options, renewals and non-PDF files keep the usual header.
+      if (premiumOnly && !lock && !renew && /\.pdf$/i.test(fileName) && freeOnEarlierDay()) {
         const hero = wrap.querySelector<HTMLElement>('.pbpw__emoji .pbpw__hero')!;
         wrap.classList.add('pbpw--file');
         hero.querySelector('.pbpw__ht')!.textContent = tx('Your PDF is ready', 'आपकी PDF तैयार है');

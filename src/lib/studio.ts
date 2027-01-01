@@ -1,4 +1,4 @@
-import { ENABLED, hasPass, setProOnly, track } from './paywall';
+import { ENABLED, hasPass, lockedBy, setProOnly, track } from './paywall';
 /**
  * Converter studio: the interactive dark-notes → printable PDF editor.
  * Markup lives in ConverterStudio.astro; this wires it up.
@@ -19,6 +19,8 @@ type PdfDoc = Awaited<ReturnType<Awaited<ReturnType<typeof getPdfJs>>['getDocume
 
 type Page = {
   id: number;
+  /** Joined to a file that was already open (a Pro feature), not part of the first choice. */
+  added: boolean;
   doc: PdfDoc;
   pageNo: number;
   widthPt: number;
@@ -178,6 +180,8 @@ export function mountStudio(root: HTMLElement) {
   const dropErr = $('[data-cs-drop-error]');
   const input = $<HTMLInputElement>('[data-cs-input]');
   const addInput = $<HTMLInputElement>('[data-cs-add]');
+  const more = $('[data-cs-more]');
+  const moreInput = $<HTMLInputElement>('[data-cs-more-input]');
   const ws = $('[data-cs-ws]');
   // Portal the full-screen editor to <body> so no transformed/animated
   // ancestor can trap its position: fixed.
@@ -199,8 +203,15 @@ export function mountStudio(root: HTMLElement) {
   let showOriginal = false;
   let previewCache: { id: number; img: ImageData } | null = null;
   let lastPreview: ImageData | null = null;
-  let lastDownload: { blob: Blob; name: string } | null = null;
+  let lastDownload: { blob: Blob; name: string; list: Page[] } | null = null;
+  /** The lock follows the pages inside this PDF, even if more are ticked or added by now. */
+  const deliver = (d: { blob: Blob; name: string; list: Page[] }) => { syncPro(d.list); return downloadNotesPdf(d.blob, d.name); };
   let baseName = 'notes';
+  /** Nobody wants their notes joined to our sample, so it has no Add button. */
+  let sampleOpen = false;
+  /** Counts the files opened, to drop whatever was still being read for an earlier one. */
+  let opened = 0;
+  const markSample = (on: boolean) => { sampleOpen = on; ws.classList.toggle('is-sample', on); };
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- helpers ----------
@@ -284,16 +295,28 @@ export function mountStudio(root: HTMLElement) {
   }
 
   // ---------- loading ----------
-  async function addFiles(files: File[], replace: boolean) {
+  async function addFiles(files: File[], replace: boolean, show = false) {
+    // While the editor is open it covers the page, so a problem with added files has to be said on top of it.
+    const say = (text: string) => {
+      dropErr.textContent = text;
+      dropErr.hidden = false;
+      if (replace || !pages.length) return;
+      const note = showBusy(text, 'loading');
+      busy.classList.add('is-note');
+      const end = () => hideBusy('loading', note);
+      setTimeout(end, 8000);
+      busy.addEventListener('click', end, { once: true }); // or tap to close it sooner
+    };
     const images = files.filter(isImage);
     const pdfs = files.filter((f) => isPdf(f) || isImage(f));
     dropErr.hidden = true;
     if (!pdfs.length) {
-      dropErr.textContent = files.length && takesImages ? `“${files[0].name}” can’t be opened here. Choose screenshots (PNG or JPG) or a PDF.` : files.length ? `“${files[0].name}” isn’t a PDF. Choose a .pdf file — photos of notes? Use Image to PDF first.` : '';
-      dropErr.hidden = !files.length;
+      if (files.length) say(takesImages ? `“${files[0].name}” can’t be opened here. Choose screenshots (PNG or JPG) or a PDF.` : `“${files[0].name}” isn’t a PDF. Choose a .pdf file — photos of notes? Use Image to PDF first.`);
       return;
     }
     if (replace) {
+      opened++;
+      markSample(false);
       pages = [];
       current = 0;
       previewCache = null;
@@ -302,10 +325,14 @@ export function mountStudio(root: HTMLElement) {
       // Adding to screenshots usually means more screenshots.
       const withImages = images.length > 0;
       addInput.accept = withImages ? 'image/png,image/jpeg,image/webp,application/pdf,.pdf' : 'application/pdf,.pdf';
-      $('[data-cs-add-label]').textContent = withImages ? '+ Add more' : '+ Add PDF';
+      $('[data-cs-add-text]').textContent = withImages ? '+ Add more' : '+ Add PDF';
+      // Phones: one kind only, so the phone opens the gallery or the files straight away.
+      moreInput.accept = withImages ? 'image/png,image/jpeg,image/webp' : 'application/pdf,.pdf';
+      $('[data-cs-more-label]').textContent = withImages ? 'Add images' : 'Add PDF';
     }
+    const mine = opened;
     openWorkspace();
-    showBusy(images.length ? 'Reading your screenshots…' : 'Reading your PDF…', 'loading');
+    const job = showBusy(images.length ? 'Reading your screenshots…' : 'Reading your PDF…', 'loading');
     const pdfjs = await getPdfJs();
     const fresh: Page[] = [];
     try {
@@ -316,28 +343,31 @@ export function mountStudio(root: HTMLElement) {
           const pg = await doc.getPage(n);
           const vp = pg.getViewport({ scale: 1 });
           const canvas = document.createElement('canvas');
-          fresh.push({ id: nextId++, doc, pageNo: n, widthPt: vp.width, heightPt: vp.height, include: true, dark: false, invert: false, thumbCanvas: canvas, edits: [] });
+          fresh.push({ id: nextId++, added: !replace, doc, pageNo: n, widthPt: vp.width, heightPt: vp.height, include: true, dark: false, invert: false, thumbCanvas: canvas, edits: [] });
         }
       }
     } catch (err: any) {
-      hideBusy('loading');
+      if (mine !== opened) return;
+      hideBusy('loading', job);
       if (!pages.length) closeWorkspace();
       const msg = String(err?.message ?? '');
-      dropErr.textContent = msg.startsWith('image:')
+      say(msg.startsWith('image:')
         ? `“${msg.slice(6)}” could not be opened. Use a PNG or JPG screenshot.`
         : /password/i.test(msg)
         ? 'This PDF is password-protected. Open it, save a copy without the password, then try again.'
-        : 'This file looks damaged or isn’t a real PDF. Try downloading it again from your coaching app.';
-      dropErr.hidden = false;
+        : 'This file looks damaged or isn’t a real PDF. Try downloading it again from your coaching app.');
       return;
     }
+    if (mine !== opened) return; // another file was opened while this one was being read
     pages.push(...fresh);
+    if (show) current = pages.length - fresh.length;
     buildThumbs();
+    if (show) markCurrent();
     updateSummary();
     // Render thumbnails progressively; detect dark pages as we go.
     for (let i = 0; i < fresh.length; i++) {
       const p = fresh[i];
-      if (busyMode === 'loading') {
+      if (busyMode === 'loading' && busyJob === job) {
         busyText.textContent = `Reading page ${i + 1} of ${fresh.length}…`;
         busyBar.style.width = `${((i + 1) / fresh.length) * 100}%`;
       }
@@ -346,9 +376,9 @@ export function mountStudio(root: HTMLElement) {
       p.invert = p.dark;
       await checkBlank(p, p.thumb);
       paintThumb(p);
-      if (i === 0) { applyPerPage(); syncControls(); updateSummary(); hideBusy('loading'); renderPreview(); }
+      if (i === 0) { applyPerPage(); syncControls(); updateSummary(); hideBusy('loading', job); renderPreview(); }
     }
-    hideBusy('loading');
+    hideBusy('loading', job);
     // A file with nothing but blank pages: keep them rather than leave nothing to print.
     if (pages.length && pages.every((p) => p.blank)) setSkipBlank(false);
     if (s.autoTrim) await mapPages();
@@ -616,8 +646,20 @@ export function mountStudio(root: HTMLElement) {
     preview.style.height = `${Math.max(1, preview.height * k)}px`;
   }
 
+  /** Free to try and preview. Downloading needs Pro with the logo remover on, or when added pages are joined to the first ones.
+   *  Only added pages left means the first file was swapped for another one, which is free. */
+  function syncPro(list = included()) { setProOnly(s.eraseOn ? 'logo' : list.some((p) => p.added) && list.some((p) => !p.added) ? 'add' : null); }
+  /** The added pages by the numbers shown under them: "page 4", "pages 4 and 5", "pages 31 to 70". */
+  function addedPages() {
+    const n = pages.flatMap((p, i) => (p.added ? [i + 1] : []));
+    const last = n[n.length - 1];
+    if (last - n[0] !== n.length - 1) return 'the pages you added';
+    return n.length === 1 ? `page ${last}` : `pages ${n[0]} ${n.length === 2 ? 'and' : 'to'} ${last}`;
+  }
+
   // ---------- summary ----------
   function updateSummary() {
+    syncPro();
     const n = included().length;
     const sheets = s.paper === 'original' && perSheet() === 1 ? n : Math.ceil(n / perSheet());
     $('[data-cs-summary]').textContent = n ? `${n} page${n === 1 ? '' : 's'} → ${sheets} sheet${sheets === 1 ? '' : 's'}` : 'No pages selected';
@@ -650,7 +692,8 @@ export function mountStudio(root: HTMLElement) {
       const out = wsEl.querySelector(`[data-cs-out="${key}"]`);
       if (out) out.textContent = key === 'margin' || key === 'gap' ? `${s[key]} mm` : key === 'crop' ? (s.crop ? `${s.crop}%` : 'Off') : `${s[key]}%`;
     });
-    $<HTMLInputElement>('[data-cs-erase-toggle]').checked = s.eraseOn; setProOnly(s.eraseOn);
+    $<HTMLInputElement>('[data-cs-erase-toggle]').checked = s.eraseOn; syncPro();
+    $$('[data-cs-pro]').forEach((t) => (t.hidden = !ENABLED || hasPass()));
     $('[data-cs-erase]').hidden = !s.eraseOn;
     const notes: Record<Settings['invertMode'], string> = {
       auto: 'Only dark pages are inverted. White pages stay as they are.',
@@ -697,7 +740,6 @@ export function mountStudio(root: HTMLElement) {
     const box = e.target as HTMLInputElement;
     // Free to try and preview; downloading a logo-removed PDF needs Pro.
     if (box.checked && ENABLED && !hasPass()) track('logo_try');
-    setProOnly(box.checked);
     s.eraseOn = box.checked; onChange();
   });
   $$<HTMLButtonElement>('[data-cs-invert]').forEach((b) => b.addEventListener('click', () => {
@@ -882,10 +924,12 @@ export function mountStudio(root: HTMLElement) {
   // ---------- busy ----------
   // Loading and exporting both use the overlay; each only closes its own.
   let busyMode: 'loading' | 'export' | null = null;
-  function showBusy(text: string, mode: 'loading' | 'export' = 'loading') { busyMode = mode; busy.hidden = false; done.hidden = true; busyText.textContent = text; busyBar.style.width = '0%'; }
-  function hideBusy(mode?: 'loading' | 'export') { if (mode && busyMode !== mode) return; busyMode = null; busy.hidden = true; }
+  /** Every message gets a number, so a job that is still running can't change or close a newer one. */
+  let busyJob = 0;
+  function showBusy(text: string, mode: 'loading' | 'export' = 'loading') { busyMode = mode; busy.hidden = false; done.hidden = true; busyText.textContent = text; busyBar.style.width = '0%'; busy.classList.remove('is-note'); return ++busyJob; }
+  function hideBusy(mode?: 'loading' | 'export', job = busyJob) { if ((mode && busyMode !== mode) || job !== busyJob) return; busyMode = null; busy.hidden = true; }
   $('[data-cs-back]').addEventListener('click', () => hideBusy());
-  $('[data-cs-again]').addEventListener('click', () => { if (lastDownload) void downloadNotesPdf(lastDownload.blob, lastDownload.name); });
+  $('[data-cs-again]').addEventListener('click', () => { if (lastDownload) void deliver(lastDownload); });
 
   // ---------- export ----------
   $('[data-cs-download]').addEventListener('click', async () => {
@@ -926,15 +970,15 @@ export function mountStudio(root: HTMLElement) {
       busyBar.style.width = '100%';
       const name = `${(filenameInput.value.trim() || `${baseName}-print-ready`).replace(/[\\/:*?"<>|]+/g, '-').replace(/\.pdf$/i, '')}.pdf`;
       const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' });
-      lastDownload = { blob, name };
+      lastDownload = { blob, name, list };
       busyText.textContent = 'Finishing your PDF…';
-      const ok = await downloadNotesPdf(blob, name);
+      const ok = await deliver(lastDownload);
       if (ok) confetti();
       busyText.textContent = '';
       $('[data-cs-done-msg]').textContent = ok
         ? `${name} has been downloaded. Print it at 100% scale (“Actual size”).`
-        : `${name} is ready — unlock to download it.`;
-      if (!ok) window.addEventListener('pb:download', () => { $('[data-cs-done-msg]').textContent = `${name} has been downloaded. Print it at 100% scale (“Actual size”).`; }, { once: true });
+        : lockedBy() === 'add' ? `${name} is ready — unlock to download it, or untick ${addedPages()} to download free.` : `${name} is ready — unlock to download it.`;
+      if (!ok) window.addEventListener('pb:download', () => { $('[data-cs-done-msg]').textContent = `${name} has been downloaded. Print it at 100% scale (“Actual size”).`; syncControls(); }, { once: true });
       done.hidden = false;
     } catch (err: any) {
       busyText.textContent = /memory|allocation/i.test(String(err?.message)) ? 'Your device ran out of memory. Choose Draft quality in Export, or deselect some pages.' : 'Something went wrong while converting. Try Draft quality, or a different file.';
@@ -948,6 +992,8 @@ export function mountStudio(root: HTMLElement) {
   const imageInput = root.querySelector<HTMLInputElement>('[data-cs-images]');
   imageInput?.addEventListener('change', () => { const f = Array.from(imageInput.files ?? []); imageInput.value = ''; addFiles(f, true); });
   addInput.addEventListener('change', () => { const f = Array.from(addInput.files ?? []); addInput.value = ''; addFiles(f, false); });
+  more.addEventListener('click', () => moreInput.click());
+  moreInput.addEventListener('change', () => { const f = Array.from(moreInput.files ?? []); moreInput.value = ''; addFiles(f, false, true); });
   drop.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
     // A label passes its click on to its input, which bubbles here too: ignore it, or the PDF window opens over the image one.
@@ -958,11 +1004,12 @@ export function mountStudio(root: HTMLElement) {
   drop.addEventListener('dragleave', () => drop.classList.remove('is-over'));
   drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('is-over'); addFiles(Array.from(e.dataTransfer?.files ?? []), true); });
   ws.addEventListener('dragover', (e) => e.preventDefault());
-  ws.addEventListener('drop', (e) => { if (e.dataTransfer?.files.length) { e.preventDefault(); addFiles(Array.from(e.dataTransfer.files), false); } });
+  ws.addEventListener('drop', (e) => { if (e.dataTransfer?.files.length) { e.preventDefault(); addFiles(Array.from(e.dataTransfer.files), sampleOpen); } });
   $<HTMLButtonElement>('[data-cs-sample]').addEventListener('click', async (e) => {
     e.stopPropagation();
     const res = await fetch(root.dataset.sample!);
     addFiles([new File([await res.blob()], 'sample-dark-notes.pdf', { type: 'application/pdf' })], true);
+    markSample(true);
   });
   addEventListener('resize', () => { if (!ws.hidden) renderPreview(); });
 

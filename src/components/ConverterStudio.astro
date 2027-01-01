@@ -59,7 +59,7 @@ const sliders = [
         <span data-cs-file>—</span>
       </div>
       <div class="cs-top__actions">
-        <label class="cs-btn cs-btn--ghost" for="cs-file-add" data-cs-add-label>+ Add PDF</label>
+        <label class="cs-btn cs-btn--ghost" for="cs-file-add" data-cs-add-label><span data-cs-add-text>+ Add PDF</span><span class="cs-pro" data-cs-pro hidden>PRO</span></label>
         <input type="file" id="cs-file-add" class="sr-only" accept="application/pdf,.pdf" multiple data-cs-add />
         <button type="button" class="cs-btn cs-btn--ghost" data-cs-restart>Start over</button>
         <button type="button" class="cs-btn cs-btn--icon" data-cs-close aria-label="Close editor">✕</button>
@@ -261,7 +261,11 @@ const sliders = [
             <button type="button" class="cs-link" data-cs-none>None</button>
           </div>
         </div>
-        <ol class="cs-thumbs" role="list" data-cs-thumbs></ol>
+        <div class="cs-strip">
+          <ol class="cs-thumbs" role="list" data-cs-thumbs></ol>
+          <button type="button" class="cs-more" data-cs-more><svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-cs-more-label>Add PDF</span><span class="cs-pro" data-cs-pro hidden>PRO</span></button>
+          <input type="file" hidden accept="application/pdf,.pdf" multiple data-cs-more-input />
+        </div>
       </div>
     </div>
 
@@ -502,6 +506,8 @@ const sliders = [
     border: 1px solid var(--border); box-shadow: var(--shadow-xl); font-family: var(--font-ui); text-align: center;
   }
   .cs-busy__bar { height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; }
+  .is-note .cs-busy__bar { display: none; }
+  .is-note .cs-busy__card p { margin: 0; color: var(--fg); }
   .cs-busy__bar div { height: 100%; width: 0%; background: var(--accent); transition: width 200ms ease; }
   .cs-busy__card p { margin: var(--space-3) 0 0; color: var(--fg-muted); font-size: 0.875rem; }
   .cs-busy__done { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
@@ -557,7 +563,6 @@ const sliders = [
     .cs-edit [data-cs-undo], .cs-edit [data-cs-clear] { flex-direction: row; flex: 1 1 0; padding: 9px 10px; font-size: 0.75rem; }
     .cs-edit__hint { min-height: 2.4em; font-size: 0.72rem; }
     .cs-thumbs { min-height: 124px; }
-    .cs-thumbs { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
   }
   /* ---- polish pass: buttons & segmented controls ---- */
   .cs-btn, .cs-seg button { transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .08s ease, color .15s ease; -webkit-tap-highlight-color: transparent; }
@@ -633,6 +638,32 @@ const sliders = [
     .cs-t__inc, .cs-t__inv { position: relative; }
     [data-cs-all], [data-cs-none] { min-height: 40px; min-width: 52px; padding: 0 12px; }
   }
+  /* Phones: "Add PDF" / "Add images" follows the last page, and stays in view while the pages scroll.
+     On wider screens the header has this button, so here the wrapper and the button take no part in the layout. */
+  .cs-pro { padding: 2px 6px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-size: 0.625rem; font-weight: 800; line-height: 1.3; letter-spacing: 0.04em; }
+  .cs-pro[hidden], .is-sample .cs-more, .is-sample [data-cs-add-label] { display: none !important; }
+  [data-cs-add-label] .cs-pro { margin-left: 6px; }
+  .cs-strip { display: contents; }
+  .cs-more { display: none; }
+  @media (max-width: 860px) {
+    .cs-strip { display: flex; min-width: 0; background: var(--bg-elev); }
+    .cs-thumbs { flex: 0 1 auto; min-width: 0; padding-right: var(--space-3); scroll-padding-inline: 16px 44px; } /* 44: the next page always peeks out */
+    .cs-more {
+      position: relative; flex: 0 0 76px; margin: var(--space-3) var(--space-4) var(--space-4) 0; padding: 6px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      border: 1.5px dashed color-mix(in srgb, var(--accent) 55%, var(--border)); border-radius: 10px;
+      background: color-mix(in srgb, var(--accent) 6%, var(--bg-elev)); color: var(--accent);
+      font-family: var(--font-ui); font-size: 0.8125rem; font-weight: 700; line-height: 1.2; text-align: center; cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .cs-more .cs-ico { width: 22px; height: 22px; margin: 0; stroke-width: 2.25; }
+    /* Pages fade out under the button instead of stopping dead. */
+    .cs-more::before { content: ""; position: absolute; top: -2px; bottom: -2px; right: calc(100% + 1.5px); width: 16px; background: linear-gradient(90deg, transparent, var(--bg-elev)); pointer-events: none; }
+    .cs-more:active { background: color-mix(in srgb, var(--accent) 16%, var(--bg-elev)); }
+    .cs-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  }
+  /* Very small phones: slightly narrower pages, so the third one peeks out here too. */
+  @media (max-width: 345px) { .cs-thumbs :global(li) { width: 80px; } }
   /* Keep the label off the page number. */
   .cs-preview.has-number { padding-bottom: 36px; }
 </style>
