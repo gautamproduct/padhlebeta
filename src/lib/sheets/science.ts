@@ -3,6 +3,11 @@ import { txt, SANS as F, type Ctx } from '../page-designs';
 import { tap, taps } from '../sheet-text';
 import { elements, type El } from '~/data/elements';
 
+/** Lines and boxes people write in: dark and thick enough to stay on a photocopy. */
+const PEN = '#4f4a45', PENW = 1;
+/** A message on the page about something typed that could not be used. Tapping it opens that field. */
+const tell = (x: Ctx, name: string, t: string, a: number, y: number, w: number, h = 18) => { box(x, a, y, w, h, '#b3261e', 0.8, '#fdf1ef', 5); txt(x, name, t, { x: a + 8, y, w: w - 16, h, size: 9, weight: 700, color: '#b3261e', va: 'mid', most: h > 24 ? 2 : 1 }); };
+
 /* ---------- periodic table ---------- */
 type Kin = 'alkali' | 'earth' | 'trans' | 'metal' | 'loid' | 'non' | 'halo' | 'noble' | 'lan' | 'act' | 'new';
 type Tone = [string, string, string]; // label, deep, tint
@@ -28,24 +33,25 @@ export function shells(z: number): number[] {
 }
 /** One line that is made narrower, never cut, when it is too wide. */
 const thin = (x: Ctx, t: string, at: number, y: number, max: number, size: number, c: string, weight = 600, align: CanvasTextAlign = 'center') => {
-  x.font = `${weight} ${size}px ${F}`; let w = x.measureText(t).width; if (w * 0.74 > max) { size *= max / (w * 0.74); x.font = `${weight} ${size}px ${F}`; w = x.measureText(t).width; }
+  x.font = `${weight} ${size}px ${F}`; let w = x.measureText(t).width; if (w * 0.68 > max) { size *= max / (w * 0.68); x.font = `${weight} ${size}px ${F}`; w = x.measureText(t).width; }
   x.save(); x.translate(at, y); x.scale(Math.min(1, max / w), 1); x.fillStyle = c; x.textAlign = align; x.fillText(t, 0, 0); x.restore();
 };
 const SPELL: Record<string, number> = { aluminum: 13, sulfur: 16, cesium: 55 };
 /** "Fe, gold, 21-30, group 17, period 3, halogens, d-block" to atomic numbers. */
-export function pickEls(t: string): Set<number> {
-  const out = new Set<number>(), add = (f: (e: El) => boolean) => elements.forEach((e) => f(e) && out.add(e.z));
+export function pickEls(t: string, bad: string[] = []): Set<number> {
+  const out = new Set<number>();
   for (const raw of t.split(/[,;\n]+/)) {
-    const w = raw.trim(), l = w.toLowerCase(); if (!w) continue; let m: RegExpMatchArray | null;
-    if ((m = l.match(/^(\d+)\s*(?:-|–|to)\s*(\d+)$/))) { const a = +m[1], b = +m[2]; add((e) => e.z >= Math.min(a, b) && e.z <= Math.max(a, b)); }
-    else if ((m = l.match(/^(?:group|g)\s*(\d+)$/))) { const g = +m[1]; add((e) => e.row < 8 && e.col === g); }
-    else if ((m = l.match(/^(?:period|row)\s*(\d)$/))) { const p = +m[1]; add((e) => (e.row < 8 ? e.row : e.row - 2) === p); }
-    else if ((m = l.match(/^([spdf])[\s-]*block$/))) { const b = m[1]; add((e) => e.block === b); }
-    else if (/^\d+$/.test(l)) add((e) => e.z === +l);
+    const w = raw.trim(), l = w.toLowerCase(); if (!w) continue; let m: RegExpMatchArray | null, f: (e: El) => boolean = () => false;
+    if ((m = l.match(/^(\d+)\s*(?:-|–|to)\s*(\d+)$/))) { const a = +m[1], b = +m[2]; f = (e) => e.z >= Math.min(a, b) && e.z <= Math.max(a, b); }
+    else if ((m = l.match(/^(?:group|g)\s*(\d+)$/))) { const g = +m[1]; f = (e) => e.row < 8 && e.col === g; }
+    else if ((m = l.match(/^(?:period|row)\s*(\d)$/))) { const p = +m[1]; f = (e) => (e.row < 8 ? e.row : e.row - 2) === p; }
+    else if ((m = l.match(/^([spdf])[\s-]*block$/))) { const b = m[1]; f = (e) => e.block === b; }
+    else if (/^\d+$/.test(l)) f = (e) => e.z === +l;
     else {
-      const one = elements.find((e) => e.s === w) ?? elements.find((e) => e.name.toLowerCase() === l) ?? elements.find((e) => e.s.toLowerCase() === l); if (one) { out.add(one.z); continue; } if (SPELL[l]) { out.add(SPELL[l]); continue; }
-      const s = l.replace(/s$/, ''), fam = (Object.keys(KIN) as Kin[]).filter((k) => KIN[k][0].toLowerCase().replace(/s$/, '') === s || (k === 'lan' && s === 'lanthanide') || (k === 'act' && s === 'actinide') || (k === 'noble' && l === 'noble gas')); if (fam.length) add((e) => fam.includes(kin(e)));
+      const one = elements.find((e) => e.s === w) ?? elements.find((e) => e.name.toLowerCase() === l) ?? elements.find((e) => e.s.toLowerCase() === l), z = one?.z ?? SPELL[l];
+      const s = l.replace(/s$/, ''), fam = (Object.keys(KIN) as Kin[]).filter((k) => KIN[k][0].toLowerCase().replace(/s$/, '') === s || (k === 'lan' && s === 'lanthanide') || (k === 'act' && s === 'actinide') || (k === 'noble' && l === 'noble gas')); f = z ? (e) => e.z === z : (e) => fam.includes(kin(e));
     }
+    const got = elements.filter(f); if (!got.length) bad.push(w); got.forEach((e) => out.add(e.z));
   }
   return out;
 }
@@ -60,25 +66,26 @@ async function periodic(o: Opts) {
   const q = bw ? { ...o, colour: 'black' } : o, main = hues(q), by = o.by || 'family', on = (k: string) => o[k] !== 'no', electrons = o.shells === 'yes';
   const tone = (e: El): Tone => (bw || blank ? ['', INK, '#ffffff'] : by === 'block' ? BLOCK[e.block] : by === 'state' ? STATE[stateOf(e.z)] : by === 'one' ? ['', main[0], main[2]] : KIN[kin(e)]);
   const legend: Tone[] = bw || blank || by === 'one' ? [] : by === 'block' ? Object.values(BLOCK) : by === 'state' ? Object.values(STATE) : Object.values(KIN);
-  const hi = type === 'quiz' || blank ? '' : o.hi || '', own = hi === 'own', lit = hi && (own || PICKS[hi]) ? pickEls(own ? o.pick || '' : PICKS[hi][1]) : new Set<number>(), litName = lit.size ? (own ? `${lit.size} element${lit.size > 1 ? 's' : ''} highlighted` : PICKS[hi][0]) : '';
+  const hi = type === 'quiz' || blank ? '' : o.hi || '', own = hi === 'own', bad: string[] = [], lit = new Set([...(hi && (own || PICKS[hi]) ? pickEls(own ? o.pick || '' : PICKS[hi][1], bad) : [])].filter((z) => type !== 'cards' || z <= 20)), litName = lit.size ? (own ? `${lit.size} element${lit.size > 1 ? 's' : ''} highlighted` : PICKS[hi][0]) : '';
+  const note = !hi || (!bad.length && lit.size) ? '' : bad.length ? `Could not use: ${bad.slice(0, 3).join(', ')}${bad.length > 3 ? ` and ${bad.length - 3} more` : ''}.${lit.size ? '' : type === 'cards' ? ' Try Na, carbon or group 17.' : ' Try Fe, gold or group 17.'}` : type === 'cards' && (!own || o.pick) ? 'None of these are in the first 20 elements, so nothing is highlighted.' : `Nothing is highlighted. Type elements, such as ${type === 'cards' ? 'Na, carbon' : 'Fe, gold'}, group 17.`, noteAt = own ? 'pick' : 'hi';
   const askName = write === 'sym' ? 'symbols' : write === 'name' ? 'names' : 'symbols and names', askOne = write === 'sym' ? 'symbol' : write === 'name' ? 'name' : 'symbol and name';
   const title = o.heading || (blank ? `Periodic table: write the ${askName}` : type === 'quiz' ? 'Periodic table quiz' : type === 'cards' ? 'First 20 elements' : 'Periodic table of the elements');
 
   const cell = (x: Ctx, e: El, a: number, b: number, w: number, h: number, c: Cell) => {
-    const [, deep, tint] = tone(e), solid = c.strong, pale = c.pale || c.gone, ink = solid ? '#fff' : pale ? '#8f8a81' : deep, soft = solid ? '#fff' : pale ? '#8f8a81' : bw || blank ? '#3c3932' : deep;
+    const [, deep, tint] = tone(e), solid = c.strong, pale = c.pale || c.gone, ink = solid ? '#fff' : pale ? '#736e66' : deep, soft = solid ? '#fff' : pale ? '#736e66' : bw || blank ? '#3c3932' : deep;
     box(x, a + 0.9, b + 0.9, w - 1.8, h - 1.8, pale ? '#cfcac0' : bw || blank ? '#55514a' : deep, pale ? 0.5 : solid ? 0.9 : bw || blank ? 0.7 : 0.6, solid ? deep : pale || c.hide ? '#fff' : tint, 3.5);
-    const m = a + w / 2, u = h / 50; if (c.gone) return;
-    if (on('number') || c.hide) say(x, String(e.z), a + 4, b + 9.6 * u, 7.5 * u, ink, 800);
+    const m = a + w / 2, u = h / 50, sm = 7.5 * Math.max(1, u); if (c.gone) return;
+    if (on('number') || c.hide) say(x, String(e.z), a + 4, b + 9.6 * u, sm, ink, 800);
     const showS = !c.hide || c.hide === 'name', showN = on('ename'), mass = on('mass'), sh = electrons;
     if (c.hide) {
-      if (showS) say(x, e.s, m, b + 26 * u, 16 * u, ink, 800, 'center'); else box(x, a + w * 0.24, b + 12 * u, w * 0.52, 18 * u, '#a39d92', 0.6, '#fff', 3);
-      if (c.hide === 'sym') thin(x, e.name, m, b + 41 * u, w - 5, 7.5 * u, '#3c3932'); else hl(x, a + 5, b + 42 * u, a + w - 5, '#a39d92', 0.6); return;
+      if (showS) say(x, e.s, m, b + 26 * u, 16 * u, ink, 800, 'center'); else box(x, a + w * 0.24, b + 12 * u, w * 0.52, 18 * u, PEN, PENW, '#fff', 3);
+      if (c.hide === 'sym') thin(x, e.name, m, b + 41 * u, w - 3.6, sm, '#3c3932'); else hl(x, a + 5, b + 42 * u, a + w - 5, PEN, PENW); return;
     }
-    if (mass && sh) thin(x, e.mass, a + w - 3.5, b + 9.4 * u, w - 20, 7.5 * u, soft, 600, 'right');
+    if (mass && sh) thin(x, e.mass, a + w - 3.5, b + 9.4 * u, w - 20, sm, soft, 600, 'right');
     const s = (sh ? 14.5 : 17 + (showN ? 0 : 3)) * u, y = b + (sh ? 21.6 : (mass ? 25 : 28) + (showN ? 0 : 3)) * u; say(x, e.s, m, y, s, ink, 800, 'center');
-    if (showN) thin(x, e.name, m, sh ? b + 31.3 * u : mass ? b + 35.2 * u : b + 40 * u, w - 5, 7.5 * u, solid ? '#fff' : pale ? '#8f8a81' : INK, 700);
-    if (sh) { const k = shells(e.z), two = k.length > 4; thin(x, k.slice(0, 4).join(', '), m, b + (two ? 39.4 : 42) * u, w - 5, 7.5 * u, soft, 700); if (two) thin(x, k.slice(4).join(', '), m, b + 47 * u, w - 5, 7.5 * u, soft, 700); }
-    else if (mass) thin(x, e.mass, m, b + 44.6 * u, w - 5, 7.5 * u, soft, 600);
+    if (showN) thin(x, e.name, m, sh ? b + 31.3 * u : mass ? b + 35.2 * u : b + 40 * u, w - 3.6, sm, solid ? '#fff' : pale ? '#736e66' : INK, 700);
+    if (sh) { const k = shells(e.z), two = k.length > 4; thin(x, k.slice(0, 4).join(', '), m, b + (two ? 39.4 : 42) * u, w - 3.6, sm, soft, 700); if (two) thin(x, k.slice(4).join(', '), m, b + 47 * u, w - 3.6, sm, soft, 700); }
+    else if (mass) thin(x, e.mass, m, b + 44.6 * u, w - 3.6, sm, soft, 600);
   };
   const grid = (x: Ctx, g: Grid, look: (e: El) => Cell, c: string[]) => {
     const { cw, ch, L, y0, gap } = g;
@@ -99,16 +106,17 @@ async function periodic(o: Opts) {
     const l = g.L + 2.35 * g.cw, y = g.y0 + 2, r = g.L + 12 * g.cw - 8; sample(x, l, y + 8);
     const mid = g.L + 9 * g.cw + 8, lx = whole ? l + 196 : mid, n = legend.length; // on the poster, nothing but the heading crosses a join
     if (n) key(x, lx, y + (n < 7 ? 18 : whole ? 4 : -3), r - lx, whole && n > 6 ? 2 : 1, whole || n < 7 ? 17 : 10.9); else if (!lit.size) { say(x, '118 elements', whole ? l + 210 : mid, y + 40, whole ? 20 : 18, A.c[0], 800); thin(x, '18 groups (down), 7 periods (across)', whole ? l + 210 : mid, y + 57, whole ? 200 : r - mid, 9.5, SOFT, 700, 'left'); }
-    if (lit.size) { const ty = !whole ? y + 92 : n ? y + 109 : y + 44; x.font = `800 10px ${F}`; const tw = x.measureText(litName).width + 18, tx = !whole ? l : n ? l + 196 : l + 210; box(x, tx, ty, tw, 17, '', 0, A.c[0], 8.5); say(x, litName, tx + 9, ty + 12, 10, '#fff', 800); tap(own ? 'pick' : 'hi', tx, ty, tw, 17); }
+    if (lit.size) { const ty = !whole ? y + 85 : n ? y + 109 : y + 44; x.font = `800 10px ${F}`; const tw = x.measureText(litName).width + 18, tx = !whole ? l : n ? l + 196 : l + 210; box(x, tx, ty, tw, 17, '', 0, A.c[0], 8.5); say(x, litName, tx + 9, ty + 12, 10, '#fff', 800); tap(noteAt, tx, ty, tw, 17); }
+    if (note) tell(x, noteAt, note, l, y + (whole || !lit.size ? 88 : 105), 186, whole || !lit.size ? 28 : 17);
   };
   const paper = async (oo: Opts, t = title) => stage(oo, t, PH, PW, o.school ? 84 : 70);
 
   if (type === 'cards') {
     const draw = await paper(q);
     return pdf([(x) => {
-      const A = draw(x), g = 8, L = A.L - 6, R = A.R + 6, cw = (R - L - 4 * g) / 5, ch = (A.B - A.T - 3 * g) / 4;
+      const A = draw(x); if (note) { tell(x, noteAt, note, A.L - 6, A.T, A.R - A.L + 12); A.T += 25; } const g = 8, L = A.L - 6, R = A.R + 6, cw = (R - L - 4 * g) / 5, ch = (A.B - A.T - 3 * g) / 4;
       elements.slice(0, 20).forEach((e, i) => {
-        const a = L + (i % 5) * (cw + g), b = A.T + Math.floor(i / 5) * (ch + g), [, d, f] = tone(e), k = shells(e.z), off = lit.size && !lit.has(e.z), deep = off ? '#8f8a81' : d, tint = off ? '#f3f1ec' : f, u = ch / 112;
+        const a = L + (i % 5) * (cw + g), b = A.T + Math.floor(i / 5) * (ch + g), [, d, f] = tone(e), k = shells(e.z), off = lit.size && !lit.has(e.z), deep = off ? '#736e66' : d, tint = off ? '#f3f1ec' : f, u = ch / 112;
         box(x, a, b, cw, ch, deep, 1, tint, 10); x.save(); x.beginPath(); x.roundRect(a, b, cw, ch, 10); x.clip(); x.fillStyle = '#fff'; x.fillRect(a + 1, b + 76 * u, cw - 2, ch); x.restore(); box(x, a, b, cw, ch, deep, 1.1, '', 10);
         if (on('number')) { box(x, a + 7, b + 7, 22, 15, '', 0, deep, 7.5); say(x, String(e.z), a + 18, b + 18, 10, '#fff', 800, 'center'); } if (on('mass')) say(x, e.mass, a + 34, b + 18, 9, deep, 700);
         say(x, e.s, a + 9, b + 51 * u, 32 * u, deep, 800); if (on('ename')) thin(x, e.name, a + 9, b + 70.5 * u, cw - 82, 11.5, INK, 800, 'left');
@@ -153,30 +161,39 @@ async function periodic(o: Opts) {
 
 /* ---------- times tables ---------- */
 async function tables(o: Opts) {
-  const a = num(o.from, 2, 1, 99), b = Math.max(a, num(o.to, 20, 1, 100)), last = Math.min(b, a + 47), upto = num(o.upto, 10, 10, 20), hi = o.digits === 'hi', mode = o.mode || 'full', lay = o.layout || 'cards', D = (n: number) => (hi ? String(n).replace(/\d/g, (d) => String.fromCharCode(0x966 + Number(d))) : String(n));
+  const lay = o.layout || 'cards', notes: [string, string][] = [], most = lay === 'poster' ? 50 : 100;
+  /** A table number as typed. Anything that cannot be used is changed, and the page says so. */
+  const read = (f: 'from' | 'to', d: number) => { const t = o[f], label = f === 'from' ? 'First table' : 'Last table'; if (t === undefined) return d; const n = Number(t), v = t === '' || !Number.isFinite(n) ? d : Math.min(100, Math.max(1, Math.round(n))); if (t === '') notes.push([f, `${label} is empty, so ${d} is used.`]); else if (v !== n) notes.push([f, `${label}: ${t.slice(0, 12)} cannot be used, so ${v} is used. Choose a whole number from 1 to 100.`]); return v; };
+  const p = read('from', 2), q = read('to', 20), a = Math.min(p, q), b = Math.max(p, q), last = Math.min(b, a + most - 1); if (last < b) notes.push(['to', `One poster file holds ${most} tables, so this one stops at ${last}. Make a second file for the rest.`]);
+  const upto = num(o.upto, 10, 10, 20), hi = o.digits === 'hi', mode = o.mode || 'full', D = (n: number) => (hi ? String(n).replace(/\d/g, (d) => String.fromCharCode(0x966 + Number(d))) : String(n));
   const range = Array.from({ length: last - a + 1 }, (_, i) => a + i), RB = ['#d64545', '#e07b1f', '#c79a10', '#3b9a57', '#1f8fa3', '#3c63d0', '#7a4fcf', '#c24a93'];
-  const title = o.heading || (lay === 'grid' ? (hi ? 'पहाड़ा चार्ट' : 'Multiplication chart') : lay === 'race' ? (hi ? 'पहाड़ा रेस' : 'Tables speed test') : hi ? `${D(a)} से ${D(last)} तक पहाड़े` : a === last ? `Table of ${a}` : `Tables ${a} to ${last}`), draw = await stage(o, title), pages: Draw[] = [];
+  const nameOf = (n: number) => (hi ? `${D(n)} का पहाड़ा` : `Table of ${n}`), title = o.heading || (lay === 'grid' ? (hi ? 'पहाड़ा चार्ट' : 'Multiplication chart') : lay === 'race' ? (hi ? 'पहाड़ों की दौड़' : 'Tables speed test') : a === last ? (lay === 'poster' ? (hi ? 'पहाड़ा याद करो' : 'Learn your table') : nameOf(a)) : hi ? `${D(a)} से ${D(last)} तक के पहाड़े` : `Tables ${a} to ${last}`), look = await stage(o, title), pages: Draw[] = [];
+  const draw = (x: Ctx, first = true) => { const A = look(x); if (first) for (const [f, t] of notes) { tell(x, f, t, A.L, A.T - 4, A.R - A.L); A.T += 20; } return A; };
   const hide = (n: number, k: number) => mode === 'blank' || (mode === 'some' && dice(n * 97 + k * 13 + num(o.set, 1, 1, 999))(0, 2) > 0);
   if (lay === 'grid') {
-    const n = upto > 12 ? 20 : upto;
-    pages.push((x) => { const A = draw(x), [deep, mid, tint] = A.c, z = Math.min((A.R - A.L) / (n + 1), (A.B - A.T - 8) / (n + 1)), L = A.L + (A.R - A.L - z * (n + 1)) / 2, T = A.T + 4, hh = Math.min(z * 1.25, (A.B - T) / (n + 1));
+    const n = upto;
+    pages.push((x) => { const A = draw(x), [deep, mid, tint] = A.c, z = Math.min((A.R - A.L) / (n + 1), (A.B - A.T - 8) / (n + 1)), L = A.L + (A.R - A.L - z * (n + 1)) / 2, T = A.T + 4, hh = Math.min(z * 1.36, (A.B - T) / (n + 1));
       for (let r = 0; r <= n; r++) for (let c = 0; c <= n; c++) { const head = !r || !c, sq = r === c && r > 0, v = !r && !c ? '×' : String(r ? (c ? r * c : r) : c); box(x, L + c * z, T + r * hh, z, hh, head ? '#fff' : '#d9d5ca', 0.7, head ? deep : sq ? mid + '40' : (r + c) % 2 ? '#fff' : tint); if (head || !hide(r, c)) say(x, v === '×' ? v : D(Number(v)), L + (c + 0.5) * z, T + (r + 0.5) * hh + z * 0.15, Math.min(17, z * (v.length > 2 ? 0.38 : 0.46)), head ? '#fff' : sq ? deep : INK, head || sq ? 800 : 600, 'center'); } });
     return pdf(pages, o);
   }
   if (lay === 'race') {
     const all = range.flatMap((n) => Array.from({ length: upto }, (_, k) => [n, k + 1] as [number, number])), make = (q: Opts, i: number): Draw[] => { const d = dice(num(o.set, 1, 1, 999) * 31 + i * 7), bag = [...all]; for (let k = bag.length - 1; k > 0; k--) { const r = d(0, k); [bag[k], bag[r]] = [bag[r], bag[k]]; } const list = Array.from({ length: 60 }, (_, k) => bag[k % bag.length]);
-      const page = (key: boolean): Draw => (x) => { const A = draw(x), y0 = nameRow(x, A, q, [['name', 'Name', 4], ['time', 'Time', 2], ['score', 'Score / 60', 2]]), cw = (A.R - A.L) / 4, rh = (A.B - y0 - 4) / 15; list.forEach(([m, k], t) => { const l = A.L + Math.floor(t / 15) * cw, y = y0 + (t % 15) * rh; box(x, l + 3, y + 3, cw - 6, rh - 6, A.c[1] + '66', 0.8, t % 2 ? '#fff' : A.c[2], 9); say(x, `${D(m)} × ${D(k)} =`, l + cw * 0.56, y + rh * 0.62, 13, INK, 700, 'right'); if (key) say(x, D(m * k), l + cw * 0.63, y + rh * 0.62, 13, A.c[0], 800); else box(x, l + cw * 0.61, y + 7, cw * 0.31, rh - 14, '#b9b3a7', 0.8, '#fff', 5); }); };
+      const page = (key: boolean): Draw => (x) => { const A = draw(x, !i && !key), y0 = nameRow(x, A, q, hi ? [['name', 'नाम', 4], ['time', 'समय', 2], ['score', `अंक / ${D(60)}`, 2]] : [['name', 'Name', 4], ['time', 'Time', 2], ['score', 'Score / 60', 2]]), cw = (A.R - A.L) / 4, rh = (A.B - y0 - 4) / 15; list.forEach(([m, k], t) => { const l = A.L + Math.floor(t / 15) * cw, y = y0 + (t % 15) * rh; box(x, l + 3, y + 3, cw - 6, rh - 6, A.c[1] + '66', 0.8, t % 2 ? '#fff' : A.c[2], 9); say(x, `${D(m)} × ${D(k)} =`, l + cw * 0.56, y + rh * 0.62, 13, INK, 700, 'right'); if (key) say(x, D(m * k), l + cw * 0.63, y + rh * 0.62, 13, A.c[0], 800); else box(x, l + cw * 0.61, y + 7, cw * 0.31, rh - 14, PEN, PENW, '#fff', 5); }); };
       return o.key === 'no' ? [page(false)] : [page(false), page(true)]; };
     return pdf(forEachName(o, make), o);
   }
-  const big = lay === 'poster', cols = big ? 1 : upto > 12 || o.size === 'big' ? 2 : 3, rows = big ? 1 : upto > 12 ? 2 : o.size === 'big' ? 2 : 4, per = cols * rows;
+  const big = lay === 'poster', per = big ? 1 : upto > 12 || o.size === 'big' ? 4 : 12;
   for (let s = 0; s < range.length; s += per) pages.push((x) => {
-    const A = draw(x), gap = 9, L = A.L - (A.themed ? 6 : 0), R = A.R + (A.themed ? 6 : 0), cw = (R - L - (cols - 1) * gap) / cols, ch = (A.B - A.T - (rows - 1) * gap) / rows;
-    range.slice(s, s + per).forEach((n, i) => {
-      const own = o.rainbow === 'yes' ? RB[(s + i) % RB.length] : A.c[0], soft = o.rainbow === 'yes' ? own + '1c' : A.c[2], cx = L + (i % cols) * (cw + gap), cy = A.T + Math.floor(i / cols) * (ch + gap), head = big ? 92 : 27, rh = (ch - head - 8) / upto, fs = Math.min(big ? 34 : 15.5, rh * 0.8), k0 = fs / 13, m = cx + cw / 2;
-      box(x, cx, cy, cw, ch, own, 1.1, '#fff', 11); x.save(); x.beginPath(); x.roundRect(cx, cy, cw, ch, 11); x.clip(); x.fillStyle = own; x.fillRect(cx, cy, cw, head); for (let k = 0; k < upto; k += 2) { x.fillStyle = soft; x.fillRect(cx, cy + head + 4 + k * rh, cw, rh); } x.restore();
-      if (big) { say(x, hi ? `${D(n)} का पहाड़ा` : `Table of ${n}`, m, cy + 60, 40, '#fff', 800, 'center'); const st = LOOKS[o.design]?.s ?? ['⭐', '✏️']; sticker(x, st[0], cx + 62, cy + 46, 50, -10); sticker(x, st[1], cx + cw - 62, cy + 46, 50, 10); } else say(x, hi ? `${D(n)} का पहाड़ा` : `Table of ${n}`, m, cy + 18.5, 13, '#fff', 800, 'center');
-      for (let k = 1; k <= upto; k++) { const y = cy + head + 4 + (k - 0.5) * rh + fs * 0.35; say(x, D(n), m - 34 * k0, y, fs, INK, 700, 'right'); say(x, '×', m - 24 * k0, y, fs, SOFT, 600, 'center'); say(x, D(k), m + 4 * k0, y, fs, INK, 700, 'right'); say(x, '=', m + 15 * k0, y, fs, SOFT, 600, 'center'); if (hide(n, k)) hl(x, m + 26 * k0, y + 2, m + 58 * k0, '#8d877b', 0.8); else say(x, D(n * k), m + 58 * k0, y, fs, own, 800, 'right'); }
+    // A page with few tables gets larger cards. One table alone also gets a mixed-up practice card beside it.
+    const list = range.slice(s, s + per), pair = !big && list.length === 1 && mode === 'full', cards = pair ? [list[0], list[0]] : list, k = cards.length, cols = k === 1 ? 1 : k < 3 || k === 4 ? 2 : 3, rows = Math.ceil(k / cols);
+    const A = draw(x, !s), gap = 9, L = A.L - (A.themed ? 6 : 0), R = A.R + (A.themed ? 6 : 0), cw = (R - L - (cols - 1) * gap) / cols, ch = (A.B - A.T - (rows - 1) * gap) / rows;
+    cards.forEach((n, i) => {
+      const test = pair && i === 1, order = Array.from({ length: upto }, (_, j) => j + 1); if (test) { const d = dice(n * 31 + num(o.set, 1, 1, 999)); for (let j = upto - 1; j > 0; j--) { const r = d(0, j); [order[j], order[r]] = [order[r], order[j]]; } }
+      const own = o.rainbow === 'yes' ? RB[(s + i) % RB.length] : A.c[0], soft = o.rainbow === 'yes' ? own + '1c' : A.c[2], cx = L + (i % cols) * (cw + gap), cy = A.T + Math.floor(i / cols) * (ch + gap), head = big ? 92 : Math.min(54, Math.max(27, ch * 0.1)), rh = (ch - head - 8) / upto;
+      const left = 34 + 8 * String(n).length, fs = Math.min(34, rh * 0.8, ((cw - 20) / (left + 58)) * 13), k0 = fs / 13, m = cx + cw / 2, c0 = m + ((left - 58) / 2) * k0, name = a === last && !big && !o.heading ? (test ? (hi ? 'अब खुद करो' : 'Now you try') : mode === 'full' ? (hi ? 'पढ़ो और याद करो' : 'Read and learn') : hi ? 'उत्तर लिखो' : 'Fill in the answers') : test ? (hi ? 'अब खुद करो' : 'Now you try') : nameOf(n);
+      box(x, cx, cy, cw, ch, own, 1.1, '#fff', 11); x.save(); x.beginPath(); x.roundRect(cx, cy, cw, ch, 11); x.clip(); x.fillStyle = own; x.fillRect(cx, cy, cw, head); for (let j = 0; j < upto; j += 2) { x.fillStyle = soft; x.fillRect(cx, cy + head + 4 + j * rh, cw, rh); } x.restore();
+      if (big) { say(x, name, m, cy + 60, 40, '#fff', 800, 'center'); const st = LOOKS[o.design]?.s ?? ['⭐', '✏️']; sticker(x, st[0], cx + 62, cy + 46, 50, -10); sticker(x, st[1], cx + cw - 62, cy + 46, 50, 10); } else say(x, name, m, cy + head * 0.685, head * 0.44 + 1.1, '#fff', 800, 'center');
+      order.forEach((v, j) => { const y = cy + head + 4 + (j + 0.5) * rh + fs * 0.35; say(x, D(n), c0 - 34 * k0, y, fs, INK, 700, 'right'); say(x, '×', c0 - 24 * k0, y, fs, SOFT, 600, 'center'); say(x, D(v), c0 + 4 * k0, y, fs, INK, 700, 'right'); say(x, '=', c0 + 15 * k0, y, fs, SOFT, 600, 'center'); if (test || hide(n, v)) hl(x, c0 + 26 * k0, y + 2, c0 + 58 * k0, PEN, PENW); else say(x, D(n * v), c0 + 58 * k0, y, fs, own, 800, 'right'); });
     });
   });
   return pdf(pages, o);
@@ -206,6 +223,7 @@ function basic(d: Dice, op: Op, lv: number, o: Opts): Q {
     a = d(2, k) * (d(0, 1) ? 1 : -1); b = d(2, lv === 7 ? 9 : 12) * (a > 0 || d(0, 1) ? -1 : 1); return op === 'mul' ? line(minus(a), '×', signed(b), minus(a * b)) : line(minus(a * b), '÷', signed(b), minus(a));
   }
   if (op === 'add' || op === 'sub') {
+    if (own && dg === 1 && op === 'sub' && want === 'yes') { const a = d(11, 18), b = d((a % 10) + 1, 9); return col(a, b, '−', a - b); }
     const [lo, hi] = size(own ? dg : lv); let a = d(lo, hi), b = d(lo, hi);
     for (let t = 0; t < 400; t++) {
       a = d(lo, hi); b = d(lo, hi); if (op === 'sub' && !own && lv === 1) { a = d(3, 18); b = d(Math.max(1, a - 9), Math.min(9, a - 1)); } if (op === 'sub' && a < b) [a, b] = [b, a]; if (op === 'sub' && a === b) continue;
@@ -215,10 +233,10 @@ function basic(d: Dice, op: Op, lv: number, o: Opts): Q {
   }
   if (op === 'mul') {
     if (own) { const [lo, hi] = size(dg); const a = d(Math.max(2, lo), hi), b = o.by === '2' ? d(11, 99) : d(2, 9); return col(a, b, '×', a * b); }
-    if (lv < 3) { const a = one(d, lv === 1 ? [1, 2, 3, 5, 10] : [2, 3, 4, 5, 10]), b = d(1, lv === 1 ? 5 : 10); return line(String(a), '×', String(b), String(a * b)); }
+    if (lv < 3) { const a = one(d, lv === 1 ? [1, 2, 3, 5, 10] : [2, 3, 4, 5, 10]), b = d(1, 10); return line(String(a), '×', String(b), String(a * b)); }
     const [lo, hi] = size(lv === 3 ? 2 : 3), a = d(lo, hi), b = lv < 5 ? d(2, 9) : lv === 5 ? d(11, 99) : d(101, 999); return col(a, b, '×', a * b);
   }
-  if (!own && lv < 3) { const b = one(d, lv === 1 ? [1, 2, 5, 10] : [2, 3, 4, 5, 10]), r = d(1, lv === 1 ? 5 : 10); return line(String(b * r), '÷', String(b), String(r)); }
+  if (!own && lv < 3) { const b = one(d, lv === 1 ? [1, 2, 5, 10] : [2, 3, 4, 5, 10]), r = d(1, 10); return line(String(b * r), '÷', String(b), String(r)); }
   const [lo, hi] = size(own ? dg : lv === 3 ? 2 : lv === 4 ? 3 : lv === 5 ? 4 : 5), b = own ? (o.by === '2' && dg > 1 ? d(11, dg === 2 ? 30 : 99) : d(2, 9)) : lv < 5 ? d(2, 9) : d(11, lv === 5 ? 40 : 99), rem = own ? o.rem === 'yes' : lv > 3;
   const easy = own && dg === 1, a0 = Math.max(lo, b * 2 > hi ? b : b * 2), a = easy ? b * d(2, 9) + (rem ? d(0, b - 1) : 0) : d(a0, hi), x = rem ? a : Math.max(b, a - (a % b)), r = x % b, w = Math.floor(x / b); return { v: 'ld', t: `${x} ÷ ${b} = _`, a: [r ? `${w} R ${r}` : String(w)], n: [x, b] };
 }
@@ -279,7 +297,7 @@ function percent(d: Dice, lv: number, i: number): Q {
   const r = d(1, 10) * 5, m = d(2, 50) * 20, c = (r * m) / 100; if (k === 0) return q(`Increase ₹${rup(m)} by ${r}%: _`, `₹${rup(m + c)}`); if (k === 1) return q(`Decrease ₹${rup(m)} by ${r}%: _`, `₹${rup(m - c)}`); if (k === 2) return lv === 7 ? q(`${v} out of ${n} = _ %`, String(p)) : q(`${p}% of _ = ${v}`, rup(n)); return q(`${p}% of ${rup(n)} = _`, String(v));
 }
 function counting(d: Dice, lv: number, i: number): Q {
-  const s = ['🍎', '⭐', '🐠', '🦋', '🍌', '🚗', '🎈', '🏀', '🌸', '🐞', '🍓', '🐝', '🐥', '🍪'][(i + d(0, 13)) % 14];
+  const s = ['🍎', '🍇', '🐢', '🦋', '🍉', '🚗', '🎈', '🏀', '🌹', '🐞', '🍓', '🐝', '🐘', '🍪'][(i + d(0, 13)) % 14];
   if (lv >= 3) { const g = d(2, lv > 3 ? 6 : 5), e = d(2, lv > 3 ? 8 : 6); return { v: 'count', t: `${g} × ${e} = _`, a: [String(g * e)], n: [g, e], s }; }
   if (lv === 2 && i % 2) { const a = d(2, 9), b = d(2, 9); return { v: 'count', t: `${a} + ${b} = _`, a: [String(a + b)], n: [a, b], s }; } const k = lv === 1 ? d(1, 10) : d(8, 20); return { v: 'count', t: '_', a: [String(k)], n: [k], s };
 }
@@ -407,7 +425,7 @@ export function questions(o: Opts, seed: number, per: number): Q[] {
     if (kind === 'missing') q = missing(d, lv, o); else if (kind === 'compare') q = compare(d, lv); else if (kind === 'seq') q = seq(d, lv); else if (kind === 'frac') q = fraction(d, lv, i + (lv > 3 ? start : 0)); else if (kind === 'dec') q = decimal(d, lv, i + start); else if (kind === 'pct') q = percent(d, lv, i + start); else if (kind === 'count') q = counting(d, lv, i);
     else if (kind === 'words') { const a = d(0, WHO.length - 1), [text, how, ans, s] = tales[i % tales.length](d, WHO[a], WHO[(a + d(1, WHO.length - 1)) % WHO.length]); q = { v: 'words', t: text, how, a: [ans.replace('#', rup(work(how)))], s }; }
     else q = basic(d, kind === 'mix' ? OPS[i % 4] : (kind as Op), lv, o);
-    const id = q.v === 'pie' ? `${q.a}${q.n![2]}` : q.v === 'count' ? q.n!.join() : q.t; if (t < 3000 && seen.has(id)) continue; seen.add(id); out.push(q);
+    const id = q.v === 'pie' ? `${q.a}${q.n![2]}` : q.v === 'count' ? q.n!.join() + q.s : q.t; if (t < 3000 && seen.has(id)) continue; seen.add(id); out.push(q);
   }
   return out;
 }
@@ -419,9 +437,9 @@ function eq(x: Ctx, t: string, cx: number, cy: number, max: number, size: number
   let s = size, L = cut(s), w = L.reduce((n, p) => n + p.w, 0); if (w > max) { s *= max / w; L = cut(s); w = L.reduce((n, p) => n + p.w, 0); } let a = cx - w / 2, n = 0; const tall = /\{/.test(t) || ans?.some((v) => v[0] === '{') || bw > 3;
   for (const p of L) {
     const m = a + p.w / 2; if (p.k === 'text') { sans(s); x.fillStyle = ink; x.textAlign = 'left'; x.fillText(p.t, a, cy + s * 0.35); }
-    else if (p.k === 'frac') { const [, whole, u, v] = p.t.match(/^(?:(\d+) )?(.+)\/(.+)$/)!; let fx = a; if (whole) { sans(s); x.fillStyle = ink; x.fillText(whole, a, cy + s * 0.35); fx += x.measureText(whole).width + s * 0.16; } const fw = a + p.w - fx, fm = fx + fw / 2; hl(x, fx + s * 0.06, cy, fx + fw - s * 0.06, ink, Math.max(0.9, s * 0.07)); if (u === '_') { box(x, fm - s * 0.72, cy - s * 1.28, s * 1.44, s * 1.14, c[1], 0.9, '#fff', 3); if (ans) say(x, ans[n++], fm, cy - s * 0.38, s * 0.86, c[0], 800, 'center'); } else say(x, u, fm, cy - s * 0.24, s * 0.86, ink, 700, 'center'); say(x, v, fm, cy + s * 0.88, s * 0.86, ink, 700, 'center'); }
-    else if (p.k === 'ring') { x.beginPath(); x.arc(m, cy, s * 0.82, 0, 7); x.fillStyle = '#fff'; x.fill(); x.strokeStyle = c[1]; x.lineWidth = 1; x.stroke(); if (ans) say(x, ans[n++], m, cy + s * 0.5, s * 1.45, c[0], 800, 'center'); }
-    else { const h = tall ? s * 2.3 : s * 1.75, bx = a + s * 0.12, W = p.w - s * 0.24; box(x, bx, cy - h / 2, W, h, c[1], 0.9, '#fff', 5); if (ans) { const v = ans[n++]; eq(x, v, m, cy, W - 6, s * (v[0] === '{' ? 0.84 : 1), c, undefined, 2.4, c[0]); } }
+    else if (p.k === 'frac') { const [, whole, u, v] = p.t.match(/^(?:(\d+) )?(.+)\/(.+)$/)!; let fx = a; if (whole) { sans(s); x.fillStyle = ink; x.fillText(whole, a, cy + s * 0.35); fx += x.measureText(whole).width + s * 0.16; } const fw = a + p.w - fx, fm = fx + fw / 2; hl(x, fx + s * 0.06, cy, fx + fw - s * 0.06, ink, Math.max(0.9, s * 0.07)); if (u === '_') { box(x, fm - s * 0.72, cy - s * 1.28, s * 1.44, s * 1.14, c[0], 0.9, '#fff', 3); if (ans) say(x, ans[n++], fm, cy - s * 0.38, s * 0.86, c[0], 800, 'center'); } else say(x, u, fm, cy - s * 0.24, s * 0.86, ink, 700, 'center'); say(x, v, fm, cy + s * 0.88, s * 0.86, ink, 700, 'center'); }
+    else if (p.k === 'ring') { x.beginPath(); x.arc(m, cy, s * 0.82, 0, 7); x.fillStyle = '#fff'; x.fill(); x.strokeStyle = c[0]; x.lineWidth = 1; x.stroke(); if (ans) say(x, ans[n++], m, cy + s * 0.5, s * 1.45, c[0], 800, 'center'); }
+    else { const h = tall ? s * 2.3 : s * 1.75, bx = a + s * 0.12, W = p.w - s * 0.24; box(x, bx, cy - h / 2, W, h, c[0], 0.9, '#fff', 5); if (ans) { const v = ans[n++]; eq(x, v, m, cy, W - 6, s * (v[0] === '{' ? 0.84 : 1), c, undefined, 2.4, c[0]); } }
     a += p.w;
   }
   x.textAlign = 'left';
@@ -430,15 +448,18 @@ const dot = (x: Ctx, s: string, a: number, b: number, z: number, c: string[]) =>
 
 async function sums(o: Opts) {
   const kind = KINDS[o.type] ? o.type : 'add', [name0, how0, min] = KINDS[kind], own = o.level === 'own', lv = Math.max(min, own ? num(o.digits, 2, 1, 4) + 1 : num(o.level, 2, 1, 8)), page = kind === 'colour' || kind === 'maze', size = o.room || 'mid';
-  const per = kind === 'words' ? { few: 4, mid: 6, many: 8 }[size] ?? 6 : kind === 'count' ? { few: 6, mid: 8, many: 12 }[size] ?? 8 : num(o.each, 20, 6, 30), students = lines(o.names).slice(0, 60), sheets = Math.min(num(o.sheets, 1, 1, 10), students.length ? Math.max(1, Math.floor(60 / students.length)) : 10), same = students.length > 0 && o.vary === 'same', keyed = o.key === 'yes';
+  const young = lv < 3, per = kind === 'words' ? (young ? { few: 4, mid: 5, many: 6 } : { few: 4, mid: 6, many: 8 })[size] ?? 6 : kind === 'count' ? { few: 6, mid: 8, many: 12 }[size] ?? 8 : num(o.each, 20, 6, 30), students = lines(o.names).slice(0, 60), sheets = Math.min(num(o.sheets, 1, 1, 10), students.length ? Math.max(1, Math.floor(60 / students.length)) : 10), same = students.length > 0 && o.vary === 'same', keyed = o.key === 'yes';
   const pic = PICS[o.pic] ?? PICS.house, title = o.heading || (kind === 'count' && lv > 2 ? 'Count in groups' : name0), draw = await stage(o, title), drawKey = await stage(o, `${title}: answers`);
-  const how = kind === 'count' && lv > 2 ? 'Count the groups, then multiply. Write the answer in the box.' : kind === 'frac' && lv === 3 ? 'Write the coloured part as a fraction, or solve.' : how0, seedOf = (n: number, i: number) => num(o.set, 1, 1, 999) * 701 + n * 61 + (same ? 0 : i) + 7, setName = (n: number) => `Set ${num(o.set, 1, 1, 999)}${sheets > 1 ? String.fromCharCode(65 + n) : ''}`;
+  const how = kind === 'count' && lv > 2 ? 'Count the groups, then multiply. Write the answer in the box.' : kind === 'frac' && lv === 3 ? 'Write the striped part as a fraction, or solve.' : how0, seedOf = (n: number, i: number) => num(o.set, 1, 1, 999) * 701 + n * 61 + (same ? 0 : i) + 7, setName = (n: number) => `Set ${num(o.set, 1, 1, 999)}${sheets > 1 ? String.fromCharCode(65 + n) : ''}`;
 
+  const small = own && o.digits === '1', has = (k: string) => kind === k || kind === 'mix', notes: [string, string][] = [];
+  if (small && o.carry === 'yes' && has('sub')) notes.push(['carry', 'One digit alone cannot borrow, so the subtraction sums start with 11 to 18, such as 13 − 7.']);
+  if (small && o.by === '2' && has('div')) notes.push(['by', 'With 1-digit numbers, the division sums are by 1 digit only.']);
   /** The strip under the name line: what to do, the set number and stars to colour. */
   const strip = (x: Ctx, A: Area, y: number, n: number) => {
     box(x, A.L, y, A.R - A.L, 24, '', 0, A.c[2], 8); txt(x, '', how, { x: A.L + 10, y: y + 3, w: A.R - A.L - 150, h: 18, size: 11, weight: 700, color: A.c[0], va: 'mid', most: 1 }); tap('set', A.R - 130, y, 64, 24); say(x, setName(n), A.R - 72, y + 15.8, 9.5, A.c[0], 800, 'right');
     for (let k = 0; k < 3; k++) { x.beginPath(); for (let j = 0; j < 10; j++) { const r = j % 2 ? 3.2 : 7.4, t = -Math.PI / 2 + (j * Math.PI) / 5; x.lineTo(A.R - 52 + k * 18 + r * Math.cos(t), y + 12.4 + r * Math.sin(t)); } x.closePath(); x.fillStyle = '#fff'; x.fill(); x.strokeStyle = A.c[0]; x.lineWidth = 0.9; x.stroke(); }
-    return y + 32;
+    y += 32; for (const [f, t] of notes) { tell(x, f, t, A.L, y - 3, A.R - A.L); y += 20; } return y;
   };
   const head = (x: Ctx, A: Area, p: Opts, n: number, ans: boolean, marks: number) => strip(x, A, nameRow(x, A, p, page ? [['name', 'Name', 5], ['cls', 'Class', 2], ['date', 'Date', 2.4]] : [['name', 'Name', 5], ['cls', 'Class', 2], ['date', 'Date', 2.4], ['marks', `Marks / ${marks}`, 2.6]]), n);
 
@@ -446,26 +467,27 @@ async function sums(o: Opts) {
     const g = 3.5, X = a + g, Y = y + g, Wd = w - 2 * g, Hh = h - 2 * g, m = X + Wd / 2; box(x, X, Y, Wd, Hh, c[1] + '88', 0.8, '#fff', 9);
     const low = Hh < 44; const badge = () => { const by = low ? Y + Hh / 2 : Y + 14; box(x, X + 5, by - 8, 20, 16, '', 0, c[2], 6); say(x, String(i + 1), X + 15, by + 3.4, 9.5, c[0], 800, 'center'); };
     if (q.v === 'col') {
-      const [p, r] = q.n!, work = r > 9 && q.s === '×', dgs = Math.max(String(p).length, String(r).length), wide = Math.max(dgs, q.a[0].length, most), ah = Math.min(27, Hh * 0.24), fs = Math.min(23, (Hh - ah - 14) / (work ? 4.1 : 2.6), (Wd - 34) / (wide + 1) / 0.72), pit = fs * 0.72, R = m + ((wide + 0.9) * pit) / 2 + 4, ay = Y + Hh - ah - 6, y1 = work ? Y + 8 + fs * 0.95 : Y + 6 + (ay - Y - 6) / 2 - fs * 0.28, L = R - (wide + 1.15) * pit - 4;
+      const [p, r] = q.n!, work = r > 9 && q.s === '×', dgs = Math.max(String(p).length, String(r).length), wide = Math.max(dgs, q.a[0].length, most), ah = young ? 30 : Math.min(27, Hh * 0.24), fs = Math.min(23, (Hh - ah - 14) / (work ? 4.1 : 2.6), (Wd - 34) / (wide + 1) / 0.72), pit = fs * 0.72, R = m + ((wide + 0.9) * pit) / 2 + 4, ay = Y + Hh - ah - 6, y1 = work ? Y + 8 + fs * 0.95 : Y + 6 + (ay - Y - 6) / 2 - fs * 0.28, L = R - (wide + 1.15) * pit - 4;
       const put = (t: string, b: number, col: string, wt = 700) => [...t].reverse().forEach((v, k) => say(x, v, R - (k + 0.5) * pit, b, fs, col, wt, 'center')); put(String(p), y1, INK); put(String(r), y1 + fs * 1.18, INK); say(x, q.s!, L + pit * 0.5, y1 + fs * 1.18, fs, c[0], 700, 'center');
-      const ly = work ? y1 + fs * 1.55 : ay - 4; hl(x, L, ly, R + 3, INK, 1.1); if (work) hl(x, L, ay - 4, R + 3, INK, 0.8); box(x, L, ay, R + 3 - L, ah, c[1], 0.9, ans ? c[2] : '#fff', 5); if (ans) put(q.a[0], ay + ah / 2 + fs * 0.36, c[0], 800); badge(); return;
+      const ly = work ? y1 + fs * 1.55 : ay - 4; hl(x, L, ly, R + 3, INK, 1.1); if (work) hl(x, L, ay - 4, R + 3, INK, 0.8); box(x, L, ay, R + 3 - L, ah, c[0], 0.9, ans ? c[2] : '#fff', 5); if (ans) put(q.a[0], ay + ah / 2 + fs * 0.36, c[0], 800); badge(); return;
     }
     if (q.v === 'ld') {
-      const [p, r] = q.n!, fs = Math.min(19, Hh * 0.2, (Wd - 20) / (String(p).length + String(r).length + 3.2) / 0.62); x.font = `700 ${fs}px ${F}`; const pw = x.measureText(String(p)).width, rw = x.measureText(String(r)).width, tot = pw + rw + fs * 1.5, l = m - tot / 2 + 4, ah = Math.min(24, Hh * 0.22), by = low ? Y + Hh / 2 + 5 : Y + 24 + fs * 0.9;
+      const [p, r] = q.n!, fs = Math.min(19, Hh * 0.2, (Wd - 20) / (String(p).length + String(r).length + 3.2) / 0.62); x.font = `700 ${fs}px ${F}`; const pw = x.measureText(String(p)).width, rw = x.measureText(String(r)).width, tot = pw + rw + fs * 1.5, l = m - tot / 2 + 4, ah = young ? 30 : Math.min(24, Hh * 0.22), by = low ? Y + Hh / 2 + 5 : Y + 24 + fs * 0.9;
       const top = by - fs * 1.06, x0 = l + rw + fs * 0.35; say(x, String(r), l, by, fs, INK, 700); say(x, String(p), x0 + fs * 0.45, by, fs, INK, 700); x.strokeStyle = INK; x.lineWidth = 1.2; x.beginPath(); x.moveTo(x0 - 2, by + fs * 0.32); x.quadraticCurveTo(x0 + fs * 0.3, by - fs * 0.4, x0 - 2, top); x.lineTo(x0 + pw + fs * 0.8, top); x.stroke();
-      const ay = Y + Hh - ah - 6, t = q.a[0]; say(x, 'Answer', X + 8, ay + ah / 2 + 3, 8.5, SOFT, 700); box(x, X + 44, ay, Wd - 51, ah, c[1], 0.9, ans ? c[2] : '#fff', 5); if (ans) txt(x, '', t, { x: X + 47, y: ay, w: Wd - 57, h: ah, size: 13, weight: 800, color: c[0], align: 'center', va: 'mid', most: 1 }); badge(); return;
+      const ay = Y + Hh - ah - 6, t = q.a[0]; say(x, 'Answer', X + 8, ay + ah / 2 + 3, 8.5, SOFT, 700); box(x, X + 44, ay, Wd - 51, ah, c[0], 0.9, ans ? c[2] : '#fff', 5); if (ans) txt(x, '', t, { x: X + 47, y: ay, w: Wd - 57, h: ah, size: 13, weight: 800, color: c[0], align: 'center', va: 'mid', most: 1 }); badge(); return;
     }
     if (q.v === 'pie') {
+      const stripes = () => { x.save(); x.fillStyle = c[1] + '55'; x.fill(); x.clip(); x.strokeStyle = c[0]; x.lineWidth = 1.1; for (let j = -Hh; j < Wd + Hh; j += 4.5) { x.beginPath(); x.moveTo(X + j, Y + Hh); x.lineTo(X + j + Hh, Y); x.stroke(); } x.restore(); };
       const [n, k, bar] = q.n!, z = Math.min(Hh - 12, Wd * 0.34, 76), px = X + 30 + z / 2, py = Y + Hh / 2; x.lineWidth = 1.1; x.strokeStyle = c[0];
-      if (bar) { const W = Wd * 0.46, s = W / k, l = X + 30; for (let j = 0; j < k; j++) box(x, l + j * s, py - z * 0.27, s, z * 0.54, c[0], 1, j < n ? c[1] : '#fff'); eq(x, '= _', l + W + (X + Wd - l - W) / 2, py, X + Wd - l - W - 10, 15, c, ans ? q.a : undefined, 2.5); }
-      else { for (let j = 0; j < k; j++) { x.beginPath(); x.moveTo(px, py); x.arc(px, py, z / 2, -Math.PI / 2 + (j * 2 * Math.PI) / k, -Math.PI / 2 + ((j + 1) * 2 * Math.PI) / k); x.closePath(); x.fillStyle = j < n ? c[1] : '#fff'; x.fill(); x.stroke(); } eq(x, '= _', px + z / 2 + (X + Wd - px - z / 2) / 2, py, X + Wd - px - z / 2 - 10, 15, c, ans ? q.a : undefined, 2.5); } badge(); return;
+      if (bar) { const W = Wd * 0.46, s = W / k, l = X + 30; for (let j = 0; j < k; j++) { x.beginPath(); x.rect(l + j * s, py - z * 0.27, s, z * 0.54); if (j < n) stripes(); box(x, l + j * s, py - z * 0.27, s, z * 0.54, c[0], 1); } eq(x, '= _', l + W + (X + Wd - l - W) / 2, py, X + Wd - l - W - 10, 15, c, ans ? q.a : undefined, 2.5); }
+      else { for (let j = 0; j < k; j++) { const part = () => { x.beginPath(); x.moveTo(px, py); x.arc(px, py, z / 2, -Math.PI / 2 + (j * 2 * Math.PI) / k, -Math.PI / 2 + ((j + 1) * 2 * Math.PI) / k); x.closePath(); }; part(); if (j < n) stripes(); part(); x.strokeStyle = c[0]; x.lineWidth = 1.1; x.stroke(); } eq(x, '= _', px + z / 2 + (X + Wd - px - z / 2) / 2, py, X + Wd - px - z / 2 - 10, 15, c, ans ? q.a : undefined, 2.5); } badge(); return;
     }
     if (q.v === 'seq') {
       const T = q.t.split(' ; '), l = X + 32, W = Wd - 40, s = W / T.length, z = Math.min(Hh - (ans ? 22 : 14), 32), cy = Y + Hh / 2 - (ans ? 5 : 0); let k = 0; T.forEach((v, j) => { const b = l + j * s, e = v === '_'; if (j) { x.strokeStyle = c[1]; x.lineWidth = 1.2; x.beginPath(); x.moveTo(b - 3.5, cy - 3); x.lineTo(b - 0.5, cy); x.lineTo(b - 3.5, cy + 3); x.stroke(); } box(x, b + 3, cy - z / 2, s - 9, z, e ? c[0] : c[1], e ? 1.1 : 0, e ? '#fff' : c[2], 7); const t = e ? (ans ? q.a[k++] : '') : v; if (t) thin(x, t, b + s / 2 - 1.5, cy + 4.6, s - 13, 13, e ? c[0] : INK, e ? 800 : 700); }); if (ans) say(x, `Rule: ${q.how}`, l + 3, Y + Hh - 5, 8, SOFT, 700); badge(); return;
     }
     if (q.v === 'words') {
       const z = Math.min(44, Hh * 0.5), R = X + Wd; box(x, X, Y, 54, Hh, '', 0, c[2], 9); if (!sticker(x, q.s!, X + 27, Y + Hh / 2 + 8, z * 0.75)) dot(x, '⭐', X + 27, Y + Hh / 2 + 8, z * 0.75, c); say(x, `${i + 1}`, X + 27, Y + 17, 12, c[0], 800, 'center'); const aw = 156, tw = Wd - 54 - 24;
-      txt(x, '', q.t, { x: X + 66, y: Y + 8, w: tw, h: Math.min(36, Hh * 0.46), size: 12.5, weight: 600, most: 2, gap: 1.3 }); const ly = Y + Hh - 13; say(x, 'Working', X + 66, ly, 9, SOFT, 700); say(x, 'Answer', R - aw - 4, ly, 9, c[0], 800); hl(x, X + 106, ly + 2, R - aw - 14, '#a39d92', 0.7, [1.5, 2.5]); box(x, R - aw + 32, ly - 17, aw - 40, 23, c[1], 0.9, ans ? c[2] : '#fff', 6);
+      txt(x, '', q.t, { x: X + 66, y: Y + 8, w: tw, h: Math.min(36, Hh * 0.46), size: 12.5, weight: 600, most: 2, gap: 1.3 }); const ly = Y + Hh - 13; say(x, 'Working', X + 66, ly, 9, SOFT, 700); say(x, 'Answer', R - aw - 4, ly, 9, c[0], 800); hl(x, X + 106, ly + 2, R - aw - 14, PEN, PENW, [1.5, 2.5]); box(x, R - aw + 32, ly - (young ? 23 : 17), aw - 40, young ? 30 : 23, c[0], 0.9, ans ? c[2] : '#fff', 6);
       if (ans) { thin(x, `${q.how} = ${q.a[0].match(/−?[\d,]+/)?.[0].replace(/,/g, '')}`, X + 110, ly - 2, R - aw - 130 - X, 11.5, c[0], 800, 'left'); thin(x, q.a[0], R - aw / 2 + 12, ly - 1.5, aw - 46, 12, c[0], 800); } return;
     }
     if (q.v === 'count') {
@@ -479,26 +501,30 @@ async function sums(o: Opts) {
   /** Wider boxes only when an answer on this sheet needs one. */
   const boxW = (list: Q[]) => Math.max(2.4, ...list.flatMap((q) => q.a.map((a) => (a[0] === '{' ? (a.includes(' ') ? 3.1 : 2.4) : a.length * 0.62 + 0.9)))) + (list.some((q) => q.a.some((a) => a[0] === '{')) && !list.some((q) => q.a.some((a) => a.includes(' '))) ? 0.1 : 0);
 
-  const sheet = (list: Q[], p: Opts, n: number, ans: boolean): Draw => (x) => {
-    const A = (ans ? drawKey : draw)(x), y0 = head(x, A, p, n, ans, list.length), flat = list.every((q) => q.v === 'line'), long = flat && Math.max(...list.map((q) => q.t.replace(/[{}]/g, '').length)) > 15; if (!list.length) return;
-    const cols = kind === 'words' ? 1 : kind === 'count' ? (per > 8 ? 3 : 2) : kind === 'seq' ? (per > 12 ? 2 : 1) : kind === 'frac' || long ? 2 : flat ? (per > 20 ? 3 : 2) : per < 16 || Math.max(...list.map((q) => q.t.length)) > 17 ? 3 : per > 25 && Math.max(...list.map((q) => q.t.length)) < 14 ? 5 : 4, rows = Math.ceil(list.length / cols), L = A.L - 3.5, cw = (A.R - A.L + 7) / cols, ch = Math.min((A.B - y0) / rows, flat ? 108 : 230), bw = boxW(list), wide = Math.min(bw, 5), most = Math.max(0, ...list.filter((q) => q.v === 'col').map((q) => q.a[0].length));
-    list.forEach((q, i) => card(x, q, i, L + (i % cols) * cw, y0 + Math.floor(i / cols) * ch, cw, ch, A.c, wide, ans, most));
+  const sheet = (list: Q[], p: Opts, n: number, ans: boolean, from = 0, total = list.length): Draw => (x) => {
+    const A = (ans ? drawKey : draw)(x), y0 = head(x, A, p, n, ans, total), flat = list.every((q) => q.v === 'line'), long = flat && Math.max(...list.map((q) => q.t.replace(/[{}]/g, '').length)) > 15; if (!list.length) return;
+    const cols = kind === 'words' ? 1 : kind === 'count' ? (per > 8 ? 3 : 2) : kind === 'seq' ? (per > 12 && !young ? 2 : 1) : kind === 'frac' || long ? 2 : flat ? (per > 20 ? 3 : 2) : per < 16 || Math.max(...list.map((q) => q.t.length)) > 17 ? 3 : per > 25 && Math.max(...list.map((q) => q.t.length)) < 14 ? 5 : 4, rows = Math.ceil(list.length / cols), L = A.L - 3.5, cw = (A.R - A.L + 7) / cols, ch = Math.min((A.B - y0) / rows, flat ? 108 : 230), bw = boxW(list), wide = Math.min(bw, 5), most = Math.max(0, ...list.filter((q) => q.v === 'col').map((q) => q.a[0].length));
+    list.forEach((q, i) => card(x, q, from + i, L + (i % cols) * cw, y0 + Math.floor(i / cols) * ch, cw, ch, A.c, wide, ans, most));
   };
   const colourSheet = (p: Opts, n: number, i: number, ans: boolean): Draw => (x) => {
     const A = (ans ? drawKey : draw)(x), P = colourPage(dice(seedOf(n, i)), lv, o); let y = head(x, A, p, n, ans, 0); const k = P.key.length, w = (A.R - A.L) / k; tap('pic', A.L, y, A.R - A.L, 40);
-    P.key.forEach(([c, v], j) => { const l = A.L + j * w; box(x, l + 2, y, w - 4, 38, '#cfcac0', 0.8, '#fff', 8); box(x, l + 7, y + 6, 20, 26, '#8d877b', 0.6, INKS[c][1], 5); say(x, v.join(' or '), l + 32, y + 17, Math.min(12.5, (w - 38) / 4.2), INK, 800); thin(x, INKS[c][0], l + 32, y + 30, w - 38, 9, SOFT, 700, 'left'); }); y += 47;
-    const C = P.rows[0].length, z = (A.R - A.L) / C, h = Math.min(z * 1.1, (A.B - y) / P.rows.length); P.cells.forEach((r, a) => r.forEach((t, b) => { const c = P.rows[a][b], l = A.L + b * z, u = y + a * h; box(x, l, u, z, h, '#9a948a', 0.7, ans ? INKS[c][1] : '#fff'); thin(x, t, l + z / 2, u + h / 2 + 3.8, z - 6, 11, ans && ['V', 'K', 'B', 'N', 'R'].includes(c) ? '#fff' : INK, 700); })); box(x, A.L, y, z * C, h * P.rows.length, A.c[0], 1.6);
+    P.key.forEach(([c, v], j) => { const l = A.L + j * w; box(x, l + 2, y, w - 4, 38, '#cfcac0', 0.8, '#fff', 8); box(x, l + 7, y + 6, 20, 26, PEN, 0.8, INKS[c][1], 5); say(x, v.join(' or '), l + 32, y + 17, Math.min(12.5, (w - 38) / 4.2), INK, 800); thin(x, INKS[c][0], l + 32, y + 30, w - 38, 9, SOFT, 700, 'left'); }); y += 47;
+    const C = P.rows[0].length, z = (A.R - A.L) / C, h = Math.min(z * 1.1, (A.B - y) / P.rows.length); P.cells.forEach((r, a) => r.forEach((t, b) => { const c = P.rows[a][b], l = A.L + b * z, u = y + a * h; box(x, l, u, z, h, '#fff', 0, '#fff'); if (ans) { x.globalAlpha = 0.42; box(x, l, u, z, h, '', 0, INKS[c][1]); x.globalAlpha = 1; } box(x, l, u, z, h, PEN, 0.8); thin(x, t, l + z / 2, u + h / 2 + (ans ? -1.5 : 3.8), z - 6, ans ? 10 : 11, INK, 700); if (ans) thin(x, INKS[c][0], l + z / 2, u + h / 2 + 11, z - 5, 8.5, INK, 800); })); box(x, A.L, y, z * C, h * P.rows.length, A.c[0], 1.6);
   };
   const mazeSheet = (p: Opts, n: number, i: number, ans: boolean): Draw => (x) => {
     const A = (ans ? drawKey : draw)(x), M = maze(dice(seedOf(n, i)), lv, o), y = head(x, A, p, n, ans, 0), cw = (A.R - A.L) / M.C, pad = 34, ch = (A.B - y - 2 * pad) / M.R, pair = [['🐒', '🍌'], ['🐝', '🌷'], ['🦊', '🍇'], ['🐰', '🥕']][(num(o.set, 1, 1, 999) + n) % 4], T = y + pad;
     dot(x, pair[0], A.L + 20, y + 15, 27, A.c); say(x, 'Start', A.L + 40, y + 20, 13, A.c[0], 800); dot(x, pair[1], A.R - 20, A.B - 14, 27, A.c); say(x, 'Finish', A.R - 40, A.B - 9, 13, A.c[0], 800, 'right'); say(x, 'Colour your path as you go. You can move up, down, left or right.', A.L + 2, A.B - 9, 9.5, SOFT, 700);
-    M.cells.forEach((r, a) => r.forEach((q, b) => { const l = A.L + b * cw, u = T + a * ch, end = (!a && !b) || (a === M.R - 1 && b === M.C - 1); box(x, l + 2.5, u + 2.5, cw - 5, ch - 5, end ? A.c[0] : A.c[1] + '99', end ? 1.8 : 0.8, ans && q.ok ? A.c[1] + '55' : (a + b) % 2 ? '#fff' : A.c[2], 9); }));
+    M.cells.forEach((r, a) => r.forEach((q, b) => { const l = A.L + b * cw, u = T + a * ch, end = (!a && !b) || (a === M.R - 1 && b === M.C - 1); box(x, l + 2.5, u + 2.5, cw - 5, ch - 5, A.c[0], end ? 2.2 : 0.8, ans && q.ok ? A.c[1] + '55' : (a + b) % 2 ? '#fff' : A.c[2], 9); }));
     if (ans) { x.strokeStyle = A.c[0]; x.globalAlpha = 0.2; x.lineWidth = 18; x.lineJoin = x.lineCap = 'round'; x.beginPath(); M.path.forEach(([b, a]) => x.lineTo(A.L + (b + 0.5) * cw, T + (a + 0.5) * ch)); x.stroke(); x.globalAlpha = 1; }
     M.cells.forEach((r, a) => r.forEach((q, b) => { thin(x, q.t, A.L + (b + 0.5) * cw, T + (a + 0.5) * ch + 4.5, cw - 12, 13, ans && q.ok ? A.c[0] : INK, ans && q.ok ? 800 : 700); }));
   };
-  const make = (p: Opts, n: number, i: number, ans: boolean) => (kind === 'colour' ? colourSheet(p, n, i, ans) : kind === 'maze' ? mazeSheet(p, n, i, ans) : sheet(questions(o, seedOf(n, i), per), p, n, ans)), all = Array.from({ length: sheets }, (_, n) => n);
-  const pages = forEachName(o, (p, i) => all.map((n) => make(p, n, i, false))); if (!keyed) return pdf(pages, o);
-  if (!students.length || same || page) { const who = students.length && !same ? students : ['']; who.forEach((w, i) => all.forEach((n) => pages.push(make({ ...o, name: w.split(/\s*[,\t|]\s*/)[0], cls: o.cls }, n, i, true)))); return pdf(pages, o); }
+  const make = (p: Opts, n: number, i: number, ans: boolean): Draw[] => {
+    if (kind === 'colour') return [colourSheet(p, n, i, ans)]; if (kind === 'maze') return [mazeSheet(p, n, i, ans)];
+    // Small children need boxes of 10 mm, so a long set of patterns runs on to more pages.
+    const list = questions(o, seedOf(n, i), per), parts = young && kind === 'seq' ? Math.ceil(list.length / 12) : 1, each = Math.ceil(list.length / parts); return Array.from({ length: parts }, (_, k) => sheet(list.slice(k * each, (k + 1) * each), p, n, ans, k * each, list.length));
+  }, all = Array.from({ length: sheets }, (_, n) => n);
+  const pages = forEachName(o, (p, i) => all.flatMap((n) => make(p, n, i, false))); if (!keyed) return pdf(pages, o);
+  if (!students.length || same || page) { const who = students.length && !same ? students : ['']; who.forEach((w, i) => all.forEach((n) => pages.push(...make({ ...o, name: w.split(/\s*[,\t|]\s*/)[0], cls: o.cls }, n, i, true)))); return pdf(pages, o); }
   // Whole class, different sums: a short answer list for each student, several on a page.
   const blocks = students.flatMap((w, i) => all.map((n) => ({ w: `${w.split(/\s*[,\t|]\s*/)[0]}, ${setName(n)}`, q: questions(o, seedOf(n, i), per) }))), wordy = kind === 'words' || kind === 'seq', cs = wordy ? 4 : 5, rh = kind === 'frac' || kind === 'pct' ? 25 : 16, bh = 30 + Math.ceil(per / cs) * rh;
   const fits = Math.max(1, Math.floor((PH - 190) / bh)); for (let b = 0; b < blocks.length; b += fits) pages.push((x) => {
