@@ -112,7 +112,7 @@ export const intents: readonly Intent[] = [
       },
       {
         q: 'Is it free?',
-        a: 'Yes — your first PDF is free with no signup and no watermark. Need more? Unlimited for 30 days is ₹30 in the first 30 minutes after you see the price, then ₹50.',
+        a: 'Your first PDF is free with no sign-in. It has a small PadhleBeta line at the bottom of each page; Pro PDFs do not. Unlimited for 30 days is ₹30 in the first 30 minutes after you see the price, then ₹50.',
       },
     ],
   },
@@ -144,7 +144,7 @@ export const intents: readonly Intent[] = [
     faq: [
       {
         q: 'How do I invert the colours of a PDF online?',
-        a: 'Choose your PDF above, set mode to All pages and click Convert. Every page’s colours are inverted and you download a new PDF. Nothing is uploaded.',
+        a: 'Choose your PDF above, set mode to All pages and tap Download PDF. Every page’s colours are inverted and you download a new PDF. Nothing is uploaded.',
       },
       {
         q: 'Can I invert only some pages?',
@@ -185,7 +185,7 @@ export const intents: readonly Intent[] = [
     faq: [
       {
         q: 'How do I convert a dark PDF to a light PDF?',
-        a: 'Drop the dark PDF into the converter above and click Convert. Pages with a dark background come out light with dark text, ready to read or print.',
+        a: 'Drop the dark PDF into the converter above and tap Download PDF. Pages with a dark background come out light with dark text, ready to read or print.',
       },
       {
         q: 'Can I convert a dark-mode PDF on my phone?',
@@ -219,7 +219,7 @@ export const intents: readonly Intent[] = [
         h2: 'Remove a black background from a PDF online, free',
         body: [
           'Choose the PDF above and download the cleaned version — that is all. Grey haze and smudges left after inverting are cleaned to pure white automatically, so the pages do not print grey. You can also erase header and footer strips (like coaching logos) in the editor before downloading.',
-          'There is no page limit, no watermark and no signup, and the PDF never leaves your device.',
+          'Your first PDF is free with no sign-in and has a small PadhleBeta line at the bottom of each page. Your file never leaves your device.',
         ],
       },
       {
@@ -238,11 +238,11 @@ export const intents: readonly Intent[] = [
     faq: [
       {
         q: 'What is the best free PDF black background remover?',
-        a: 'Padhle Beta removes black backgrounds in your browser for free: no upload, no watermark, no page limit. Text and diagrams stay sharp and the output is a print-ready A4 PDF.',
+        a: 'Padhle Beta removes black backgrounds in your browser, with no upload. Your first PDF is free with no sign-in. It has a small PadhleBeta line at the bottom of each page. Pro PDFs do not. Text and diagrams stay sharp and the output is a print-ready A4 PDF.',
       },
       {
         q: 'How do I remove the black background from a PDF for free?',
-        a: 'Open the PDF on this page. The black background is turned white and the writing dark, then you download the print-ready PDF. It is free, with no watermark.',
+        a: 'Open the PDF on this page. The black background is turned white and the writing dark, then you download the print-ready PDF. Your first PDF is free with no sign-in. It has a small PadhleBeta line at the bottom of each page. Pro PDFs do not.',
       },
       {
         q: 'Does removing the background delete any content?',
@@ -305,19 +305,19 @@ export const intents: readonly Intent[] = [
     faq: [
       {
         q: 'How do I change a PDF background colour online for free?',
-        a: 'Open this page, drop your PDF into the converter and click Convert. Dark pages become white with dark text and the new PDF downloads at once. It is free, needs no login and the file never leaves your device.',
+        a: 'Open this page, drop your PDF into the converter and tap Download PDF. Dark pages become white with dark text and the new PDF downloads at once. It is free, needs no login and the file never leaves your device.',
       },
       {
         q: 'Can I change a PDF background from black to white on my phone?',
-        a: 'Yes. The converter works in Chrome or Safari on Android and iPhone. Pick the PDF from Files or WhatsApp downloads, tap Convert and save the white PDF.',
+        a: 'Yes. The converter works in Chrome or Safari on Android and iPhone. Pick the PDF from Files or WhatsApp downloads, tap Download PDF and save the white PDF.',
       },
       {
         q: 'How do I do a PDF background change from black to white?',
-        a: 'Choose the PDF above and press Convert. Every black page gets a white background with dark text, and pages that are already white stay as they are. Download the new PDF — that is the whole PDF background change.',
+        a: 'Choose the PDF above and tap Download PDF. Every black page gets a white background with dark text, and pages that are already white stay as they are. Download the new PDF — that is the whole PDF background change.',
       },
       {
         q: 'What is the best free PDF white background converter?',
-        a: 'For notes and slides, use a converter that inverts only the dark pages and keeps highlights readable, like the one on this page. It is free, has no watermark or page limit, and works on phone and laptop.',
+        a: 'For notes and slides, use a converter that inverts only the dark pages and keeps highlights readable, like the one on this page. It works on phone and laptop. Your first PDF is free with no sign-in. It has a small PadhleBeta line at the bottom of each page. Pro PDFs do not.',
       },
       {
         q: 'Can I change the background to a colour other than white?',
@@ -377,7 +377,7 @@ export const intents: readonly Intent[] = [
     faq: [
       {
         q: 'How do I convert a PDF to A4 size?',
-        a: 'Choose the PDF in the converter on this page, keep Paper size set to A4 and click Convert. Every page is fitted and centred on A4.',
+        a: 'Choose the PDF in the converter on this page, keep Paper size set to A4 and tap Download PDF. Every page is fitted and centred on A4.',
       },
       {
         q: 'My PDF is already white. Can I still make it A4?',
@@ -489,7 +489,7 @@ export const intents: readonly Intent[] = [
     title: 'PDF ka Background White Kaise Kare? Free Black to White',
     h1: 'PDF ka black background white kaise kare?',
     answer:
-      'PDF ka black background white karne ke liye: is page par apni PDF chunein, “Convert” dabayein aur nayi white PDF download karein. Kaale pages safed ho jaate hain aur text kaala — free, bina signup, phone par bhi.',
+      'PDF ka black background white karne ke liye: is page par apni PDF chunein, “Download PDF” dabayein aur nayi white PDF download karein. Kaale pages safed ho jaate hain aur text kaala — free, bina signup, phone par bhi.',
     description:
       'PW, Unacademy ke black background notes ko white A4 printable PDF me badlein — free, bina signup, file upload nahi hoti. 60% tak ink bachayein.',
     eyebrow: 'Hindi / Hinglish guide',
@@ -503,7 +503,7 @@ export const intents: readonly Intent[] = [
           '1. Upar “Choose PDF” par click karke apni notes PDF chunein.',
           '2. “Auto” mode rehne dein — sirf kaale pages hi white honge.',
           '3. Paper size A4 rakhein, aur chahein to 2 slides per sheet chunein.',
-          '4. “Convert to white PDF” dabayein — nayi PDF apne aap download ho jayegi.',
+          '4. “Download PDF” dabayein — nayi PDF apne aap download ho jayegi.',
         ],
       },
       {
@@ -516,15 +516,15 @@ export const intents: readonly Intent[] = [
     faq: [
       {
         q: 'PDF ka background black se white kaise kare?',
-        a: 'Upar converter me apni PDF daalein aur Convert dabayein. Kaale pages safed ho jaate hain aur text dark ho jaata hai. Nayi PDF turant download hoti hai — free, bina login.',
+        a: 'Upar converter me apni PDF daalein aur Download PDF dabayein. Kaale pages safed ho jaate hain aur text dark ho jaata hai. Nayi PDF turant download hoti hai — free, bina login.',
       },
       {
         q: 'Mobile se PDF ka background white kaise kare?',
-        a: 'Chrome me ye page kholein, Files ya WhatsApp se PDF chunein, Convert dabayein aur white PDF save karein. Koi app install nahi karni.',
+        a: 'Chrome me ye page kholein, Files ya WhatsApp se PDF chunein, Download PDF dabayein aur white PDF save karein. Koi app install nahi karni.',
       },
       {
         q: 'Kya ye tool free hai?',
-        a: 'Haan, bilkul free hai — na signup, na watermark, na page limit.',
+        a: 'Pehli PDF free hai, bina sign-in. Uske har page ke neeche PadhleBeta ki ek chhoti line hoti hai, Pro PDF me nahi. Aur PDF ke liye Pro hai: 30 din ke unlimited PDF.',
       },
       {
         q: 'Kya meri PDF kisi server par upload hoti hai?',
@@ -543,7 +543,7 @@ export const intents: readonly Intent[] = [
     title: 'Black PDF ko White Kaise Kare? Free Online (Kaale Pages Safed)',
     h1: 'Black PDF ko white kaise kare?',
     answer:
-      'Black PDF ko white karne ke liye is page par PDF chunein aur Convert dabayein. Kaale pages safed ho jaate hain, text kaala ho jaata hai, aur nayi A4 PDF turant download hoti hai. Free, bina signup.',
+      'Black PDF ko white karne ke liye is page par PDF chunein aur Download PDF dabayein. Kaale pages safed ho jaate hain, text kaala ho jaata hai, aur nayi A4 PDF turant download hoti hai. Free, bina signup.',
     description:
       'Black PDF ko white PDF me badlein: kaale background wale notes, slides aur book pages ko safed A4 me convert karein. Free, phone par bhi, file upload nahi hoti.',
     eyebrow: 'Hinglish guide',
@@ -555,7 +555,7 @@ export const intents: readonly Intent[] = [
         h2: 'Black PDF ko white karne ke 3 steps',
         body: [
           '1. Upar “Choose PDF” dabakar apni black PDF chunein.',
-          '2. Convert dabayein. Tool khud pehchanta hai kaun se pages kaale hain.',
+          '2. Download PDF dabayein. Tool khud pehchanta hai kaun se pages kaale hain.',
           '3. White PDF download karein aur print ya share karein.',
         ],
       },
@@ -567,10 +567,10 @@ export const intents: readonly Intent[] = [
       },
     ],
     faq: [
-      { q: 'Black PDF ko white kaise kare mobile me?', a: 'Chrome me ye page kholein, PDF chunein, Convert dabayein aur white PDF save karein. Koi app nahi chahiye.' },
+      { q: 'Black PDF ko white kaise kare mobile me?', a: 'Chrome me ye page kholein, PDF chunein, Download PDF dabayein aur white PDF save karein. Koi app nahi chahiye.' },
       { q: 'Kya poori PDF ek saath white hogi?', a: 'Haan, saare kaale pages ek saath white hote hain. 100+ pages ki PDF bhi chalti hai.' },
       { q: 'Kya text kharab ya dhundhla hoga?', a: 'Nahi, text aur handwriting saaf rehte hain, bas rang ulat jaata hai: background safed, likhawat kaali.' },
-      { q: 'Kya ye free hai?', a: 'Haan, free hai. Na signup, na watermark.' },
+      { q: 'Kya ye free hai?', a: 'Pehli PDF free hai, bina sign-in. Uske har page ke neeche PadhleBeta ki ek chhoti line hoti hai. Pro PDF me ye line nahi hoti.' },
     ],
     defaults: { mode: 'all' },
   },
@@ -580,7 +580,7 @@ export const intents: readonly Intent[] = [
     title: 'PDF ka Background Change Kaise Kare? Colour Badlein, Free Online',
     h1: 'PDF ka background colour change kaise kare?',
     answer:
-      'PDF ka background change karne ke liye is page par PDF chunein: kaala, neela, hara ya grey background apne aap safed ho jaata hai. Convert dabayein aur nayi PDF download karein. Free, bina login.',
+      'PDF ka background change karne ke liye is page par PDF chunein: kaala, neela, hara ya grey background apne aap safed ho jaata hai. Download PDF dabayein aur nayi PDF download karein. Free, bina login.',
     description:
       'PDF ka background colour change karein: black, blue, green ya grey background ko white me badlein, print ke liye A4 PDF banayein. Free online tool, phone par bhi.',
     eyebrow: 'Hinglish guide',
@@ -592,13 +592,13 @@ export const intents: readonly Intent[] = [
         h2: 'PDF me background colour kaise badlein',
         body: [
           '1. Upar apni PDF chunein.',
-          '2. Convert dabayein. Dark ya rangeen background safed ho jaayega.',
+          '2. Download PDF dabayein. Dark ya rangeen background safed ho jaayega.',
           '3. Chahein to ek A4 par 2 ya 4 slides lagayein, phir download karein.',
         ],
       },
     ],
     faq: [
-      { q: 'PDF ka colour kaise change kare?', a: 'Is page par PDF daalein aur Convert dabayein. Background safed aur text dark ho jaata hai.' },
+      { q: 'PDF ka colour kaise change kare?', a: 'Is page par PDF daalein aur Download PDF dabayein. Background safed aur text dark ho jaata hai.' },
       { q: 'PDF me background change kaise kare bina app ke?', a: 'Isi page par, browser me. Koi app ya software install nahi karna.' },
       { q: 'Kya meri file upload hoti hai?', a: 'Nahi, sab kuch aapke phone ya laptop me hi hota hai.' },
     ],

@@ -1,4 +1,5 @@
 ---
+import SheetList from '~/components/SheetList.astro';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import Breadcrumbs from '~/components/Breadcrumbs.astro';
 import ToolGrid from '~/components/ToolGrid.astro';
@@ -79,6 +80,7 @@ const jsonLd = {
       </header>
 
       <ToolGrid exclude={exclude} />
+      {cat === 'print' && <div style="margin-top: var(--space-9)"><SheetList title="Printable sheets and study makers" note="Make your own A4 sheets for exams, school and teaching. First PDF is free." /></div>}
     </div>
   </section>
 </BaseLayout>

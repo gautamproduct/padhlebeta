@@ -66,11 +66,11 @@ export const platforms: readonly Platform[] = [
     faq: [
       {
         q: 'How do I print PW notes in white background?',
-        a: 'Download the PW class-notes PDF, drop it into the converter on this page and click Convert. The black board pages become white with dark handwriting. Print the new PDF — it uses far less ink.',
+        a: 'Download the PW class-notes PDF, drop it into the converter on this page and tap Download PDF. The black board pages become white with dark handwriting. Print the new PDF — it uses far less ink.',
       },
       {
         q: 'How do I print PW notes without wasting ink?',
-        a: 'Download the class-notes PDF, choose it in the converter on this page and click Convert. Dark board pages become white with dark handwriting, and the new PDF downloads automatically. Print that file instead of the original.',
+        a: 'Download the class-notes PDF, choose it in the converter on this page and tap Download PDF. Dark board pages become white with dark handwriting, and the new PDF downloads automatically. Print that file instead of the original.',
       },
       {
         q: 'Will the coloured handwriting still be visible?',
@@ -106,7 +106,7 @@ export const platforms: readonly Platform[] = [
     faq: [
       {
         q: 'How do I convert Unacademy dark slides to white for printing?',
-        a: 'Download the class notes PDF, choose it in the converter on this page and click Convert. You get a light version ready to print in a few seconds.',
+        a: 'Download the class notes PDF, choose it in the converter on this page and tap Download PDF. You get a light version ready to print in a few seconds.',
       },
       {
         q: 'Can I convert many Unacademy classes at once?',
@@ -172,7 +172,7 @@ export const platforms: readonly Platform[] = [
     faq: [
       {
         q: 'Can I convert ALLEN online class notes to white background?',
-        a: 'Yes — choose the PDF in the converter above and click Convert. Padhle Beta is independent and not affiliated with ALLEN.',
+        a: 'Yes — choose the PDF in the converter above and tap Download PDF. Padhle Beta is independent and not affiliated with ALLEN.',
       },
       {
         q: 'Should I print ALLEN test papers with this?',
@@ -271,7 +271,7 @@ export const platforms: readonly Platform[] = [
     faq: [
       {
         q: 'Can I print Competishun notes with a white background?',
-        a: 'Yes. Choose the PDF above and click Convert. Padhle Beta is independent of Competishun.',
+        a: 'Yes. Choose the PDF above and tap Download PDF. Padhle Beta is independent of Competishun.',
       },
     ],
   },
@@ -315,7 +315,7 @@ export const platforms: readonly Platform[] = [
     faq: [
       {
         q: 'How do I print Apni Kaksha notes?',
-        a: 'Download the notes PDF, choose it on this page and click Convert. Padhle Beta is independent.',
+        a: 'Download the notes PDF, choose it on this page and tap Download PDF. Padhle Beta is independent.',
       },
     ],
   },

@@ -22,6 +22,8 @@ export async function getPdfJs(): Promise<PdfJs> {
       pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
       return pdfjs;
     })();
+    // A dropped connection must not be remembered: the next try loads it again.
+    pdfjsPromise.catch(() => { pdfjsPromise = null; });
   }
   return pdfjsPromise;
 }
@@ -29,6 +31,7 @@ export async function getPdfJs(): Promise<PdfJs> {
 export async function getPdfLib(): Promise<PdfLib> {
   if (!pdfLibPromise) {
     pdfLibPromise = import('pdf-lib');
+    pdfLibPromise.catch(() => { pdfLibPromise = null; });
   }
   return pdfLibPromise;
 }

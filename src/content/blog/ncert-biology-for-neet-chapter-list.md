@@ -18,7 +18,8 @@ This page lists every chapter of the current NCERT Biology books for Class 11 an
 
 - **Class 11 NCERT Biology:** 19 chapters, 252 pages — [read or download](/ncert-pdf/class-11/biology/)
 - **Class 12 NCERT Biology:** 13 chapters, 228 pages — [read or download](/ncert-pdf/class-12/biology/)
-- Both books together: **32 chapters, 480 pages.** That is the whole Biology syllabus.
+- **Total chapters in Biology for NEET 2027: 32** (19 in Class 11 and 13 in Class 12), 480 pages in all.
+- Printing helps: [NEET syllabus tracker](/tools/neet-jee-syllabus-tracker-pdf/) to tick chapters, and an [OMR sheet with 180 questions](/tools/omr-sheet-pdf/) for practice.
 
 You can also download each book as **one PDF** using the "Download full book" button on the subject page.
 

@@ -21,6 +21,7 @@ const jsonLd = {
     })),
   },
 };
+import SheetList from '~/components/SheetList.astro';
 import DarkToWhiteFeature from '~/components/DarkToWhiteFeature.astro';
 ---
 
@@ -64,6 +65,8 @@ import DarkToWhiteFeature from '~/components/DarkToWhiteFeature.astro';
       <div id="tools-directory">
         <ToolGrid grouped />
       </div>
+
+      <div class="sheets-wrap"><SheetList title="Printable sheets and study makers" note="Make your own A4 sheets for exams, school and teaching. First PDF is free." /></div>
     </div>
   </section>
 </BaseLayout>
@@ -162,5 +165,6 @@ import DarkToWhiteFeature from '~/components/DarkToWhiteFeature.astro';
     color: var(--bg);
   }
 
+  .sheets-wrap { margin-top: var(--space-9); }
   .feat-wrap { margin-bottom: var(--space-9); }
 </style>

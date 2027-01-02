@@ -7,6 +7,7 @@ import { tools, toolCategories } from '~/data/tools';
 import { examProfiles } from '~/data/exams';
 import { platforms } from '~/data/platforms';
 import { ncertClasses } from '~/data/ncert';
+import { SHEETS } from '~/data/sheet-list';
 import { url } from '~/lib/url';
 
 type SearchItem = {
@@ -25,6 +26,7 @@ const items: SearchItem[] = [
     href: url(`/tools/${t.slug}/`),
     keywords: [t.shortName, t.slug, ...t.keywords].join(' '),
   })),
+  ...SHEETS.flatMap(([group, list]) => list.map(([slug, title]) => ({ title, subtitle: 'Make and print on A4', group, href: url(`/tools/${slug}/`), keywords: slug.replace(/-/g, ' ') }))),
   ...examProfiles.map((e) => ({
     title: `${e.name} Photo, Signature & PDF Specs`,
     subtitle: e.tagline,

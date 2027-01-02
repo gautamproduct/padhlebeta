@@ -1,4 +1,5 @@
 ---
+import ShareRow from './ShareRow.astro';
 /**
  * ConverterStudio — the dark-notes → printable PDF experience.
  *
@@ -281,6 +282,7 @@ const sliders = [
             <button type="button" class="cs-btn cs-btn--primary" data-cs-again>Download again</button>
             <button type="button" class="cs-btn cs-btn--ghost" data-cs-back>Keep editing</button>
           </div>
+          <ShareRow path="/change-pdf-background-color/" ask="Know someone who prints class notes?" text="Black background wale notes ko white karke print karo. Pehli PDF free hai:" />
         </div>
       </div>
     </div>

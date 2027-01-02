@@ -45,7 +45,7 @@ const homeFaq = [
   },
   {
     q: 'Is Padhle Beta really free?',
-    a: 'Yes — completely free, no signup, no watermarks, no page limits.',
+    a: 'Your first PDF is free with no sign-in. It has a small PadhleBeta line at the bottom of each page. Pro PDFs do not. After that, unlimited PDFs for 30 days cost ₹30 in the first 30 minutes after you see the price, then ₹50. It does not renew by itself.',
   },
   {
     q: 'Do my files get uploaded to a server?',
@@ -77,7 +77,6 @@ const webAppJsonLd = {
   applicationCategory: 'UtilitiesApplication',
   operatingSystem: 'Any (browser-based)',
   description: site.description,
-  offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
   featureList: tools.map((t) => t.name),
 };
 
@@ -95,7 +94,7 @@ const webAppJsonLd = {
     <div class="container hero__inner">
       <p class="pill">
         <span class="pill__dot" aria-hidden="true"></span>
-        100% free · No signup · Works on your phone
+        First PDF free · No sign-in to start · Works on your phone
       </p>
       <h1 class="hero__title">
         Black notes to white PDF.

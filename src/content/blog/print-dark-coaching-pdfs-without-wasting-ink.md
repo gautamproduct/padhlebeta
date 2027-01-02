@@ -63,7 +63,7 @@ In practice, this affects maybe 5% of slides for most coaching material.
 
 ## Realistic ink savings
 
-Most students who switch from printing raw dark slides to printing converted light slides report **40–60% reduction in ink usage**. On a typical monthly print volume (500–800 pages), that is ₹400–₹800 saved per month.
+A dark slide covers almost the full page with ink. After converting, only the writing and diagrams use ink. Your saving depends on your printer and on how dark the pages are, so print one page both ways and compare.
 
 Use the [ink savings calculator](/) on our homepage to estimate your specific number.
 

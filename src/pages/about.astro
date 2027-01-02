@@ -11,6 +11,9 @@ const jsonLd = {
     name: site.name,
     url: site.siteUrl + '/',
     email: site.contactEmail,
+    '@id': site.siteUrl + '/#organization',
+    alternateName: 'PadhleBeta',
+    parentOrganization: { '@type': 'Organization', name: 'Team ZenRocket', email: site.contactEmail },
     foundingDate: '2026',
     areaServed: 'IN',
     knowsAbout: ['JEE', 'NEET', 'Board exams', 'Printing coaching notes', 'PDF tools for students'],
@@ -67,6 +70,7 @@ const jsonLd = {
         </p>
 
         <h2>Contact</h2>
+        <p>PadhleBeta (padhlebeta.live) is made by Team ZenRocket. It is not connected to any coaching institute, or to other apps with a similar name.</p>
         <p>Questions or feedback: <a href={`${site.basePath}/contact/`}>contact us</a>.</p>
       </div>
     </div>

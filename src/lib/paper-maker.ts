@@ -6,7 +6,8 @@ import { cover } from './page-designs';
 import type { PDFPage, PDFFont, RGB } from 'pdf-lib';
 
 import { makers2, toPdf } from './paper-maker-2';
-export type PaperKind = 'omr' | 'answer' | 'paper' | 'front' | keyof typeof makers2;
+import { makers3 } from './paper-maker-3';
+export type PaperKind = 'omr' | 'answer' | 'paper' | 'front' | keyof typeof makers2 | keyof typeof makers3;
 export type PaperOpts = Record<string, string>;
 const W = 595.28, H = 841.89;
 
@@ -74,6 +75,7 @@ async function answer(o: PaperOpts) {
   const pages = Math.round(Math.min(100, Math.max(2, Number(o.count || o.pages || 16) || 2))), t = rgb(0.1, 0.1, 0.1), g = rgb(0.62, 0.68, 0.78), red = rgb(0.85, 0.35, 0.4);
   const gap = (Number(o.spacing) || 8) * MM, L = 25 * MM, R = W - 15 * MM, side = o.margin || 'both', ln = ({ grey: rgb(0.7, 0.7, 0.7), black: rgb(0.35, 0.35, 0.35) } as Record<string, RGB>)[o.colour] ?? g;
   const cover = o.cover !== 'no', site = await urlLine(doc);
+  const secs = (o.split === 'sci' ? 'Biology, Chemistry, Physics' : o.split === 'sst' ? 'History, Geography, Political Science, Economics' : o.split === 'own' ? o.secs || '' : '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 8).map((s, i) => (o.split === 'own' ? s : `Section ${'ABCD'[i]}: ${s}`));
   if (cover) {
     const p = doc.addPage([W, H]);
     p.drawRectangle({ x: 28, y: 28, width: W - 56, height: H - 56, borderColor: t, borderWidth: 1.2 });
@@ -82,6 +84,7 @@ async function answer(o: PaperOpts) {
     tap('heading', 60, 50, W - 120, 36); tap('sub', 80, 90, W - 160, 20); p.drawText('Roll number', { x: 56, y: H - 152, size: 11, font: bold, color: t });
     for (let i = 0; i < 8; i++) p.drawRectangle({ x: 150 + i * 28, y: H - 160, width: 26, height: 26, borderColor: t, borderWidth: 0.8 });
     ['Name', 'Subject', 'Subject code', 'Date', 'Start time', 'End time', 'Sheets used'].forEach((l, i) => { const y = H - 200 - i * 32; p.drawText(l, { x: 56, y, size: 11, font: bold, color: t }); line(p, 150, y - 3, W - 56, y - 3, t); });
+    tap('name', 150, 180, W - 206, 24); tap('subject', 150, 212, W - 206, 24); if (o.name) await text1(p, o.name, 155, H - 199, 12, font, t, W - 220); if (o.subject) await text1(p, o.subject, 155, H - 231, 12, font, t, W - 220);
     p.drawText('Marks (for the person checking)', { x: 56, y: 384, size: 11, font: bold, color: t });
     const cw = (W - 112) / 10;
     for (let r = 0; r < 4; r++) for (let c = 0; c < 10; c++) { const x = 56 + c * cw, y = 334 - r * 50; p.drawRectangle({ x, y, width: cw, height: 40, borderColor: t, borderWidth: 0.7 }); line(p, x, y + 26, x + cw, y + 26, t, 0.5); mid(p, String(r * 10 + c + 1), x + cw / 2, y + 30, 8.5, bold, t); }
@@ -89,14 +92,16 @@ async function answer(o: PaperOpts) {
     mid(p, 'Practice sheet. This is not an official board answer book.', W / 2, 62, 9, font, t);
     site(p, W / 2, 44, 9);
   }
-  for (let n = 1; n <= pages - (cover ? 1 : 0); n++) {
+  const body = o.cover === 'only' ? 0 : pages - (cover ? 1 : 0);
+  for (let n = 1; n <= body; n++) {
     const p = doc.addPage([W, H]);
     p.drawText('Q. No.', { x: 12 * MM - 8, y: H - 13 * MM, size: 8, font, color: t });
     const num = `Page ${n + (cover ? 1 : 0)}`; p.drawText(num, { x: R - 5 - font.widthOfTextAtSize(num, 8), y: H - 13 * MM, size: 8, font, color: t });
     for (let y = H - 16 * MM; y >= 12 * MM; y -= gap) line(p, 8 * MM, y, W - 8 * MM, y, ln, 0.5);
     if (side !== 'none') line(p, L, 8 * MM, L, H - 8 * MM, red, 0.8); if (side === 'both') line(p, R, 8 * MM, R, H - 8 * MM, red, 0.8);
     if (n === 1) { taps.page = cover ? 1 : 0; tap('top', 140, 22, W - 280, 20); taps.page = 0; }
-    if (o.top) await text1(p, o.top, W / 2, H - 13 * MM, 8, font, t, 280, 'center');
+    const sec = secs[Math.min(secs.length - 1, Math.floor(((n - 1) * secs.length) / body))], own = [sec, o.top].filter(Boolean).join('   |   ');
+    if (own) await text1(p, own, W / 2, H - 13 * MM, sec ? 10 : 8, sec ? bold : font, t, 300, 'center');
     site(p, W / 2, 17);
   }
   return doc.save();
@@ -149,7 +154,7 @@ async function paper(o: PaperOpts) {
 /** Drawn as a picture so names in Hindi and other Indian scripts work too. */
 const front = (o: PaperOpts) => toPdf([async (x) => cover(x, o, o.heading || o.kind || 'Assignment')], o);
 
-const makers = { omr, answer, paper, front, ...makers2 };
+const makers = { omr, answer, paper, front, ...makers2, ...makers3 };
 let queue: Promise<unknown> = Promise.resolve();
 /** One sheet at a time, so the tap areas always belong to the sheet that was asked for. */
 export function makeSheet(k: PaperKind, o: PaperOpts): Promise<{ bytes: Uint8Array; taps: Tap[] }> {

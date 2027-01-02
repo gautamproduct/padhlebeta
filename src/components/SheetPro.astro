@@ -1,0 +1,15 @@
+---
+/** Small plan line under a sheet maker's download button. Hidden for Pro. The price itself stays on the pricing page and the pay screen. */
+import { url } from '~/lib/url';
+---
+<p class="shp" data-shp><span><b>First PDF free.</b> Need more? Pro opens all 24 sheet makers and every PDF tool for 30 days.</span><a href={url('/pricing/')}>See Pro price</a></p>
+<script>
+  import { hasPass } from '~/lib/paywall';
+  const sync = () => document.querySelectorAll<HTMLElement>('[data-shp]').forEach((e) => { e.hidden = hasPass(); });
+  sync(); window.addEventListener('pb:download', () => setTimeout(sync, 300)); window.addEventListener('focus', sync);
+</script>
+<style is:global>
+  .shp { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); font-family: var(--font-ui); font-size: .8125rem; line-height: 1.4; color: var(--fg); }
+  .shp[hidden] { display: none; }
+  .shp a { flex: none; font-weight: 700; color: var(--accent); text-decoration: underline; padding: 10px 0; }
+</style>

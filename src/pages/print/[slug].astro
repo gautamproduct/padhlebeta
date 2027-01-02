@@ -30,7 +30,7 @@ const steps = [
   `Download your ${p.name} PDF to your phone or laptop.`,
   'Choose it in the converter at the top of this page.',
   `Keep the recommended settings (${p.defaults.perSheet} per sheet${p.defaults.grayscale ? ', black & white' : ''}) or adjust them.`,
-  'Click Convert — the light PDF downloads automatically.',
+  'Check the preview, then tap Download PDF.',
   'Print the new file at 100% scale.',
 ];
 
@@ -87,7 +87,9 @@ const lookingFor = p.lookingFor ?? (p.slug.endsWith('-notes') ? {
         ? 'Want free, official study material alongside? NEET Biology and JEE Chemistry questions are written closely from NCERT, and every chapter is free below.'
         : 'Want free, official study material alongside? JEE Chemistry questions are written closely from NCERT, and every chapter is free below.',
   ],
-  links: boards
+  links: /^(drishti|vision)-ias-notes$/.test(p.slug)
+    ? [{ label: 'Blank UPSC Mains answer sheet', href: '/tools/upsc-answer-sheet-pdf/' }, { label: 'NCERT Class 11 books PDF', href: '/ncert-pdf/class-11/' }, { label: 'NCERT Class 12 books PDF', href: '/ncert-pdf/class-12/' }]
+    : boards
     ? [{ label: 'NCERT Class 9 books PDF', href: '/ncert-pdf/class-9/' }, { label: 'NCERT Class 10 books PDF', href: '/ncert-pdf/class-10/' }]
     : [{ label: 'NCERT Class 11 books PDF', href: '/ncert-pdf/class-11/' }, { label: 'NCERT Class 12 books PDF', href: '/ncert-pdf/class-12/' }],
 } : undefined);

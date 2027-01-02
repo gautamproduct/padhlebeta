@@ -82,6 +82,10 @@ const jsonLd = {
         </section>
       ))}
 
+      {[10, 12].includes(Number(c.cls)) && (
+        <p class="cls-sheet">Finished a book? <a href={url('/tools/cbse-blank-answer-sheet-pdf/')}>Print a blank answer sheet</a> and write one full sample paper with a timer.</p>
+      )}
+
       <nav class="others" aria-label="Other classes">
         {ncertClasses.filter((x) => x.cls !== c.cls).map((x) => (
           <a href={url(ncertPath.cls(x.cls))} class="btn btn--ghost">NCERT Class {x.cls} PDF</a>

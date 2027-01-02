@@ -196,30 +196,34 @@ async function upsc(o: Opts) {
   const { doc, rgb, font, bold, site } = await setup(), t = rgb(0.1, 0.1, 0.1), g = rgb(0.7, 0.74, 0.8), m = rgb(0.45, 0.45, 0.45), L = 62, R = W - 40, ruled = o.lines !== 'no';
   type Pg = { head: string; no: string; part: string; last: boolean }; const pages: Pg[] = [];
   const add = (no: string, head: string, n: number) => { for (let i = 0; i < n; i++) pages.push({ no, head, part: n > 1 ? `${i + 1} of ${n}` : '', last: i === n - 1 }); };
-  const copies = Math.min(20, Number(o.copies) || 5);
+  const asks = lines(o.asks).slice(0, 20), copies = ['10', '15', 'own'].includes(o.mode || '10') && asks.length ? asks.length : Math.min(20, Number(o.copies) || 5);
   if (o.mode === 'full') for (let q = 1; q <= 20; q++) add(String(q), q <= 10 ? '10 marks - 150 words' : '15 marks - 250 words', q <= 10 ? 2 : 3);
+  else if (o.mode === 'ethics') { for (let q = 1; q <= 13; q++) add(`${Math.ceil(q / 2)}${q === 13 ? '' : q % 2 ? 'a' : 'b'}`, '10 marks - 150 words', 2); for (let q = 1; q <= 6; q++) add(String(q + 7), 'Case study: 20 marks - 250 words', 4); }
   else if (o.mode === 'essay') { add('Essay 1', '125 marks - word limit as in the paper', 6); add('Essay 2', '125 marks - word limit as in the paper', 6); }
   else if (o.mode === 'own') for (let i = 0; i < copies; i++) add('', o.own || '', Math.min(12, Math.max(1, Math.round(Number(o.pp) || 2))));
   else for (let i = 0; i < copies; i++) o.mode === '15' ? add('', '15 marks - 250 words', 3) : add('', '10 marks - 150 words', 2);
-  if (o.mode === 'full' || o.mode === 'essay') {
+  if (['full', 'essay', 'ethics'].includes(o.mode)) {
     const p = doc.addPage([W, H]); p.drawRectangle({ x: 30, y: 34, width: W - 60, height: H - 68, borderColor: t, borderWidth: 1.2 });
-    mid(p, 'MAINS PRACTICE ANSWER BOOKLET', W / 2, H - 92, 19, bold, t); mid(p, o.mode === 'full' ? 'General Studies: 20 questions, 250 marks, 3 hours' : 'Essay: 2 essays, 250 marks, 3 hours', W / 2, H - 114, 11.5, font, t);
+    mid(p, 'MAINS PRACTICE ANSWER BOOKLET', W / 2, H - 92, 19, bold, t); mid(p, o.mode === 'full' ? 'General Studies: 20 questions, 250 marks, 3 hours' : o.mode === 'ethics' ? 'GS 4 Ethics: 13 short answers and 6 case studies, 250 marks, 3 hours' : 'Essay: 2 essays, 250 marks, 3 hours', W / 2, H - 114, 11.5, font, t);
     ['Name', 'Paper', 'Test number', 'Date', 'Start time', 'End time'].forEach((l, i) => { const y = H - 165 - i * 34; p.drawText(l, { x: 62, y, size: 11.5, font: bold, color: t }); line(p, 150, y - 3, W - 62, y - 3, t); });
     p.drawText('Marks', { x: 62, y: 440, size: 11.5, font: bold, color: t });
-    const n = o.mode === 'full' ? 20 : 2, cw = (W - 124) / 10;
-    for (let i = 0; i < n; i++) { const x = 62 + (i % 10) * cw, y = 390 - Math.floor(i / 10) * 54; p.drawRectangle({ x, y, width: cw, height: 36, borderColor: t, borderWidth: 0.6 }); line(p, x, y + 20, x + cw, y + 20, t); mid(p, String(i + 1), x + cw / 2, y + 25, 8.5, bold, t); }
+    const n = o.mode === 'full' ? 20 : o.mode === 'ethics' ? 19 : 2, cw = (W - 124) / 10;
+    for (let i = 0; i < n; i++) { const x = 62 + (i % 10) * cw, y = 390 - Math.floor(i / 10) * 54; p.drawRectangle({ x, y, width: cw, height: 36, borderColor: t, borderWidth: 0.6 }); line(p, x, y + 20, x + cw, y + 20, t); mid(p, o.mode === 'ethics' ? (i < 13 ? pages.filter((q) => q.last)[i].no : String(i - 5)) : String(i + 1), x + cw / 2, y + 25, 8.5, bold, t); }
     p.drawText('Total:', { x: 62, y: 290, size: 12, font: bold, color: t }); line(p, 104, 288, 200, 288, t);
     p.drawText('Check after writing', { x: 62, y: 240, size: 11.5, font: bold, color: t });
     ['Did I answer every part of the question?', 'Is there a short introduction and conclusion?', 'Did I add facts, examples or a diagram?', 'Did I keep to the word limit and time?'].forEach((s, i) => { p.drawRectangle({ x: 62, y: 214 - i * 24, width: 11, height: 11, borderColor: t, borderWidth: 0.8 }); p.drawText(s, { x: 82, y: 216 - i * 24, size: 10.5, font, color: t }); });
     mid(p, 'Practice booklet. This is not an official UPSC answer booklet.', W / 2, 62, 9, font, t); site(p, W / 2, 46);
   }
   const gap = (Number(o.spacing) || 9) * 2.8346, sides = o.sides !== 'no';
+  let nth = -1;
   for (const [i, q] of pages.entries()) {
-    const p = doc.addPage([W, H]);
+    const p = doc.addPage([W, H]), start = !i || pages[i - 1].last; if (start) nth++; const ask = start ? asks[nth] : '';
     p.drawText('Q. No.', { x: L, y: H - 38, size: 9, font: bold, color: t }); if (q.no) p.drawText(q.no, { x: L + 34, y: H - 38, size: 11, font: bold, color: t }); else line(p, L + 34, H - 40, L + 84, H - 40, t);
     await put(p, q.head, (L + R) / 2, H - 38, 9, font, m, 280, 'center'); if (o.heading) await put(p, o.heading, W / 2, H - 24, 9, bold, m, W - 100, 'center'); if (!i) { taps.page = doc.getPageCount() - 1; tap('heading', 90, 12, W - 180, 18); if (o.mode === 'own') tap('own', 190, 32, W - 380, 16); taps.page = 0; } const s = q.part ? `Page ${q.part}` : ''; p.drawText(s, { x: R - font.widthOfTextAtSize(s, 9), y: H - 38, size: 9, font, color: m });
     line(p, 24, H - 48, W - 24, H - 48, t, 0.8); if (sides) { line(p, L - 8, 32, L - 8, H - 48, t, 0.8); line(p, R + 8, 32, R + 8, H - 48, t, 0.8); }
-    const bottom = q.last ? 62 : 36; if (ruled) for (let y = H - 48 - gap; y >= bottom; y -= gap) line(p, L, y, R, y, g, 0.5);
+    const bottom = q.last ? 62 : 36; let top = H - 48;
+    if (ask) { const rows: string[] = []; let cur = ''; for (const w of ask.split(/\s+/)) { const n = cur ? `${cur} ${w}` : w; if (cur && measure(n, bold, 11) > R - L) { rows.push(cur); cur = w; } else cur = n; } rows.push(cur); for (const [k, r] of rows.slice(0, 8).entries()) await put(p, r, L, top - 17 - k * 15, 11, bold, t, R - L); top -= 12 + Math.min(8, rows.length) * 15; line(p, L, top, R, top, t, 0.6); }
+    if (ruled) for (let y = top - gap; y >= bottom; y -= gap) line(p, L, y, R, y, g, 0.5);
     if (q.last) p.drawText('Time taken: ________ min      Words: ________      Marks: ________', { x: L, y: 42, size: 9.5, font, color: t });
     site(p, W / 2, 17); const n = String(i + 1); p.drawText(n, { x: R - font.widthOfTextAtSize(n, 8), y: 17, size: 8, font, color: m });
   }

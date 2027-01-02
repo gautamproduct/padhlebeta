@@ -1,0 +1,26 @@
+---
+/** Shown only after a PDF has really been saved. It shares a link, never the student's file. */
+import { absUrl } from '~/lib/url';
+export interface Props { path: string; text: string; ask: string }
+const { path, text, ask } = Astro.props;
+const link = (s: string) => `${absUrl(path)}?s=${s}`;
+---
+<div class="shr" data-shr hidden>
+  <span>{ask}</span>
+  <a href={`https://wa.me/?text=${encodeURIComponent(`${text} ${link('wa')}`)}`} target="_blank" rel="noopener">Send on WhatsApp</a>
+  <button type="button" data-shr-copy={link('copy')}>Copy link</button>
+</div>
+<script>
+  window.addEventListener('pb:download', () => document.querySelectorAll<HTMLElement>('[data-shr]').forEach((e) => { e.hidden = false; }));
+  document.querySelectorAll<HTMLButtonElement>('[data-shr-copy]').forEach((b) => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.shrCopy!); b.textContent = 'Copied'; } catch { b.textContent = 'Could not copy'; }
+    setTimeout(() => { b.textContent = 'Copy link'; }, 2000);
+  }));
+</script>
+<style is:global>
+  .shr { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); font-family: var(--font-ui); font-size: .875rem; color: var(--fg-muted); }
+  .shr[hidden] { display: none !important; }
+  .shr span { flex: 1 0 100%; text-align: center; }
+  .shr a, .shr button { min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; border: 0; background: none; font: inherit; font-weight: 700; color: var(--accent); text-decoration: underline; cursor: pointer; }
+  @media (max-width: 899px) { .pm .shr { margin-top: 4px; padding-top: 0; } .pm .shr span { display: none; } }
+</style>

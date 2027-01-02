@@ -1,6 +1,7 @@
 /** Six tool pages kept apart from tools.ts so no existing page, menu or count changes. */
 import { COST, SITE } from './new-tools-shared';
 import { newTools2 } from './new-tools-2';
+import { newTools3 } from './new-tools-3';
 import type { Tool, ToolOption } from './tools';
 import type { PaperKind } from '~/lib/paper-maker';
 
@@ -50,23 +51,29 @@ export const newTools = {
       { type: 'select', name: 'cls', label: 'Class', value: '10', choices: [['10', 'Class 10'], ['12', 'Class 12'], ['none', 'Other exam']] },
       { type: 'select', name: 'pages', label: 'Total pages', value: '16', choices: [['8', '8 pages'], ['16', '16 pages'], ['24', '24 pages'], ['32', '32 pages'], ['40', '40 pages'], ['own', 'My own number']] },
       { type: 'number', name: 'count', label: 'How many pages? (2 to 100)', placeholder: '20', when: 'pages=own' },
-      { type: 'select', name: 'cover', label: 'Cover page', value: 'yes', more: true, choices: [['yes', 'Yes'], ['no', 'No, only ruled pages']] },
+      { type: 'select', name: 'split', label: 'Sections', value: 'one', choices: [['one', 'None'], ['sci', 'Science: Biology, Chemistry, Physics'], ['sst', 'Social Science: 4 sections'], ['own', 'My own sections']] },
+      { type: 'text', name: 'secs', label: 'Your sections, with commas', placeholder: 'Section A, Section B, Section C', when: 'split=own' },
+      { type: 'select', name: 'cover', label: 'Front page', value: 'yes', choices: [['yes', 'Yes'], ['no', 'No'], ['only', 'Only this']] },
+      { type: 'text', name: 'name', label: 'Your name', placeholder: 'Leave empty to write by hand', more: true, when: 'cover=yes,only' },
+      { type: 'text', name: 'subject', label: 'Subject', placeholder: 'Science', more: true, when: 'cover=yes,only' },
       { type: 'select', name: 'spacing', label: 'Line gap', value: '8', more: true, choices: [['6', '6 mm: very small'], ['7', '7 mm: small writing'], ['8', '8 mm: normal'], ['10', '10 mm: big writing'], ['12', '12 mm: young children']] },
       { type: 'select', name: 'margin', label: 'Margin lines', value: 'both', more: true, choices: [['both', 'Left and right'], ['left', 'Left only'], ['none', 'No margin lines']] },
       { type: 'select', name: 'colour', label: 'Line colour', value: 'light', more: true, choices: [['light', 'Light, easy on eyes'], ['grey', 'Grey'], ['black', 'Dark, for photocopy']] },
-      { type: 'text', name: 'heading', label: 'Heading on the cover', placeholder: 'ANSWER BOOK', more: true, when: 'cover=yes' },
-      { type: 'text', name: 'sub', label: 'Line under the heading', placeholder: 'Pre-board practice', more: true, when: 'cover=yes' },
+      { type: 'text', name: 'heading', label: 'Heading on the cover', placeholder: 'ANSWER BOOK', more: true, when: 'cover=yes,only' },
+      { type: 'text', name: 'sub', label: 'Line under the heading', placeholder: 'Pre-board practice', more: true, when: 'cover=yes,only' },
       { type: 'text', name: 'top', label: 'Small text on top of each page', placeholder: 'Your name or subject', more: true },
     ] },
     howTitle: 'How to use it',
     steps: ['Pick your class and how many pages you need.', 'Download the PDF and print it on A4, on both sides.', 'Staple it, set a 3-hour timer, and write one full sample paper.'],
     sections: [
       { h: 'Is this the official CBSE answer book?', p: ['No. CBSE gives you its own answer book in the exam hall, and its layout can change. This is our own practice sheet, made to help you get used to writing full answers by hand. It has no CBSE logo, barcode or code.'] },
+      { h: 'Answer sheet with sections for Science and Social Science', p: ['The Class 10 Science sample paper is split into Biology, Chemistry and Physics. Social Science is split into History, Geography, Political Science and Economics. Choose a subject under Sections and the pages are shared out, with the section name printed on top of each page. This helps you practise keeping every answer in its own section. Before the exam, read the instructions on your own sample paper and admit card.'] },
+      { h: 'Need only the front page?', p: ['Choose "Only this" under Front page. You get one page with your details, start and end time, and a marks table. Put it on top of your own ruled sheets.'] },
       { h: 'Get more from each practice paper', list: ['Write the question number in the left margin exactly as it is in the paper.', 'Leave a line between two answers, so the checker can see where each one ends.', 'Start a new section on a new page.', 'Do rough work at the back and cross it out.', 'Note your start and end time on the cover, so you can see your speed improve.', 'Ask a teacher or friend to fill in the marks table.'] },
       { h: 'Print it for less', p: ['Sixteen pages printed on both sides use only 8 sheets of paper. For daily practice, print one set without the cover page and photocopy it.'] },
     ],
     faq: [{ q: 'Can I change the heading and the number of pages?', a: 'Yes. Choose any number from 2 to 100. Under More options you can type your own heading, change the line gap, or remove the margins.' }, { q: 'How many pages should I print?', a: 'Start with 16 pages for one paper. If your writing is big, or it is a long theory paper, take 24 or 32.' }, { q: 'Can I use it for other boards?', a: 'Yes. ICSE and state board students can use it for practice too, as it has no board name on it.' }, { q: 'Can I use it for Class 9 and 11?', a: 'Yes. Choose Other exam, and no class name is printed.' }, SITE, COST],
-    links: [['/tools/board-percentage-calculator/', 'Work out your board percentage'], ['/tools/exam-countdown-planner/', 'Days left to your board exam'], ['/tools/omr-sheet-pdf/', 'Printable OMR sheet']],
+    links: [['/tools/board-percentage-calculator/', 'Work out your board percentage'], ['/tools/exam-countdown-planner/', 'Days left to your board exam'], ['/tools/accounts-journal-ledger-format-pdf/', 'Journal and ledger sheets for Accounts'], ['/tools/project-file-pages-maker/', 'Project file pages']],
   },
   'omr-sheet-pdf': {
     title: 'OMR Sheet PDF: 100, 180, 200 Questions (NEET, JNV)', short: 'OMR sheet PDF',
@@ -94,7 +101,7 @@ export const newTools = {
       { h: 'Want to check answers on screen?', p: ['Use our online OMR sheet instead. You tap A, B, C or D, and it marks your score from the answer key.'] },
     ],
     faq: [{ q: 'Can I make an OMR sheet for my own test?', a: 'Yes. Choose My own number for any count from 5 to 200. Under More options you can add your own heading and sections, like Reasoning 40, Maths 20.' }, { q: 'Can a scanner read this sheet?', a: 'It is made for practice and checking by hand. An OMR machine needs a sheet made for that machine.' }, { q: 'Why does NEET use 180 questions here?', a: 'NEET UG 2025 had 180 compulsory questions: 45 Physics, 45 Chemistry and 90 Biology. Check the NTA notice for your year, because NTA can change the pattern or the exam mode.' }, { q: 'Can I make a sheet with 5 options?', a: 'Yes. Open More options and choose 5 (A to E).' }, SITE, COST],
-    links: [['/tools/mcq-omr-sheet/', 'Online OMR sheet with auto checking'], ['/tools/answer-key-calculator/', 'Count your marks from the answer key'], ['/tools/cbse-blank-answer-sheet-pdf/', 'Blank answer sheet for board practice']],
+    links: [['/tools/mcq-omr-sheet/', 'Online OMR sheet with auto checking'], ['/tools/answer-key-calculator/', 'Count your marks from the answer key'], ['/tools/jee-main-omr-sheet-pdf/', 'JEE Main answer sheet with number boxes'], ['/tools/question-paper-maker/', 'Make your own question paper'], ['/tools/cbse-blank-answer-sheet-pdf/', 'Blank answer sheet for board practice']],
   },
   'pdf-booklet-maker': {
     title: 'PDF Booklet Maker: Print Notes as a Folded Book', short: 'PDF Booklet Maker',
@@ -118,7 +125,7 @@ export const newTools = {
       { h: 'Will the text be readable?', p: ['Each page becomes A5, about 70% of A4 size. Typed notes read well. For very small text, or slides with a lot on them, print full size. For a thick chapter, make booklets of about 60 pages each so they fold flat.'] },
     ],
     faq: [{ q: 'Can I tell a print shop to do it?', a: 'Yes. Give them the booklet file and say: A4, both sides, flip on short edge, no scaling.' }, { q: 'Why do the pages look mixed up in the file?', a: 'That is the booklet order. Page 1 sits next to the last page so that everything is right after folding.' }, SAFE, SITE, COST],
-    links: [['/tools/pages-per-sheet/', 'Put 2, 4, 6 or 9 pages on one sheet'], ['/tools/dark-to-light/', 'Make black slides white before printing'], ['/tools/add-page-numbers/', 'Add page numbers first']],
+    links: [['/tools/pages-per-sheet/', 'Put 2, 4, 6 or 9 pages on one sheet'], ['/tools/dark-to-light/', 'Make black slides white before printing'], ['/tools/scanned-pdf-cleaner/', 'Clean a scanned PDF first'], ['/tools/add-page-numbers/', 'Add page numbers first']],
   },
   'graph-and-lined-paper-pdf': {
     title: 'A4 Graph Paper and Lined Paper PDF to Print', short: 'Graph and lined paper',
@@ -188,4 +195,5 @@ export const newTools = {
     links: [['/tools/merge/', 'Join the front page with your assignment'], ['/tools/image-to-pdf/', 'Turn photos of your pages into a PDF'], ['/tools/graph-and-lined-paper-pdf/', 'Graph and lined paper to print']],
   },
   ...newTools2,
+  ...newTools3,
 } satisfies Record<string, NewTool> as Record<string, NewTool>;

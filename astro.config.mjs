@@ -15,7 +15,7 @@ const BLOG_DATES = Object.fromEntries(
 );
 
 // hreflang clusters (keep in sync with src/data/localized.ts).
-const LOCAL = ['hi', 'mr', 'bn', 'ta', 'te', 'kn', 'or', 'as'];
+const LOCAL = ['hi', 'mr', 'bn', 'ta', 'te', 'kn', 'or', 'as', 'gu', 'ml', 'pa'];
 const CLUSTERS = [
   ['/', (l) => `/${l}/`],
   ['/tools/dark-to-light/', (l) => `/${l}/dark-pdf-to-white/`],
@@ -75,7 +75,6 @@ export default defineConfig({
     sitemap({
       changefreq: 'weekly',
       priority: 0.7,
-      lastmod: new Date(),
       filter: (page) => !page.includes('/404') && !page.includes('/privacy/v1') && !page.includes('/download-ncert'),
       serialize(item) {
         const path = new URL(item.url).pathname.replace(BASE_PREFIX, '') || '/';

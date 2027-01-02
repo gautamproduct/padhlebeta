@@ -2,9 +2,13 @@
 /** Sheet maker: a large live page on one side (tap a part to change it), choices on the other. The PDF is made in the browser. */
 import type { PaperKind } from '~/lib/paper-maker';
 import PaperField from './PaperField.astro';
+import SheetPro from './SheetPro.astro';
 import type { Field } from '~/data/new-tools';
-export interface Props { kind: PaperKind; fields: readonly Field[]; file: string; button: string }
-const { kind, fields, file, button } = Astro.props;
+import ShareRow from './ShareRow.astro';
+import { url } from '~/lib/url';
+export interface Props { kind: PaperKind; fields: readonly Field[]; file: string; button: string; slug: string; name: string }
+const { kind, fields, file, button, slug, name } = Astro.props;
+const wide = kind === 'periodic' || kind === 'attendance';
 const LOOK = ['design', 'type', 'style', 'colour', 'art'];
 const look = fields.filter((f) => LOOK.includes(f.name) && !f.more), basic = fields.filter((f) => !f.more && !look.includes(f)), more = fields.filter((f) => f.more);
 const question = kind === 'question', tapable = !['paper'].includes(kind);
@@ -12,20 +16,30 @@ const question = kind === 'question', tapable = !['paper'].includes(kind);
 <form class:list={['pm', question && 'pm--wide']} novalidate data-paper={kind} data-file={file}>
   <div class="pm__stage">
     <div class="pm__bar"><p>{tapable ? 'Tap the page to change it' : 'Live preview'}</p><button type="button" data-undo disabled>Undo</button></div>
-    <div class="pm__paper"><canvas data-canvas role="img" aria-label="Preview of the page"></canvas><div data-hits></div></div>
+    <div class="pm__paper"><img data-still src={url(`/images/sheets/${slug}.webp`)} width={wide ? 842 : 595} height={wide ? 595 : 842} alt={`${name}: sample page, A4`} fetchpriority="high" /><canvas data-canvas role="img" aria-label="Preview of the page"></canvas><div data-hits></div></div>
     <div class="pm__nav"><button type="button" data-prev aria-label="Previous page" hidden>‹</button><p data-note aria-live="polite">Making preview…</p><button type="button" data-next aria-label="Next page" hidden>›</button></div>
   </div>
-  <div class="pm__go-box"><button class="btn btn--primary btn--lg pm__go" type="submit" disabled>{button}</button><p class="pm__fine">A4 · Nothing is uploaded · Your first PDF is free</p></div>
+  <div class="pm__go-box"><button class="btn btn--primary btn--lg pm__go" type="submit" disabled>{button}</button><p class="pm__fine">A4 · Nothing is uploaded · First PDF free, then Pro</p><ShareRow path={`/tools/${slug}/`} ask="Will this help a friend or your class?" text={`${name}. Make your own and print it on A4:`} /></div>
   <div class="pm__side">
     {look.length > 0 && !question ? (<section class="pm__fields">{look.map((f) => <PaperField f={f} />)}</section>) : null}
     <section class="pm__fields">{basic.map((f) => <PaperField f={f} />)}</section>
     {look.length > 0 && question ? (<section class="pm__fields">{look.map((f) => <PaperField f={f} />)}</section>) : null}
     {more.length > 0 ? (<details class="pm__more"><summary>More options</summary><div class="pm__fields">{more.map((f) => <PaperField f={f} />)}</div></details>) : null}
+    <SheetPro />
     <button class="pm__clear" type="button" data-clear hidden>Clear all my details</button>
   </div>
   <dialog class="pm__dlg" data-dlg aria-labelledby="pm-dlg-h"><div class="pm__dh"><h2 id="pm-dlg-h">Change this</h2><button type="button" data-close aria-label="Close">×</button></div><div data-slot></div><button class="pm__done" type="button" data-close>Done</button></dialog>
 </form>
 
+<script is:inline>
+  // If a script file is lost on a weak network, nothing above would ever run. This needs no other file.
+  setTimeout(() => {
+    const go = document.querySelector('.pm__go'), n = document.querySelector('.pm [data-note]');
+    if (!go || !n || !go.disabled || !/^Making preview/.test(n.textContent)) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pm__retry'; b.textContent = 'Try again'; b.onclick = () => location.reload();
+    n.replaceChildren('The page is slow to load. ', b);
+  }, 15000);
+</script>
 <script>
   import { Hint } from '~/lib/paper-maker-2';
   import { makeSheet, type PaperKind, type PaperOpts } from '~/lib/paper-maker';
@@ -58,7 +72,7 @@ const question = kind === 'question', tapable = !['paper'].includes(kind);
       try {
         if (!seen) { const got = await makeSheet(kind, { ...(await readAll()), _scale: '2' }); if (mine !== run) return; seen = got; }
         const got = seen, r = await paint(got.bytes, at, canvas, canvas.clientWidth || 340); if (mine !== run) return;
-        at = r.n; r.show(); prev.hidden = next.hidden = r.all < 2; prev.disabled = at < 2; next.disabled = at >= r.all; note.textContent = r.all > 1 ? `Page ${at} of ${r.all}` : ''; go.disabled = false;
+        at = r.n; r.show(); form.querySelector('[data-still]')?.remove(); prev.hidden = next.hidden = r.all < 2; prev.disabled = at < 2; next.disabled = at >= r.all; note.textContent = r.all > 1 ? `Page ${at} of ${r.all}` : ''; go.disabled = false;
         hits.replaceChildren(...got.taps.filter((t) => t.p === at - 1 && (/^q\d+$/.test(t.n) || (field(t.n) && !field(t.n)!.disabled))).map((t) => {
           const b = document.createElement('button'), f = field(t.n), label = form.querySelector(`[data-name="${t.n}"] > span`)?.textContent ?? 'this question', empty = !!f && f instanceof HTMLInputElement && !f.value && !['by', 'to', 'note', 'heading'].includes(t.n); b.type = 'button';
           b.style.cssText = `left:${(t.x / r.w) * 100}%;top:${(t.y / r.h) * 100}%;width:${(t.w / r.w) * 100}%;height:${(t.h / r.h) * 100}%`; b.setAttribute('aria-label', `Change ${label}`);
@@ -68,7 +82,7 @@ const question = kind === 'question', tapable = !['paper'].includes(kind);
           }
           b.addEventListener('click', () => { if (/^q\d+$/.test(t.n)) form.dispatchEvent(new CustomEvent('pb:question', { detail: Number(t.n.slice(1)) })); else ask(t.n); }); return b;
         }));
-      } catch (e) { if (mine === run) { note.textContent = e instanceof Hint ? e.message : 'Could not make this sheet. Change an option and try again.'; hits.replaceChildren(); } }
+      } catch (e) { if (mine === run) { hits.replaceChildren(); if (e instanceof Hint) note.textContent = e.message; else { const b = document.createElement('button'); b.type = 'button'; b.className = 'pm__retry'; b.textContent = 'Try again'; b.addEventListener('click', () => location.reload()); note.replaceChildren('Could not make this sheet. ', b); } } }
     };
     // Tapping the page moves the real field into a small window, and back when it closes.
     let home: { el: HTMLElement; mark: Comment } | null = null;
@@ -89,7 +103,7 @@ const question = kind === 'question', tapable = !['paper'].includes(kind);
     undo.addEventListener('click', () => { const o = past.pop(); if (!o) return; load(JSON.parse(o)); last = o; undo.disabled = !past.length; cards?.refresh(); change(); save(); });
     clear.addEventListener('click', () => { past.push(JSON.stringify(state())); form.reset(); last = JSON.stringify(state()); at = 1; undo.disabled = false; cards?.refresh(); change(); try { localStorage.removeItem(KEY); } catch { /* storage is off */ } clear.hidden = true; });
     form.querySelectorAll<HTMLElement>('[data-pick]').forEach((g) => g.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'), f = field(g.dataset.pick!); if (!b || !f) return; f.value = b.value; f.dispatchEvent(new Event('input', { bubbles: true })); }));
-    form.querySelectorAll<HTMLElement>('[data-pick=colour] button').forEach((b) => { const v = (b as HTMLButtonElement).value; b.style.setProperty('--c', kind === 'omr' || kind === 'jee' || kind === 'paper' || kind === 'answer' ? ({ pink: '#c7295c', blue: '#5a8dd9', green: '#4fa86c', orange: '#eb8c40', grey: '#999', black: '#333', light: '#9eaec7' } as Record<string, string>)[v] ?? '#888' : (PALETTES[v] ?? PALETTES.black)[0]); });
+    form.querySelectorAll<HTMLElement>('[data-pick=colour] button').forEach((b) => { const v = (b as HTMLButtonElement).value; b.style.setProperty('--c', kind === 'omr' || kind === 'jee' || kind === 'paper' || kind === 'answer' ? ({ pink: '#c7295c', blue: '#5a8dd9', green: '#4fa86c', orange: '#eb8c40', grey: '#999', black: '#333', light: '#9eaec7' } as Record<string, string>)[v] ?? '#888' : (PALETTES[v] ?? PALETTES.black)[0]); if (v === 'mix') b.style.background = 'conic-gradient(#1d3a8f, #472a86, #8a2360, #9a3b12, #14573c, #1d3a8f)'; });
     prev.addEventListener('click', () => { at--; void draw(); }); next.addEventListener('click', () => { at++; void draw(); });
     form.addEventListener('submit', async (e) => {
       e.preventDefault(); const mine = run; go.disabled = true;
@@ -119,6 +133,9 @@ const question = kind === 'question', tapable = !['paper'].includes(kind);
   .pm__bar p { margin: 0; font-size: .875rem; font-weight: 600; color: var(--fg-muted); }
   .pm__bar button, .pm__empty { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--bg-field); font-size: .875rem !important; font-weight: 600 !important; }
   .pm__paper { position: relative; width: min(100%, 560px, calc((100vh - 210px) * .707)); min-width: min(100%, 380px); margin: 0 auto; background: #fff; border-radius: 4px; overflow: hidden; box-shadow: var(--shadow-xl); }
+  .pm__nav .pm__retry { display: inline-flex; align-items: center; min-height: 44px; width: auto; padding: 0 8px; border: 0; background: none; font: inherit; font-weight: 700; color: var(--accent); text-decoration: underline; cursor: pointer; }
+  .pm__paper img { display: block; width: 100%; height: auto; }
+  .pm__paper img + canvas { position: absolute; inset: 0; opacity: 0; }
   .pm__paper canvas { display: block; width: 100%; aspect-ratio: 210 / 297; }
   .pm__paper [data-hits] button { position: absolute; padding: 0; border: 0; border-radius: 5px; background: none; min-height: 18px; }
   .pm__paper [data-hits] button:hover, .pm__paper [data-hits] button:focus-visible { box-shadow: inset 0 0 0 2px #3554f5; background: rgba(53, 84, 245, .08); outline: 0; }
@@ -150,6 +167,8 @@ const question = kind === 'question', tapable = !['paper'].includes(kind);
   .pm__seg button { flex: 1 1 auto; min-height: 40px; padding: 4px 10px; border: 0; border-radius: 10px; background: none; font-size: .875rem; font-weight: 600; color: var(--fg-muted); line-height: 1.2; }
   .pm__seg [aria-pressed=true] { background: var(--bg-field); color: var(--fg); box-shadow: var(--shadow-sm); }
   .pm__sw { display: flex; flex-wrap: wrap; gap: 3px; }
+  .pm__sw:has(button:nth-child(8)) { gap: 0; flex-wrap: nowrap; }
+  .pm__sw:has(button:nth-child(8)) button { width: auto; height: auto; flex: 0 1 40px; min-width: 0; aspect-ratio: 1; }
   .pm__sw button { width: 40px; height: 40px; border-radius: 50%; border: 4px solid var(--bg-elev); background: var(--c, #888); }
   .pm__sw [aria-pressed=true] { box-shadow: 0 0 0 2px var(--fg); }
   .pm__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }

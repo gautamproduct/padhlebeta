@@ -1,7 +1,7 @@
 {
-  "name": "Padhle Beta – India's #1 Competitive Exam Toolkit",
+  "name": "Padhle Beta: Dark PDF to White",
   "short_name": "Padhle Beta",
-  "description": "Free browser-based tools for Indian competitive exams: dark notes to white PDF, UPSC/SSC/NEET photo & signature resizer, exact-KB PDF compressor, rank predictors & NCERTs.",
+  "description": "Browser-based tools for Indian competitive exams: dark notes to white PDF, UPSC/SSC/NEET photo & signature resizer, exact-KB PDF compressor, rank predictors & NCERTs.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

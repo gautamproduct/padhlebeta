@@ -51,8 +51,7 @@ const softwareJsonLd = {
   applicationSubCategory: tool.category === 'calculators' ? 'Educational Calculator' : tool.category === 'images' || tool.category === 'exam-forms' ? 'Exam Form & Image Utility' : 'PDF tool',
   operatingSystem: 'Any (web browser)',
   browserRequirements: 'Requires JavaScript. Works in Chrome, Safari, Firefox and Edge.',
-  isAccessibleForFree: true,
-  offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+  ...(tool.category === 'calculators' ? { isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' } } : {}),
   featureList: tool.benefits.join(', '),
   keywords: tool.keywords.join(', '),
   url: pageUrl,
@@ -97,7 +96,7 @@ import DarkToWhiteFeature from '~/components/DarkToWhiteFeature.astro';
           <h1>{tool.name}</h1>
           <p class="tool-hero__lede">{tool.description}</p>
           <ul class="tool-hero__facts" role="list">
-            <li>✓ Free, no signup</li>
+            <li>✓ {tool.category === 'calculators' ? 'Free, no signup' : 'First download free, no sign-in'}</li>
             <li>✓ File stays on your device</li>
             <li>✓ Works on phone &amp; laptop</li>
           </ul>
@@ -112,6 +111,15 @@ import DarkToWhiteFeature from '~/components/DarkToWhiteFeature.astro';
       <div class="prose tool-about">
         <h2>About this tool</h2>
         <p>{tool.longDescription}</p>
+        {tool.slug === 'board-percentage-calculator' && (
+          <p>Want a better percentage? <a href={url('/tools/cbse-blank-answer-sheet-pdf/')}>Print a blank answer sheet</a> and write one full sample paper in three hours.</p>
+        )}
+        {tool.slug === 'exam-countdown-planner' && (
+          <p>Know how many days are left? Put them on a <a href={url('/tools/calendar-2027-printable/')}>printable calendar</a>, practise on a <a href={url('/tools/cbse-blank-answer-sheet-pdf/')}>blank answer sheet</a>, or study with the <a href={url('/focus-timer/')}>focus timer</a>.</p>
+        )}
+        {tool.slug === 'attendance-calculator' && (
+          <p>Are you a teacher? Print an <a href={url('/tools/attendance-register-pdf/')}>attendance register</a> with your student names.</p>
+        )}
         {tool.slug === 'image-to-pdf' && (
           <p>Dark lecture screenshots? This tool keeps them dark. To print them on white paper, use <a href={url('/tools/dark-to-light/#screenshot-to-pdf')}>screenshot to white PDF</a>.</p>
         )}

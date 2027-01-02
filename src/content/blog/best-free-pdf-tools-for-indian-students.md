@@ -9,11 +9,11 @@ tags: ["pdf tools", "free tools", "student tools", "coaching notes"]
 
 If you are a coaching student in India, you deal with PDFs all day. Lecture slides. Mock test papers. Previous year questions. Handouts. The question is not whether you need PDF tools — it is which ones are worth your time.
 
-This is a no-nonsense list. Every tool on it is genuinely free, runs in your browser, and does not try to upsell you on a "Pro plan" the moment you click download.
+This is a no-nonsense list. Every tool on it can be used for free, at least to start, and we say where the free part ends.
 
 ## What we look for in a student PDF tool
 
-- **Free without asterisks.** No "free for first 3 files", no watermark on output, no signup wall.
+- **Clear about price.** You should know what is free before you start.
 - **Privacy.** Your notes are your notes. We strongly prefer tools that process files in the browser rather than uploading them to a server.
 - **Mobile-friendly.** Most students open PDFs on their phones at some point.
 - **Made for students**, not for office workers in 2014.
@@ -26,7 +26,7 @@ OK, yes, this is our tool. We would be foolish not to mention it. But here is th
 
 - **Five focused tools:** dark → light, merge, compress, image → PDF, extract pages.
 - **Everything runs in your browser.** Your files never leave your device.
-- **No signup, no watermark, no ads.**
+- **First PDF free, no sign-in, no ads.** After that it is a paid pass for 30 days. A free converted PDF has a small PadhleBeta line at the bottom of each page.
 - **Made specifically for Indian students printing coaching notes.**
 
 If your main use case is converting dark coaching slides to light before printing, [the dark → light tool](/tools/dark-to-light/) is the headline feature. The other four tools cover the common cleanup jobs (merging chapters, compressing for sharing, extracting specific pages).

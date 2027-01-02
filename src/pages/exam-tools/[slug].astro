@@ -61,6 +61,14 @@ const webPageJsonLd = {
 };
 
 const others = examProfiles.filter((o) => o.slug !== exam.slug);
+/** Printable sheets that fit this exam. */
+const SHEETS: Record<string, { h: string; links: [string, string][] }> = {
+  boards: { h: 'Practising for boards? Print your own sheets', links: [['cbse-blank-answer-sheet-pdf', 'Blank answer sheet for Class 10 and 12'], ['question-paper-maker', 'Question paper maker'], ['project-file-pages-maker', 'Project file pages'], ['accounts-journal-ledger-format-pdf', 'Journal and ledger sheets for Accountancy'], ['study-timetable-maker', 'Study timetable maker']] },
+  'jee-main': { h: 'Practising for JEE Main? Print your own sheets', links: [['jee-main-omr-sheet-pdf', 'JEE Main answer sheet with number boxes'], ['neet-jee-syllabus-tracker-pdf', 'JEE Main syllabus tracker and day planner'], ['periodic-table-pdf', 'Periodic table to print']] },
+  neet: { h: 'Practising for NEET? Print your own sheets', links: [['omr-sheet-pdf', 'OMR sheet with 180 questions'], ['neet-jee-syllabus-tracker-pdf', 'NEET syllabus tracker and day planner'], ['periodic-table-pdf', 'Periodic table to print']] },
+  upsc: { h: 'Writing Mains answers? Print your own sheets', links: [['upsc-answer-sheet-pdf', 'Blank UPSC Mains answer sheet'], ['cornell-notes-template-pdf', 'Cornell notes pages'], ['study-timetable-maker', 'Study timetable maker']] },
+};
+const sheets = SHEETS[exam.slug];
 ---
 
 <BaseLayout
@@ -140,6 +148,13 @@ const others = examProfiles.filter((o) => o.slug !== exam.slug);
       </p>
     </div>
   </section>
+
+  {sheets && (
+    <section class="section section--tight"><div class="container prose-wrap">
+      <h2>{sheets.h}</h2>
+      <ul>{sheets.links.map(([s, l]) => <li><a href={url(`/tools/${s}/`)}>{l}</a></li>)}</ul>
+    </div></section>
+  )}
 
   <FAQ items={exam.faq} id={`${exam.slug}-faq`} />
 
