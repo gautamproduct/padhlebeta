@@ -6,7 +6,7 @@ import { pal, txt, SANS as F, type Ctx } from '../page-designs';
 
 export type Opts = Record<string, string>;
 export type Draw = (x: Ctx, w: number, h: number) => void;
-export const PW = 595.28, PH = 841.89, INK = '#1c1a17', SOFT = '#6b665d', RULE = '#b9b3a7';
+export const PW = 595.28, PH = 841.89, INK = '#1c1a17', SOFT = '#6b665d', RULE = '#74706a';
 export const lines = (t?: string) => (t ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
 export const num = (v: string | undefined, d: number, a: number, b: number) => Math.round(Math.min(b, Math.max(a, Number(v) || d)));
 export const pagesOf = (o: Opts) => num(o.count || o.pages, 1, 1, 100);
@@ -30,7 +30,7 @@ export const say = (x: Ctx, t: string, a: number, y: number, size: number, c = I
 /** "Name: Asha", or a line to write on. */
 export const fill = (x: Ctx, n: string, label: string, v: string | undefined, a: number, y: number, w: number, size = 11) => {
   say(x, label, a, y, size, SOFT, 600); const lw = x.measureText(label).width + 6; tap(n, a, y - size - 3, w, size + 9);
-  hl(x, a + lw, y + 3, a + w, '#6b665d', 0.8); txt(x, '', v ?? '', { x: a + lw + 3, y: y - size - 2, w: w - lw - 5, h: size + 5, size: size + 1, weight: 700, most: 1, va: 'bottom' });
+  hl(x, a + lw, y + 3, a + w, '#4f4a45', 0.9); txt(x, '', v ?? '', { x: a + lw + 3, y: y - size - 2, w: w - lw - 5, h: size + 5, size: size + 1, weight: 700, most: 1, va: 'bottom' });
 };
 /** The same numbers every time for one set, so a sheet printed again still matches its answers. */
 export const dice = (seed: number) => { let n = seed * 48271 + 11; for (let i = 0; i < 5; i++) n = (n * 48271) % 2147483647; return (a: number, b: number) => { n = (n * 48271) % 2147483647; return a + (n % (b - a + 1)); }; };
@@ -96,7 +96,7 @@ export async function stage(o: Opts, title: string, w = PW, h = PH, high = 84): 
       return { L: 34 + inset, R: w - 34 - inset, T: y + (o.school || logo ? 54 : 46), B: h - 32 - inset * 0.7, c, themed: false };
     }
     x.fillStyle = tint; x.fillRect(0, 0, w, h);
-    x.save(); x.beginPath(); x.rect(0, 0, w, high + 20); x.clip(); const g = x.createLinearGradient(0, 0, w, high); g.addColorStop(0, deep); g.addColorStop(1, mid); x.fillStyle = g; x.fillRect(0, 0, w, high + 20); pattern(x, L0.bg, w, high + 20, c); x.restore();
+    x.save(); x.beginPath(); x.rect(0, 0, w, high + 20); x.clip(); const g = x.createLinearGradient(0, 0, w, high); g.addColorStop(0, deep); g.addColorStop((w - 140) / w, deep); g.addColorStop(1, mid); x.fillStyle = g; x.fillRect(0, 0, w, high + 20); pattern(x, L0.bg, w, high + 20, c); x.restore();
     const m = wide ? 16 : 18; x.save(); x.shadowColor = 'rgba(20,20,50,.16)'; x.shadowBlur = 10; x.shadowOffsetY = 2; x.fillStyle = '#fff'; x.beginPath(); x.roundRect(m, high, w - 2 * m, h - high - 26, 16); x.fill(); x.restore();
     const s = L0.s, z = Math.min(46, high * 0.56); if (logo) { x.fillStyle = '#fff'; x.beginPath(); x.roundRect(20, high / 2 - 27, 54, 54, 11); x.fill(); drawLogo(x, logo, 47, high / 2 - 23, 46, 46); } else sticker(x, s[0], 48, high / 2 + 1, z, -10);
     sticker(x, s[1], w - 46, high / 2 - 6, z * 0.9, 10); sticker(x, s[2], w - 88, high / 2 + 14, z * 0.56, -8);
