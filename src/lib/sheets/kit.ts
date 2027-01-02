@@ -42,9 +42,10 @@ const seen = new Map<string, boolean>();
 /** False when this phone has no picture for it (an empty box would print instead). */
 export function hasSticker(s: string): boolean {
   if (seen.has(s)) return seen.get(s)!;
-  const px = (t: string) => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d', { willReadFrequently: true })!; x.font = `24px ${EMO}`; x.textBaseline = 'middle'; x.fillStyle = '#000'; x.fillText(t, 0, 17); return x.getImageData(0, 0, 32, 32).data; };
-  const d = px(s); let colour = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 60 && (Math.abs(d[i] - d[i + 1]) > 24 || Math.abs(d[i + 1] - d[i + 2]) > 24)) colour++;
-  const ok = colour > 12; seen.set(s, ok); return ok;
+  // A real colour picture ignores the text colour; a missing one prints as a box in that colour.
+  const px = (ink: string) => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d', { willReadFrequently: true })!; x.font = `24px ${EMO}`; x.textBaseline = 'middle'; x.fillStyle = ink; x.fillText(s, 0, 17); return x.getImageData(0, 0, 32, 32).data; };
+  const a = px('#000'), b = px('#f00'); let drawn = 0, moved = 0; for (let i = 0; i < a.length; i += 4) { if (a[i + 3] > 60) drawn++; if (Math.abs(a[i] - b[i]) > 40) moved++; }
+  const ok = drawn > 40 && moved < 4; seen.set(s, ok); return ok;
 }
 const EMO = '"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif';
 /** A sticker centred on (cx, cy). Returns false (and draws nothing) if the device lacks it. */
@@ -99,7 +100,7 @@ export async function stage(o: Opts, title: string, w = PW, h = PH, high = 84): 
     const m = wide ? 16 : 18; x.save(); x.shadowColor = 'rgba(20,20,50,.16)'; x.shadowBlur = 10; x.shadowOffsetY = 2; x.fillStyle = '#fff'; x.beginPath(); x.roundRect(m, high, w - 2 * m, h - high - 26, 16); x.fill(); x.restore();
     const s = L0.s, z = Math.min(46, high * 0.56); if (logo) { x.fillStyle = '#fff'; x.beginPath(); x.roundRect(20, high / 2 - 27, 54, 54, 11); x.fill(); drawLogo(x, logo, 47, high / 2 - 23, 46, 46); } else sticker(x, s[0], 48, high / 2 + 1, z, -10);
     sticker(x, s[1], w - 46, high / 2 - 6, z * 0.9, 10); sticker(x, s[2], w - 88, high / 2 + 14, z * 0.56, -8);
-    const tw = w - 236, tx = 90; if (o.school) txt(x, 'school', o.school, { x: tx, y: high / 2 - 30, w: tw, h: 16, size: 12, weight: 700, color: '#fff', most: 1 });
+    const tw = w - 236, tx = 90; if (o.school) txt(x, 'school', o.school, { x: tx, y: Math.max(16, high / 2 - 30), w: tw, h: 16, size: 12, weight: 700, color: '#fff', most: 1 });
     txt(x, 'heading', title, { x: tx, y: high / 2 - (o.school ? 14 : 20), w: tw, h: 38, size: 27, weight: 800, color: '#fff', va: 'mid', most: 1 }); x.fillStyle = pop; x.beginPath(); x.roundRect(tx, high / 2 + 24, 54, 4, 2); x.fill();
     return { L: m + 18, R: w - m - 18, T: high + 16, B: h - 40, c, themed: true };
   };
