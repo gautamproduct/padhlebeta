@@ -77,6 +77,12 @@ function proEnded(): boolean {
   const p = read<CachedPass>(PASS_KEY);
   return !!p && !!p.email && !p.email.startsWith('pay_') && !p.email.startsWith('page:') && p.until <= Date.now();
 }
+/** Back from paying for a renewal, but this browser still holds the old end date: true until the student signs in once. */
+const RENEWED_KEY = 'pb_renewed';
+function paidRenewal(): boolean {
+  const p = read<CachedPass>(PASS_KEY), r = read<{ until: number }>(RENEWED_KEY);
+  return !!p && !!r && r.until === p.until;
+}
 /** Lifetime count of successful (actually delivered) downloads in this browser. */
 function usedToday(): number {
   return read<{ n: number }>(FREE_KEY)?.n ?? 0;
@@ -258,11 +264,14 @@ function aboveUpload(el: HTMLElement, phonesOnly = false) {
 
 /** Show the ₹30 offer; onUnlocked runs once the account has an active pass. */
 /** `why`: the file waiting behind this screen has added files, even if they are unticked or closed by now. */
-export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileName = '', why: ProReason = null) {
+/** `fromBar`: opened from the renewal bar only to sign in and fetch the new end date. */
+export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileName = '', why: ProReason = null, fromBar = false) {
   const lock = lockedBy() ?? (why === 'add' && usedToday() < FREE_PER_DAY ? 'add' : null);
   if (AUTH_MODE && (usedToday() >= FREE_PER_DAY || lock)) premiumOnly = true;
   if (document.querySelector('.pbpw')) return;
-  if (!wallTracked) { wallTracked = true; track('wall'); }
+  let sync = fromBar || paidRenewal(); // already renewed: ask for the sign-in, not for the money again
+  const oldUntil = read<CachedPass>(PASS_KEY)?.until ?? 0;
+  if (!fromBar && !wallTracked) { wallTracked = true; track('wall'); }
   const s = paywallStrings(PRICE_RUPEES, FREE_PER_DAY);
   document.querySelector('.pbpw__pill')?.remove();
   if (!document.getElementById('pbpw-css')) {
@@ -308,8 +317,8 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
     if (!wrap.isConnected) return;
     window.removeEventListener('popstate', onPop);
     if (!popped && history.state?.pbpw) history.back();
-    if (!unlocked) track('close');
-    if (!unlocked) showPill(onUnlocked, premiumOnly, fileName, lock);
+    if (!unlocked && !fromBar) track('close');
+    if (!unlocked && !fromBar) showPill(onUnlocked, premiumOnly, fileName, lock);
     wrap.remove();
     document.removeEventListener('keydown', onKey);
     document.body.style.overflow = prevOverflow;
@@ -329,9 +338,10 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
   wrap.querySelector('[data-close]')!.addEventListener('click', close);
 
   const unlock = (until: number, email: string) => {
-    track('unlock');
+    track('unlock', sync ? 'renewed' : '');
     unlocked = true;
     write(PASS_KEY, { until, email } satisfies CachedPass);
+    document.querySelector('.pb-renew')?.remove(); // its end date is the old one
     close();
     onUnlocked();
     // Lifetime passes end about 100 years ahead: a bare "2 Dec" would look already over.
@@ -392,7 +402,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
       if (!token || unlocked) return;
       try {
         const me = await api<{ email: string; passUntil: number }>('/api/me', { idToken: token });
-        if (me.passUntil > Date.now()) { stop(); unlock(me.passUntil, me.email); }
+        if (me.passUntil > Date.now() && !(sync && me.passUntil <= oldUntil)) { stop(); unlock(me.passUntil, me.email); }
       } catch (e) { if ((e as Error).message === 'auth') signInAgain(); /* anything else: keep waiting */ }
     };
     /** Google sign-ins last about an hour. If the student pays after that, ask for a fresh sign-in instead of waiting forever. */
@@ -417,7 +427,8 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
     intro.className = 'pbpw__intro'; // small phones: tighter spacing so the Google button shows without scrolling
     intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Your PDF is ready</div><div class="pbpw__hs">Your first PDF is free</div></div><p class="pbpw__p" style="margin:18px 0 14px">Sign in with Google to download it.</p>`;
     if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${lock === 'logo' ? tx('Logo remover is a Pro feature', 'लोगो हटाना Pro फ़ीचर है') : lock === 'add' ? addTitle : proEnded() ? tx('Your Pro has ended', 'आपका Pro खत्म हो गया') : tx('You\'ve used your free PDF', 'आपकी फ्री PDF इस्तेमाल हो गई')}</div><div class="pbpw__hs">${lock === 'logo' ? tx('Remove coaching logos &amp; watermarks from every page.', 'हर पेज से कोचिंग लोगो और वॉटरमार्क हटाएँ।') : lock === 'add' ? tx('Join more files into this one.', 'और फ़ाइलें इसी में जोड़ें।') : proEnded() ? tx('Renew to keep unlimited PDFs and every tool.', 'अनलिमिटेड PDF और सारे टूल्स के लिए रिन्यू करें।') : tx('Toppers don&#39;t stop at one PDF.', 'टॉपर्स एक PDF पर नहीं रुकते।')}</div></div><div class="pbpw__price" style="margin-top:18px"><s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s><span class="pbpw__rs">₹</span><span data-fp>${browserArm()}</span><span class="pbpw__per">${s.per}</span></div><p class="pbpw__chai">${tx('☕ Less than a samosa &amp; chai · launch price', '☕ एक समोसा-चाय से भी कम · लॉन्च प्राइस')}</p><p class="pbpw__ftimer" data-ft><span class="pbpw__dot"></span>${tx('Launch price ends in', 'लॉन्च प्राइस खत्म होने में')} <b data-ftt>30:00</b></p><ul class="pbpw__feat"><li>${tx('Unlimited PDF downloads for 30 days', '30 दिन तक अनलिमिटेड PDF डाउनलोड')}</li><li>${lock === 'add' ? tx('Add files, remove logos &amp; watermarks', 'फ़ाइलें जोड़ें, लोगो और वॉटरमार्क हटाएँ') : tx('Logo &amp; watermark remover', 'लोगो और वॉटरमार्क हटाने का टूल')}</li><li>${tx('Print-ready white A4, saves up to 60% ink', 'प्रिंट के लिए तैयार सफ़ेद A4, 60% तक इंक बचत')}</li><li>${tx('Every exam-form tool, on all your devices', 'हर एग्ज़ाम-फ़ॉर्म टूल, आपके सभी डिवाइस पर')}</li></ul><p class="pbpw__pro">${tx('Sign in to pay · Already Pro? <b>Sign in to unlock</b>', 'पेमेंट के लिए साइन इन करें · पहले से Pro? <b>साइन इन करके अनलॉक करें</b>')}</p>`;
-    if (premiumOnly && lock === 'logo' && proof) {
+    if (sync) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${paidRenewal() ? tx('Payment received', 'पेमेंट मिल गया') : tx('Already renewed?', 'पहले ही रिन्यू कर लिया?')}</div></div><p class="pbpw__p" style="margin:18px 0 14px;font-size:15px">${tx('Sign in once to update your Pro. Use the Gmail you paid with.', 'अपना Pro अपडेट करने के लिए एक बार साइन इन करें। वही Gmail चुनें जिससे पेमेंट किया था।')}</p>`;
+    if (!sync && premiumOnly && lock === 'logo' && proof) {
       const row = document.createElement('div');
       row.className = 'pbpw__proof';
       [tx('Your page now', 'अभी आपका पेज'), tx('With Pro', 'Pro के साथ')].forEach((label, i) => { const f = document.createElement('figure'), c = document.createElement('figcaption'); c.textContent = label; f.append(proof![i], c); row.append(f); });
@@ -454,6 +465,10 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
       const strike = `<s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s>`;
       intro.remove();
       offer.forEach((el) => (el.hidden = false));
+      if (renew) {
+        wrap.querySelector<HTMLElement>('.pbpw__emoji .pbpw__ht')!.textContent = tx('Renew your Pro', 'अपना Pro रिन्यू करें');
+        wrap.querySelector<HTMLElement>('.pbpw__p')!.textContent = tx('Welcome back! ₹30 is your price as a returning student.', 'फिर से स्वागत है! पुराने स्टूडेंट्स के लिए कीमत ₹30 है।');
+      }
       // Added files lock only while the free PDF is still there, so "You've used your free PDF" would be untrue.
       if (lock === 'add') wrap.querySelector<HTMLElement>('.pbpw__p')!.hidden = true;
       // Students back from an earlier day see the PDF they came for (user approved 24 Dec). Pro-only options, renewals and non-PDF files keep the usual header.
@@ -511,6 +526,27 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
       poll = window.setInterval(check, 4000);
       window.addEventListener('focus', check);
     };
+    /** Signed in, but the server has no new payment yet: keep checking, and leave a way to pay if nothing was paid. */
+    const notYet = (me: { email: string; passUntil: number; offerEndsAt?: number; group?: string }) => {
+      clearInterval(poll);
+      poll = window.setInterval(check, 4000);
+      step.querySelector('[data-unpaid]')?.remove();
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pbpw__x';
+      b.dataset.unpaid = '';
+      b.textContent = tx('I have not paid yet', 'मैंने अभी पेमेंट नहीं किया');
+      b.addEventListener('click', () => {
+        stop();
+        sync = false;
+        try { localStorage.removeItem(RENEWED_KEY); } catch { /* ignore */ }
+        if (me.passUntil > Date.now()) { close(); document.querySelector('.pb-renew')?.remove(); renewNudge(); return; }
+        say('');
+        payStep(me.email, me.offerEndsAt ?? 0, PRICE_RUPEES, me.group === 'B' ? 'B' : 'A', me.passUntil > 0);
+      });
+      step.append(b);
+      say(tx(`No new payment found yet for ${me.email}. Just paid? It can take a minute, keep this open. Paid with another Gmail? Sign in with that one.`, `${me.email} पर अभी नया पेमेंट नहीं दिखा। अभी पेमेंट किया है? एक मिनट लग सकता है, इसे खुला रखें। दूसरे Gmail से किया था? उसी से साइन इन करें।`), false, true);
+    };
     step.innerHTML = `<div class="pbpw__g" data-g></div>`;
     document.body.appendChild(wrap);
     document.body.style.overflow = 'hidden';
@@ -545,6 +581,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
             try {
               const me = await api<{ email: string; passUntil: number; freeUsed: boolean; offerEndsAt?: number; launchPrice?: number; group?: string }>('/api/me', { idToken: credential, wantPay: premiumOnly, arm: browserArm(), offerStart: firstSeen() }, 2);
               const endsAt = me.offerEndsAt ?? 0;
+              if (sync && me.passUntil <= oldUntil) return notYet(me);
               if (me.passUntil > Date.now()) return unlock(me.passUntil, me.email);
               if (!me.freeUsed && !premiumOnly) {
                 const f = await api<{ ok: boolean }>('/api/free', { idToken: credential }, 2);
@@ -621,38 +658,67 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
 
 /** Called on every page load: a Razorpay Payment Page redirect carries razorpay_payment_id. */
 /** Last 7 days of a paid plan: a daily, closable "Pro ends in N days" bar with ₹30 renew + ₹299 lifetime. */
+let barWatch = false;
 function renewNudge() {
   const p = read<CachedPass>(PASS_KEY);
   if (!p || !p.email || p.email.startsWith('pay_') || p.email.startsWith('page:')) return;
   const left = p.until - Date.now();
-  if (left > 7 * 864e5 || left < -30 * 864e5) return; // last 7 days, or up to 30 days after it ended (lifetime never)
+  const paid = paidRenewal();
+  if (left > 7 * 864e5 || (left < -30 * 864e5 && !paid)) return; // last 7 days, or up to 30 days after it ended (lifetime never)
   if (read<string>('pb_renew_hide') === today()) return; // closed today → back tomorrow
   const days = Math.ceil(left / 864e5);
   const ended = left <= 0;
   const when = ended ? 'has ended' : days <= 1 && new Date(p.until).toDateString() === new Date().toDateString() ? 'ends today' : `ends in ${days} day${days > 1 ? 's' : ''}`;
+  const today0 = days <= 1 && new Date(p.until).toDateString() === new Date().toDateString();
+  const gold1 = (x: string) => `<span style="color:#ffd27a">${x}</span>`;
+  const title = paid ? tx('Payment received', 'पेमेंट मिल गया')
+    : HI() ? `आपका ${gold1('Pro')} ${ended ? gold1('खत्म हो गया') : today0 ? `${gold1('आज')} खत्म होगा` : `${gold1(`${days} दिन`)} में खत्म होगा`}`
+    : `Your ${gold1('Pro')} ${when.replace(/(\d+ days?|today|ended)/, gold1('$1'))}`;
   const bar = document.createElement('div');
   bar.setAttribute('role', 'status');
   bar.className = 'pb-renew';
   if (!document.getElementById('pb-renew-css')) { const st = document.createElement('style'); st.id = 'pb-renew-css'; st.textContent = 'body:has([data-cs-ws]:not([hidden])) .pb-renew{display:none!important}'; document.head.appendChild(st); }
   bar.style.cssText = 'position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9998;width:min(600px,calc(100vw - 24px));box-sizing:border-box;background:linear-gradient(135deg,#1b1640 0%,#2a1f5c 60%,#3a2a6e 100%);color:#fff;padding:16px;border-radius:20px;box-shadow:0 18px 40px rgba(27,22,64,.35),inset 0 0 0 1px rgba(255,215,140,.25);font-family:inherit';
   const gold = 'linear-gradient(135deg,#ffe29a,#f5b041)';
-  bar.innerHTML = `<div style="display:flex;align-items:center;gap:12px"><div style="width:40px;height:40px;flex:none;border-radius:12px;background:${gold};display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z" fill="#2a1a00"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" fill="#2a1a00" opacity=".7"/></svg></div><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:15px">Your <span style="color:#ffd27a">Pro</span> ${when.replace(/(\d+ days?|today|ended)/, '<span style="color:#ffd27a">$1</span>')}</div><div style="font-size:12.5px;opacity:.75;margin-top:2px">${ended ? 'Renew to keep unlimited PDFs and every tool.' : 'Keep unlimited PDFs and every tool. Remaining days carry over.'}</div></div><button aria-label="Close" style="background:none;border:0;color:#fff;opacity:.55;font-size:20px;cursor:pointer;padding:0 4px;align-self:flex-start">×</button></div><div style="display:flex;gap:10px;margin-top:14px"><a data-r="30" style="flex:1;text-align:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:14px;padding:9px 6px;text-decoration:none;font-weight:800;font-size:14px">Renew ₹30<div style="font-size:11px;font-weight:600;opacity:.7">30 days · ₹1/day</div></a><a data-r="299" style="flex:1.3;text-align:center;position:relative;background:${gold};color:#2a1a00;border-radius:14px;padding:9px 6px;text-decoration:none;font-weight:800;font-size:14px;box-shadow:0 6px 18px rgba(245,176,65,.4)"><span style="position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:#22c55e;color:#fff;font-size:10px;padding:2px 8px;border-radius:999px;letter-spacing:.4px;white-space:nowrap">BEST VALUE</span>Lifetime ₹299<div style="font-size:11px;font-weight:700;opacity:.8">Pay once · never renew</div></a></div>`;
+  bar.innerHTML = `<div style="display:flex;align-items:center;gap:12px"><div style="width:40px;height:40px;flex:none;border-radius:12px;background:${gold};display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z" fill="#2a1a00"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" fill="#2a1a00" opacity=".7"/></svg></div><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:15px">${title}</div><div style="font-size:12.5px;opacity:.75;margin-top:2px">${paid ? tx('Sign in once to update your Pro.', 'अपना Pro अपडेट करने के लिए एक बार साइन इन करें।') : ended ? tx('Renew to keep unlimited PDFs and every tool.', 'अनलिमिटेड PDF और सारे टूल्स के लिए रिन्यू करें।') : tx('Keep unlimited PDFs and every tool. Remaining days carry over.', 'अनलिमिटेड PDF और सारे टूल्स जारी रखें। बचे हुए दिन जुड़ जाएँगे।')}</div></div><button aria-label="Close" style="background:none;border:0;color:#fff;opacity:.55;font-size:20px;cursor:pointer;padding:0 4px;align-self:flex-start">×</button></div><div style="display:flex;gap:10px;margin-top:14px"><a data-r="30" style="flex:1;text-align:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:14px;padding:9px 6px;text-decoration:none;font-weight:800;font-size:14px">${tx('Renew ₹30', '₹30 में रिन्यू करें')}<div style="font-size:11px;font-weight:600;opacity:.7">${tx('30 days · ₹1/day', '30 दिन · ₹1 रोज़')}</div></a><a data-r="299" style="flex:1.3;text-align:center;position:relative;background:${gold};color:#2a1a00;border-radius:14px;padding:9px 6px;text-decoration:none;font-weight:800;font-size:14px;box-shadow:0 6px 18px rgba(245,176,65,.4)"><span style="position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:#22c55e;color:#fff;font-size:10px;padding:2px 8px;border-radius:999px;letter-spacing:.4px;white-space:nowrap">${tx('BEST VALUE', 'सबसे फ़ायदेमंद')}</span>${tx('Lifetime ₹299', 'लाइफ़टाइम ₹299')}<div style="font-size:11px;font-weight:700;opacity:.8">${tx('Pay once · never renew', 'एक बार पेमेंट · फिर कभी नहीं')}</div></a></div>`;
   const links: Record<string, string> = { 30: PAY_LINK, 299: YEAR_LINK };
   if (read<string>('pb_grp') !== 'B') bar.querySelector('a[data-r="299"]')?.remove();
   bar.querySelectorAll<HTMLAnchorElement>('a[data-r]').forEach((a) => {
     a.href = payHref(links[a.dataset.r!], p.email); a.target = '_blank'; a.rel = 'noopener';
-    a.addEventListener('click', () => track('pay_click', Number(a.dataset.r)));
+    a.addEventListener('click', () => { track('pay_click', 'renew-' + a.dataset.r); write('pb_renew_tap', Date.now()); });
   });
+  if (paid) bar.querySelectorAll('a[data-r]').forEach((a) => a.remove());
+  const si = document.createElement('button');
+  si.type = 'button';
+  si.textContent = paid ? tx('Sign in with Google', 'Google से साइन इन करें') : tx('Already renewed? Sign in', 'पहले ही रिन्यू कर लिया? साइन इन करें');
+  si.style.cssText = paid
+    ? `flex:1;border:0;border-radius:14px;min-height:44px;padding:9px 6px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;background:${gold};color:#2a1a00`
+    : 'display:block;width:100%;background:none;border:0;min-height:40px;margin:4px 0 -10px;padding:8px;font:inherit;font-size:13px;font-weight:600;color:#fff;text-decoration:underline;cursor:pointer';
+  si.addEventListener('click', () => { track('renew_nudge', 'signin'); showPaywall(() => {}, false, '', null, true); });
+  if (paid) bar.lastElementChild!.append(si); else bar.append(si);
   bar.querySelector('button')!.addEventListener('click', () => { write('pb_renew_hide', today()); bar.remove(); });
   if (aboveUpload(bar)) Object.assign(bar.style, { position: 'static', transform: 'none', width: '100%', maxWidth: '600px', margin: '0 auto 16px', boxShadow: 'inset 0 0 0 1px rgba(255,215,140,.25)' });
   else document.body.appendChild(bar);
-  track('renew_nudge', ended ? 0 : days);
+  track('renew_nudge', paid ? 'paid' : ended ? 0 : days);
+  // Paid or signed in from another tab: show the right bar here too.
+  if (!barWatch) {
+    barWatch = true;
+    window.addEventListener('storage', (e) => { if (e.key === PASS_KEY || e.key === RENEWED_KEY) { document.querySelector('.pb-renew')?.remove(); renewNudge(); } });
+  }
 }
 
 export function claimLinkPayment() {
   const q = new URLSearchParams(location.search);
   if (AUTH_MODE && q.get('pb_paid') === '1') {
     history.replaceState(null, '', location.pathname);
+    // A renewal: this browser still has the old end date. The note below fits only if a PDF is waiting in another tab.
+    const old = read<CachedPass>(PASS_KEY);
+    if (old?.email && !old.email.startsWith('pay_') && !old.email.startsWith('page:') && old.until - Date.now() <= 7 * 864e5) {
+      write(RENEWED_KEY, { until: old.until });
+      try { localStorage.removeItem('pb_renew_hide'); } catch { /* ignore */ }
+      renewNudge();
+      if (!proEnded() || Date.now() - (read<number>('pb_renew_tap') ?? 0) < 864e5) return;
+    }
     const t = document.createElement('div');
     t.setAttribute('role', 'status');
     t.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:9999;background:#12804a;color:#fff;padding:12px 18px;border-radius:999px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.25)';

@@ -108,6 +108,9 @@ async function grant(env: Env, key: string, paymentId: string, paidAt: number, m
   return pass;
 }
 
+/** Count label only: first purchase, renewal, or "twice" (a monthly payment that leaves over 45 days, so probably paid again by mistake). */
+const paidKind = (pass: Pass, paidAt: number, paise: number) => (paise !== YEAR_PAISE && pass.until - paidAt > 45 * 864e5 ? 'twice' : pass.payments.length > 1 ? 'renew' : 'new');
+
 async function hmacHex(secret: string, msg: string): Promise<string> {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(msg));
@@ -156,7 +159,7 @@ async function webhook(req: Request, env: Env): Promise<Response> {
     const key = normEmail(String(p.email ?? ''));
     if (key) {
       const fresh = await grant(env, key, String(p.id), Number(p.created_at) * 1000 || Date.now(), p.amount === YEAR_PAISE ? YEAR_MS : PASS_MS);
-      if (fresh && !key.startsWith('qa')) env.EV?.writeDataPoint({ blobs: ['paid', String(p.amount / 100), (await env.PASSES.get('grp:' + key)) ?? 'A'], doubles: [p.amount / 100], indexes: [key.slice(0, 32)] });
+      if (fresh && !key.startsWith('qa')) env.EV?.writeDataPoint({ blobs: ['paid', String(p.amount / 100), (await env.PASSES.get('grp:' + key)) ?? 'A', paidKind(fresh, Number(p.created_at) * 1000 || Date.now(), p.amount)], doubles: [p.amount / 100], indexes: [key.slice(0, 32)] });
     }
   }
   // Failed payment (e.g. UPI timed out): remember the email so the "₹30 still waiting" email can reach them.
@@ -248,7 +251,9 @@ async function sendOne(env: Env, key: string, camp: 'welcome' | 'renew7' | 'rene
     ...vars,
   };
   const fill = (x: string) => x.replace(/\{\{(\w+)\}\}/g, (_, k) => v[k] ?? '');
-  const tpl = EMAILS[camp];
+  // The last reminder can go out on the evening the pass ends, so it names the date instead of "tomorrow".
+  const dated = (x: string) => (camp === 'renew1' ? x.replace(/(ends)(\s|<br>)tomorrow/gi, '$1$2on {{until_date}}') : x);
+  const tpl = { subject: dated(EMAILS[camp].subject), html: dated(EMAILS[camp].html) };
   // In subjects a missing name is simply dropped ("Riya, your…" becomes "Your…").
   const subject = tpl.subject.replace(/\{\{first_name\}\}/g, name).replace(/^,\s*/, '').replace(/\s+/g, ' ').replace(/ ✦/, ' ✦').trim().replace(/^./, (c) => c.toUpperCase()).replace(/\{\{(\w+)\}\}/g, (_, k) => v[k] ?? '');
   if (!env.RESEND_KEY || (!EMAIL_LIVE && !test)) { console.log('[email dry-run]', camp, key, subject); return false; }
@@ -296,12 +301,26 @@ export async function sendEmails(env: Env, now = Date.now()): Promise<string[]> 
     if (budget <= 0 || (await env.PASSES.get(flag))) return;
     if (await sendOne(env, key, camp, vars)) { budget--; done.push(camp + ':' + key); await env.PASSES.put(flag, String(now), { expirationTtl: 400 * 86400 }); }
   };
-  const evening = istHour(now) === 19;
-  // Priority order (owner's call): almost-paid, welcome to newest buyers first (then older ones), 1-day renewal, 7-day renewal.
+  const evening = istHour(now) >= 19 && istHour(now) <= 21; // three runs: what does not fit in one goes in the next
+  // Priority order: in the evening 1-day renewal, then 7-day renewal (their window is one day, the rest can wait an hour);
+  // then almost-paid, and welcome to newest buyers first (then older ones).
   // A run may do about 1,000 KV operations. Reading students one by one passed that at ~330 students and
   // silently dropped everyone later in the alphabet, so skip by key lists first and read the rest in bulk.
   const offers = new Set(await listAll(env, 'offer:')), fails = new Set(await listAll(env, 'fail:'));
   const paid = new Set(await listAll(env, 'pass:')), unsub = new Set(await listAll(env, 'unsub:'));
+  const passes: { key: string; left: number; life: boolean; until: string; at: number }[] = [];
+  const buyers = [...paid].filter((k) => !k.startsWith('qa') && !unsub.has(k));
+  const passOf = await getMany<Pass>(env, buyers.map((k) => 'pass:' + k), true);
+  for (const key of buyers) {
+    const p = passOf.get('pass:' + key); if (!p) continue;
+    const left = p.until - now, life = left > 365 * DAY;
+    passes.push({ key, left, life, until: life ? 'for life' : dateIN(p.until), at: p.until });
+  }
+  passes.sort((a, b) => b.at - a.at); // newest buyer first
+  if (evening) {
+    for (const x of passes) if (!x.life && x.left > 0 && x.left <= DAY) await once(`sent:renew1:${x.key}:${x.at}`, x.key, 'renew1', { until_date: x.until });
+    for (const x of passes) if (!x.life && x.left > 6 * DAY && x.left <= 7 * DAY) await once(`sent:renew7:${x.key}:${x.at}`, x.key, 'renew7', { until_date: x.until });
+  }
   const sentAlmost = new Set(await listAll(env, 'sent:almost:'));
   const almostKeys = [...new Set([...offers, ...fails])].filter((k) => !k.startsWith('qa') && !paid.has(k) && !unsub.has(k) && !sentAlmost.has(k));
   const starts = await getMany(env, almostKeys.map((k) => (offers.has(k) ? 'offer:' : 'fail:') + k));
@@ -320,21 +339,8 @@ export async function sendEmails(env: Env, now = Date.now()): Promise<string[]> 
     if ((await env.PASSES.get('offer:' + key)) || (await getPass(env, key))) continue;
     await once('sent:tryit:' + key, key, 'tryit');
   }
-  const passes: { key: string; left: number; life: boolean; until: string; at: number }[] = [];
-  const buyers = [...paid].filter((k) => !k.startsWith('qa') && !unsub.has(k));
-  const passOf = await getMany<Pass>(env, buyers.map((k) => 'pass:' + k), true);
-  for (const key of buyers) {
-    const p = passOf.get('pass:' + key); if (!p) continue;
-    const left = p.until - now, life = left > 365 * DAY;
-    passes.push({ key, left, life, until: life ? 'for life' : dateIN(p.until), at: p.until });
-  }
-  passes.sort((a, b) => b.at - a.at); // newest buyer first
   const welcomed = new Set(await listAll(env, 'sent:welcome:'));
   for (const x of passes) if (!welcomed.has(x.key)) await once('sent:welcome:' + x.key, x.key, 'welcome', { until_date: x.until });
-  if (evening) {
-    for (const x of passes) if (!x.life && x.left > 0 && x.left <= DAY) await once(`sent:renew1:${x.key}:${x.at}`, x.key, 'renew1', { until_date: x.until });
-    for (const x of passes) if (!x.life && x.left > 6 * DAY && x.left <= 7 * DAY) await once(`sent:renew7:${x.key}:${x.at}`, x.key, 'renew7', { until_date: x.until });
-  }
   return done;
 }
 
