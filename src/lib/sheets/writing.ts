@@ -1,24 +1,28 @@
-import { pdf, lines, num, hl, vl, box, say, dice, stage, hues, nameRow, forEachName, LOOKS, INK, SOFT, type Opts, type Draw, type Area } from './kit';
+import { pdf, lines, num, hl, vl, box, say, dice, stage, hues, nameRow, forEachName, sticker, hasSticker, LOOKS, INK, SOFT, type Opts, type Draw, type Area } from './kit';
 import { txt, fold, SANS as F, type Ctx } from '../page-designs';
+import { Hint } from '../paper-maker-2';
 import { tap, loadLogo, drawLogo } from '../sheet-text';
 
-const RB = ['#d64545', '#d9731a', '#b58a0c', '#3b9a57', '#1f8fa3', '#3c63d0', '#7a4fcf', '#c24a93'];
-const RED = '#e08a92', BLUE = '#8fb0e6', DOT = '#e0453a';
+const RB = ['#d64545', '#c25f0c', '#957009', '#3b9a57', '#1f8fa3', '#3c63d0', '#7a4fcf', '#c24a93'];
+// A photocopy keeps only what is darker than half grey, so every line and letter to trace is darker than that (only the light grey choice is not).
+const GUIDE = '#707070', RED = '#b5323f', BLUE = '#2f62b5', DOT = '#e0453a';
 /** Shares n things over pages so that the last page is never nearly empty. */
 const share = <T,>(list: T[], per: number): T[][] => { const n = Math.max(1, Math.ceil(list.length / per)), out: T[][] = []; let at = 0; for (let i = 0; i < n; i++) { const k = Math.ceil((list.length - at) / (n - i)); out.push(list.slice(at, at + k)); at += k; } return out; };
+/** Text as written units: a Hindi akshar with its half letters and matras is one unit, never split. */
+const CON = '[\\u0915-\\u0939\\u0958-\\u095f\\u0978-\\u097f]\\u093c?', UNIT = new RegExp(`(?:${CON}\\u094d[\\u200c\\u200d]?)*${CON}\\p{M}*|\\P{M}\\p{M}*|\\p{M}+`, 'gu');
+const units = (t: string): string[] => t.match(UNIT) ?? [];
+/** Lines no wider than `max`. A word that is too long breaks between akshars. */
+function wrap(size: (t: string) => number, t: string, max: number): string[] {
+  const out: string[] = []; let cur = '';
+  for (const w of t.split(/\s+/).filter(Boolean)) { const n = cur ? cur + ' ' + w : w; if (size(n) <= max) { cur = n; continue; } if (cur) out.push(cur); cur = ''; for (const c of units(w)) { if (cur && size(cur + c) > max) { out.push(cur); cur = ''; } cur += c; } }
+  if (cur) out.push(cur); return out;
+}
+/** Text cut with "…" when it cannot fit in `most` lines of the font set now. */
+function clip(x: Ctx, t: string, w: number, most: number): string {
+  const size = (q: string) => x.measureText(q).width, L = wrap(size, t, w); if (L.length <= most) return t;
+  const u = units(L.slice(0, most).join(' ')); while (u.length && wrap(size, u.join('').trimEnd() + '…', w).length > most) u.pop(); return u.join('').trimEnd() + '…';
+}
 const fontsIn = () => Promise.all([`600 30px "Manrope Variable"`, `800 30px "Manrope Variable"`, `700 30px Caveat`].map((f) => document.fonts.load(f).catch(() => [])));
-const EMO = '"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif', known = new Map<string, boolean>();
-/** True when this device has a colour picture for it. A real picture ignores the pen colour; an empty box does not. This also accepts grey pictures, such as an elephant. */
-function hasSticker(s: string): boolean {
-  const old = known.get(s); if (old !== undefined) return old;
-  const px = (ink: string) => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d', { willReadFrequently: true })!; x.font = `24px ${EMO}`; x.textBaseline = 'middle'; x.fillStyle = ink; x.fillText(s, 0, 17); return x.getImageData(0, 0, 32, 32).data; };
-  const a = px('#ff0000'), b = px('#0000ff'); let on = 0, same = 0; for (let i = 0; i < a.length; i += 4) if (a[i + 3] > 200) { on++; if (Math.abs(a[i] - b[i]) < 12 && Math.abs(a[i + 2] - b[i + 2]) < 12) same++; }
-  const ok = on > 20 && same > on * 0.9; known.set(s, ok); return ok;
-}
-function sticker(x: Ctx, s: string, cx: number, cy: number, size: number, turn = 0): boolean {
-  if (!s || !hasSticker(s)) return false;
-  x.save(); x.translate(cx, cy); x.rotate((turn * Math.PI) / 180); x.font = `${size}px ${EMO}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000'; x.fillText(s, 0, size * 0.06); x.restore(); return true;
-}
 /** A picture, or a simple drawing for the few words that have no picture. False when nothing was drawn. */
 function picture(x: Ctx, s: string, cx: number, cy: number, z: number, c: string[]): boolean {
   if (s === '#six' || s === '#three') { const n = s === '#six' ? 6 : 3, r = z * 0.5; x.beginPath(); for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; x.lineTo(cx + Math.cos(a) * r, cy + (n === 3 ? r * 0.18 : 0) + Math.sin(a) * r); } x.closePath(); x.fillStyle = c[3]; x.fill(); x.strokeStyle = c[0]; x.lineWidth = z * 0.05; x.lineJoin = 'round'; x.stroke(); return true; }
@@ -47,9 +51,9 @@ const PEN: Record<string, [number, ...string[]]> = {
 };
 type Look = 'ink' | 'light' | 'dark' | 'dots' | 'outline';
 type WriteOpts = { dots?: number; ink?: string; bg?: string };
-/** One way to draw a line of writing. `u` is the size of one unit in points. */
-type Writer = { asc: number; xh: number; desc: number; width: (t: string) => number; write: (x: Ctx, t: string, a: number, y: number, u: number, look: Look, o?: WriteOpts) => void };
-const GREY: Record<string, string> = { light: '#cfd0d4', dark: '#abadb3' };
+/** One way to draw a line of writing. `u` is the size of one unit in points. `span` is how far this text really goes above and below the line. */
+type Writer = { asc: number; xh: number; desc: number; width: (t: string) => number; span: (t: string) => [number, number]; write: (x: Ctx, t: string, a: number, y: number, u: number, look: Look, o?: WriteOpts) => void };
+const GREY: Record<string, string> = { light: '#cfd0d4', dark: '#737373' };
 const lookOf = (o: Opts, d: Look) => (['light', 'dark', 'dots', 'outline'].includes(o.shade) ? o.shade : d) as Look;
 const tight = (c: string, left: boolean) => ((left ? 'acdegoqCGOQ0689' : 'bopeDOQ0689B').includes(c) ? 0.55 : 'vwxyAVWXYTk7/'.includes(c) ? 1 : 0);
 /** Left edge of every letter, and the full width. */
@@ -65,11 +69,11 @@ function starts(ch: string, r: number): [number, number][] {
 const tidy = (t: string) => t.replace(/[’‘`]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-');
 const canPen = (t: string) => [...tidy(t)].every((c) => c === ' ' || PEN[c]);
 const schoolPen: Writer = {
-  asc: 20, xh: 10, desc: 10, width: (t) => place(t).w,
+  asc: 20, xh: 10, desc: 10, width: (t) => place(t).w, span: (t) => [20, /[gjpqyQ,;()]/.test(t) ? 10 : 0],
   write(x, t, a, y, u, look, { dots = 0, ink = INK, bg = '#fff' } = {}) {
     const { at } = place(t); x.save(); x.translate(a, y); x.scale(u, u); x.lineCap = x.lineJoin = 'round';
     const all = (lw: number, c: string, dash: number[] = []) => { x.lineWidth = lw; x.strokeStyle = c; x.setLineDash(dash); for (const [ch, l] of at) { x.save(); x.translate(l, 0); for (const d of (PEN[ch] ?? [0]).slice(1) as string[]) x.stroke(new Path2D(d)); x.restore(); } };
-    if (look === 'ink') all(1.75, ink); else if (look === 'dots') all(1.05, '#85878e', [0.01, 2.05]); else if (look === 'outline') { all(3.2, '#777a82'); all(2.3, bg); } else all(1.75, GREY[look]);
+    if (look === 'ink') all(1.75, ink); else if (look === 'dots') all(1.05, '#4d4f55', [0.01, 2.05]); else if (look === 'outline') { all(3.2, '#5a5c63'); all(2.3, bg); } else all(1.75, GREY[look]);
     x.setLineDash([]);
     if (dots) for (const [ch, l] of at) { const r = dots === 2 ? 1.3 : Math.max(0.85, 1.5 / u); starts(ch, r).forEach(([q, v], i) => { x.fillStyle = DOT; x.beginPath(); x.arc(l + q, v, r, 0, 7); x.fill(); if (dots === 2) { x.fillStyle = '#fff'; x.font = `800 2px ${F}`; x.textAlign = 'center'; x.fillText(String(i + 1), l + q, v + 0.72); x.textAlign = 'left'; } }); }
     x.restore();
@@ -78,20 +82,25 @@ const schoolPen: Writer = {
 /** The same, for a real font. `bg` hides the lines inside outlined letters. */
 function paint(x: Ctx, t: string, a: number, y: number, fs: number, look: Look, font: string, { ink = INK, bg = '#fff', align = 'left' as CanvasTextAlign } = {}) {
   x.save(); x.font = font; x.textAlign = align; x.lineJoin = x.lineCap = 'round';
-  if (look === 'dots' || look === 'outline') { const lw = Math.max(1.15, Math.min(3.4, fs * 0.03)); x.strokeStyle = '#6d7078'; x.lineWidth = look === 'dots' ? lw * 1.9 : lw * 1.5; if (look === 'dots') x.setLineDash([0.01, lw * 2.5]); x.strokeText(t, a, y); x.setLineDash([]); x.fillStyle = bg; x.fillText(t, a, y); }
+  if (look === 'dots' || look === 'outline') { const lw = Math.max(1.15, Math.min(3.4, fs * 0.03)); x.strokeStyle = '#55585f'; x.lineWidth = look === 'dots' ? lw * 1.9 : lw * 1.5; if (look === 'dots') x.setLineDash([0.01, lw * 2.5]); x.strokeText(t, a, y); x.setLineDash([]); x.fillStyle = bg; x.fillText(t, a, y); }
   else { x.fillStyle = look === 'ink' ? ink : GREY[look]; x.fillText(t, a, y); }
   x.restore();
 }
 function fontPen(kind: 'hand' | 'plain' | 'hindi'): Writer {
   const fam = kind === 'hand' ? '"Caveat","Manrope Variable","Noto Sans Devanagari",Arial,sans-serif' : F, wt = kind === 'hand' ? 700 : 500, m = document.createElement('canvas').getContext('2d')!; m.font = `${wt} 100px ${fam}`;
   const up = (t: string) => m.measureText(t).actualBoundingBoxAscent, hi = kind === 'hindi', k = hi ? (up('क') || 65) / 17 : (up('x') || 50) / 10, fs = 100 / k; // k: points in one unit, for a 100-point letter
-  return { asc: hi ? 17 : up('h') / k, xh: hi ? 8.5 : 10, desc: Math.max(6, m.measureText(hi ? 'कु' : 'p').actualBoundingBoxDescent / k), width: (t) => m.measureText(t).width / k, write: (x, t, a, y, u, look, o = {}) => paint(x, t, a, y, fs * u, look, `${wt} ${fs * u}px ${fam}`, o) };
+  const down = (t: string) => m.measureText(t).actualBoundingBoxDescent;
+  // Hindi: the top line is for matras, the second line is the शिरोरेखा.
+  return { asc: up(hi ? 'र्कींकै' : 'hlbdfAT') / k, xh: hi ? 17 : 10, desc: Math.max(6, down(hi ? 'कुकूकृ' : 'gjpqy') / k), span: (t) => [up(t) / k, Math.max(0, down(t) / k)], width: (t) => m.measureText(t).width / k, write: (x, t, a, y, u, look, o = {}) => paint(x, t, a, y, fs * u, look, `${wt} ${fs * u}px ${fam}`, o) };
 }
 const penFor = (font: string, t: string): Writer => (/[\u0900-\u097f]/.test(t) ? fontPen('hindi') : font === 'hand' ? fontPen('hand') : font === 'plain' || !canPen(t) ? fontPen('plain') : schoolPen);
+const CELL = 25;
+/** One unit in its box, smaller if it is wider than the box. */
+const inBox = (x: Ctx, p: Writer, ch: string, mid: number, y: number, u: number, look: Look, o: WriteOpts) => { const w = p.width(ch), k = Math.min(1, 21 / Math.max(1, w)); p.write(x, ch, mid - (w * u * k) / 2, y, u * k, look, o); };
 /** The printed lines of one row. */
 function guides(x: Ctx, kind: string, a: number, b: number, y: number, u: number, p: Writer, cell = 0) {
   const t = y - p.asc * u, m = y - p.xh * u, d = y + p.desc * u;
-  if (kind === 'box') { const n = Math.floor((b - a + 0.5) / cell); for (let i = 0; i < n; i++) box(x, a + i * cell, t - 2.5 * u, cell, d - t + 4 * u, '#c3c7d1', 0.7); hl(x, a, y, a + n * cell, BLUE, 0.7, [2.5, 2.5]); return; }
+  if (kind === 'box') { const n = Math.floor((b - a + 0.5) / cell); for (let i = 0; i < n; i++) box(x, a + i * cell, t - 2.5 * u, cell, d - t + 4 * u, GUIDE, 0.7); hl(x, a, y, a + n * cell, BLUE, 0.7, [2.5, 2.5]); return; }
   if (kind === 'four') { hl(x, a, t, b, RED, 0.8); hl(x, a, d, b, RED, 0.8); }
   if (kind !== 'one') hl(x, a, m, b, BLUE, 0.7, kind === 'four' ? [3, 2.5] : []);
   hl(x, a, y, b, BLUE, 1);
@@ -114,9 +123,9 @@ async function handwriting(o: Opts) {
   const own = lines(o.words), short = !['own', 'sentences'].includes(what);
   const items: [string, string][] = what === 'numbers' ? Array.from({ length: 20 }, (_, i) => [String(i + 1), '']) : what === 'words' ? WORDS : short ? ABC.map((c, i) => [what === 'caps' ? c : what === 'small' ? c.toLowerCase() : c + c.toLowerCase(), AZ[i][1]]) : (what === 'sentences' ? LINES : own.length ? own : ['Aa Bb Cc Dd Ee']).map((t) => [t, '']);
   const draw = await stage(o, o.heading || hwTitle[what] || hwTitle.own), trace = num(o.trace, 1, 1, 6), blank = o.empty === '0' ? 0 : num(o.empty, 1, 1, 6), each = trace + blank;
-  const probe = draw(document.createElement('canvas').getContext('2d')!), tile = short ? Math.max(40, Math.min(66, 24 * U)) : 0, L = probe.L + (tile ? tile + 10 : 0), R = probe.R, cell = 25 * U, fake = (p: Writer) => ({ measureText: (t: string) => ({ width: guide === 'box' ? [...t].length * cell : p.width(t) * U }) }) as unknown as Ctx;
+  const probe = draw(document.createElement('canvas').getContext('2d')!), tile = short ? Math.max(40, Math.min(66, 24 * U)) : 0, L = probe.L + (tile ? tile + 10 : 0), R = probe.R, cell = CELL * U, size = (p: Writer) => (t: string) => (guide === 'box' ? units(t).length * cell : p.width(t) * U);
   // One writer for all English lines, so the sheet looks the same throughout; a Hindi line gets its own.
-  const main = penFor(font, short ? 'a' : items.map((i) => i[0]).join('').replace(/[\u0900-\u097f\u200c\u200d]/g, '')), flat = items.flatMap(([t, s], n) => { const p = /[\u0900-\u097f]/.test(t) ? penFor(font, t) : main; return fold(fake(p), t, R - L - 4).map((l) => ({ t: l, s, p, n })); });
+  const main = penFor(font, short ? 'a' : items.map((i) => i[0]).join('').replace(/[\u0900-\u097f\u200c\u200d]/g, '')), flat = items.flatMap(([t, s], n) => { const p = /[\u0900-\u097f]/.test(t) ? penFor(font, t) : main; return wrap(size(p), t, R - L - (guide === 'box' ? 0 : 4)).map((l) => ({ t: l, s, p, n })); });
   const need = (Math.max(main.asc + main.desc, ...flat.slice(0, 400).map((f) => f.p.asc + f.p.desc)) + (guide === 'box' ? 9 : 7.5)) * U, room = probe.B - probe.T - 30, per = Math.max(1, Math.floor(room / need));
   const whole = Math.floor(per / each), rows = whole && whole * each >= per * 0.7 ? whole * each : per, rh = room / rows, set = flat.flatMap((f) => Array.from({ length: each }, (_, k) => ({ f, k }))), pages: Draw[] = [];
   for (let s = 0; s < Math.min(set.length, rows * 40); s += rows) pages.push((x) => {
@@ -131,8 +140,8 @@ async function handwriting(o: Opts) {
       }
       guides(x, guide, L, R, y, U, p, cell); if (!r || r.k >= trace) continue;
       if (guide === 'box') {
-        const cs = [...r.f.t], gap = cs.length > 1 ? 1 : 0, n = Math.floor((R - L + 0.5) / cell), copies = short ? Math.max(1, Math.floor((n + gap) / (cs.length + gap))) : 1, go = o.half === 'yes' ? Math.ceil(copies / 2) : copies;
-        for (let c = 0; c < go; c++) cs.forEach((ch, q) => { if (ch !== ' ') p.write(x, ch, L + (c * (cs.length + gap) + q + 0.5) * cell - (p.width(ch) * U) / 2, y, U, r.k === 0 && c === 0 && (short || trace > 1) ? 'ink' : look, { dots, ink }); }); continue;
+        const cs = units(r.f.t), gap = cs.length > 1 ? 1 : 0, n = Math.floor((R - L + 0.5) / cell), copies = short ? Math.max(1, Math.floor((n + gap) / (cs.length + gap))) : 1, go = o.half === 'yes' ? Math.ceil(copies / 2) : copies;
+        for (let c = 0; c < go; c++) cs.forEach((ch, q) => { if (ch !== ' ') inBox(x, p, ch, L + (c * (cs.length + gap) + q + 0.5) * cell, y, U, r.k === 0 && c === 0 && (short || trace > 1) ? 'ink' : look, { dots, ink }); }); continue;
       }
       const w = p.width(r.f.t) * U, n = short ? Math.max(1, Math.floor((R - L - 4 + 11 * U) / (w + 11 * U))) : 1, step = (R - L - 4) / n, go = o.half === 'yes' ? Math.ceil(n / 2) : n;
       for (let c = 0; c < go; c++) { const model = r.k === 0 && c === 0 && (short || trace > 1); p.write(x, r.f.t, L + 4 + (short ? c * step + (step - w) / 2 : 0), y, U, model ? 'ink' : look, { dots, ink }); }
@@ -146,20 +155,23 @@ async function handwriting(o: Opts) {
 async function nameSheets(o: Opts, U: number, look: Look, font: string, guide: string, dots: number) {
   const draw = await stage(o, o.heading || hwTitle.name);
   return pdf(forEachName(o, (q): Draw[] => [(x) => {
-    const A = draw(x), y0 = nameRow(x, A, { ...q, name: '' }, [['cls', 'Class', 3], ['roll', 'Roll no.', 3], ['date', 'Date', 3]]) + 4, name = (q.name || 'Asha').replace(/\s+/g, ' '), p = penFor(font, name), W = A.R - A.L, hero = 126, pw = Math.max(1, p.width(name));
-    box(x, A.L, y0, W, hero, A.c[1], 1, A.c[2], 14); const s0 = LOOKS[o.design]?.s ?? ['⭐', '🌈'], a = sticker(x, s0[0], A.L + 36, y0 + 40, 38, -8), b = sticker(x, s0[1], A.R - 36, y0 + 40, 38, 8), edge = a || b ? 66 : 20, low = /[gjpqy]/.test(name) ? p.desc : p === schoolPen ? 0 : p.desc / 2, hu = Math.min(3.3, 92 / (p.asc + low + 2), (W - 2 * edge) / (pw + 3));
-    p.write(x, name, A.L + (W - pw * hu) / 2, y0 + 54 + ((p.asc - low) * hu) / 2, hu, 'outline'); say(x, 'Colour your name', A.L + 14, y0 + hero - 10, 9.5, A.c[0], 700); tap('name', A.L, y0, W, hero);
-    const boxed = guide === 'box', len = [...name].length, u = Math.min(U, boxed ? W / (len * 25) : (W - 6) / (pw + 2)), cell = 25 * u, top = y0 + hero + 6, hh = (p.asc + p.desc + (boxed ? 9 : 6.5)) * u, lab = 17, room = A.B - top - 3 * lab, rows = Math.max(3, Math.floor(room / hh)), tr = Math.max(1, Math.round(rows * 0.45)), mid = Math.max(1, Math.round(rows * 0.25)), rh = room / rows; let y = top;
+    const A = draw(x), y0 = nameRow(x, A, { ...q, name: '' }, [['cls', 'Class', 3], ['roll', 'Roll no.', 3], ['date', 'Date', 3]]) + 4, name = (q.name || 'Asha').replace(/\s+/g, ' ').slice(0, 120), p = penFor(font, name), W = A.R - A.L, hero = 126, boxed = guide === 'box';
+    // A long name goes on two or more lines; it is never made too small to trace.
+    const low = Math.min(U, 1.16), wide = (t: string) => (boxed ? units(t).length * CELL : p.width(t) + 2), parts = wide(name) * low <= W ? [name] : wrap((t) => wide(t) * low, name, W), many = parts.length, widest = Math.max(...parts.map(wide)), u = Math.min(U, W / widest), cell = CELL * u;
+    box(x, A.L, y0, W, hero, A.c[0], 1, A.c[2], 14); const s0 = LOOKS[o.design]?.s ?? ['⭐', '🌈'], a = sticker(x, s0[0], A.L + 36, y0 + 40, 38, -8), b = sticker(x, s0[1], A.R - 36, y0 + 40, 38, 8), edge = a || b ? 66 : 20;
+    const big = name.length > 24 ? wrap(p.width, name, Math.max(p.width(name) / 2 + 30, ...name.split(' ').map(p.width).filter((w) => w < p.width(name) / 1.5))) : [name], tall = big.map(p.span), sum = tall.reduce((n, [t, d]) => n + t + d + 3, 0), hu = Math.min(3.3, 94 / sum, (W - 2 * edge) / (Math.max(...big.map(p.width)) + 3)); let hy = y0 + 54 - (sum * hu) / 2;
+    big.forEach((l, i) => { p.write(x, l, A.L + (W - p.width(l) * hu) / 2, hy + (tall[i][0] + 1.5) * hu, hu, 'outline'); hy += (tall[i][0] + tall[i][1] + 3) * hu; }); say(x, 'Colour your name', A.L + 14, y0 + hero - 10, 9.5, A.c[0], 700); tap('name', A.L, y0, W, hero);
+    const top = y0 + hero + 6, asc = Math.max(p.asc, ...parts.map((t) => p.span(t)[0])), desc = Math.max(p.desc, ...parts.map((t) => p.span(t)[1])), hh = (asc + desc + (boxed ? 7 : 5)) * u, lab = 17, room = A.B - top - 3 * lab, rows = Math.max(3, Math.floor(room / hh)), sets = (k: number) => many * Math.max(1, Math.round((rows * k) / many)), tr = Math.min(rows, sets(0.45)), mid = tr + sets(0.25) < rows ? sets(0.25) : 0, rh = room / rows; let y = top;
     for (let i = 0; i < rows; i++) {
-      const t = i < tr ? 0 : i < tr + mid ? 1 : 2; if (i === 0 || i === tr || i === tr + mid) { say(x, ['1  Trace your name', '2  Trace once, then write', '3  Write it on your own'][t], A.L, y + 13, 10.5, A.c[0], 800); y += lab; }
-      const base = y + (rh - (p.asc + p.desc) * u) / 2 + p.asc * u; guides(x, guide, A.L, A.R, base, u, p, cell); y += rh; if (t === 2) continue;
-      if (boxed) { const n = Math.max(1, Math.floor((Math.floor((W + 0.5) / cell) + 1) / (len + 1))); for (let c = 0; c < (t ? 1 : n); c++) [...name].forEach((ch, k) => { if (ch !== ' ') p.write(x, ch, A.L + (c * (len + 1) + k + 0.5) * cell - (p.width(ch) * u) / 2, base, u, look, { dots }); }); continue; }
-      const n = Math.max(1, Math.floor((W - 4 + 12 * u) / (pw * u + 12 * u))), step = (W - 4) / n; for (let c = 0; c < (t ? 1 : n); c++) p.write(x, name, A.L + 4 + c * step, base, u, look, { dots });
+      const t = i < tr ? 0 : i < tr + mid ? 1 : 2; if (i === 0 || i === tr || i === tr + mid) { say(x, ['1  Trace your name', '2  Trace once, then write', (mid ? '3' : '2') + '  Write it on your own'][t], A.L, y + 13, 10.5, A.c[0], 800); y += lab; }
+      const base = y + (rh - (asc + desc) * u) / 2 + asc * u, line = parts[i % many]; guides(x, guide, A.L, A.R, base, u, p, cell); y += rh; if (t === 2) continue;
+      if (boxed) { const cs = units(line), n = many > 1 ? 1 : Math.max(1, Math.floor((Math.floor((W + 0.5) / cell) + 1) / (cs.length + 1))); for (let c = 0; c < (t ? 1 : n); c++) cs.forEach((ch, k) => { if (ch !== ' ') inBox(x, p, ch, A.L + (c * (cs.length + 1) + k + 0.5) * cell, base, u, look, { dots }); }); continue; }
+      const pw = p.width(line), n = many > 1 ? 1 : Math.max(1, Math.floor((W - 4 + 12 * u) / (pw * u + 12 * u))), step = (W - 4) / n; for (let c = 0; c < (t ? 1 : n); c++) p.write(x, line, A.L + (n > 1 || pw * u < W - 4 ? 4 : 0) + c * step, base, u, look, { dots });
     }
   }]), o);
 }
 
-const pickABC = (t?: string) => { const s = (t || '').toUpperCase().trim(), r = s.match(/^([A-Z])\s*(?:-|–|TO)\s*([A-Z])$/); if (r) { const [a, b] = [ABC.indexOf(r[1]), ABC.indexOf(r[2])].sort((p, q) => p - q); return ABC.slice(a, b + 1); } const own = [...new Set(s.match(/[A-Z]/g) ?? [])]; return own.length ? own : ABC; };
+const pickABC = (t?: string) => { const s = (t || '').toUpperCase().trim(), r = s.match(/^([A-Z])\s*(?:-|–|TO)\s*([A-Z])$/); if (r) { const [a, b] = [ABC.indexOf(r[1]), ABC.indexOf(r[2])].sort((p, q) => p - q); return ABC.slice(a, b + 1); } const own = [...new Set(s.match(/[A-Z]/g) ?? [])]; if (s && !own.length) throw new Hint('Type English letters, like A to Z or A S H.'); return own.length ? own : ABC; };
 /** A page for each letter: how to write it, a picture, tracing, and a find-the-letter game. */
 async function abcPages(o: Opts, look: Look) {
   const P = schoolPen, pages: Draw[] = [], dots = o.start === 'no' ? 0 : 1, guide = o.guide && o.guide !== 'box' ? o.guide : 'four';
@@ -172,7 +184,7 @@ async function abcPages(o: Opts, look: Look) {
       txt(x, '', word, { x: rx + 10, y: y0 + 129, w: rw - 20, h: 30, size: 25, weight: 800, color: hot, align: 'center', va: 'mid', most: 1 }); if (C === 'X') say(x, 'x comes at the end', rx + rw / 2, y0 + ph - 8, 9.5, SOFT, 700, 'center');
       const gameH = 104, top = y0 + ph + 10, room = A.B - gameH - 10 - top, rh = room / 6, U = Math.min(1.75, rh / 35); let y = top;
       for (const t of [C, c, word]) for (let k = 0; k < 2; k++) { const b = y + (rh - 30 * U) / 2 + 20 * U, w = P.width(t) * U, m = Math.max(1, Math.floor((W - 6 + 12 * U) / (w + 12 * U))), st = (W - 6) / m; guides(x, guide, A.L, A.R, b, U, P); for (let q = 0; q < (k ? Math.max(1, Math.floor(m / 2)) : m); q++) P.write(x, t, A.L + 3 + q * st + (m > 4 ? (st - w) / 2 : 2), b, U, !k && !q ? 'ink' : look, { dots }); y += rh; }
-      const gy = A.B - gameH, d = dice(i + 3), others = [...'abdeghkmnrstuyADEGHKMNRSTY'].filter((q) => q.toUpperCase() !== C), got = new Set<number>(); while (got.size < 8) got.add(d(0, 23)); box(x, A.L, gy, W, gameH, A.c[1], 1, '#fff', 12); x.fillStyle = A.c[2]; x.beginPath(); x.roundRect(A.L + 0.5, gy + 0.5, W - 1, 24, [12, 12, 0, 0]); x.fill(); say(x, `Find and circle every ${C} and ${c}. There are 8.`, A.L + 14, gy + 16.5, 10.5, A.c[0], 800);
+      const gy = A.B - gameH, d = dice(i + 3), others = [...'abdeghkmnrstuyADEGHKMNRSTY'].filter((q) => q.toUpperCase() !== C), got = new Set<number>(); while (got.size < 8) got.add(d(0, 23)); box(x, A.L, gy, W, gameH, A.c[0], 1, '#fff', 12); x.fillStyle = A.c[2]; x.beginPath(); x.roundRect(A.L + 0.5, gy + 0.5, W - 1, 24, [12, 12, 0, 0]); x.fill(); say(x, `Find and circle every ${C} and ${c}. There are 8.`, A.L + 14, gy + 16.5, 10.5, A.c[0], 800);
       for (let q = 0; q < 24; q++) { const t = got.has(q) ? (d(0, 1) ? C : c) : others[d(0, others.length - 1)], cw = (W - 20) / 12, cx = A.L + 10 + ((q % 12) + 0.5) * cw; P.write(x, t, cx - (P.width(t) * 0.92) / 2, gy + 49 + Math.floor(q / 12) * 36, 0.92, 'ink'); }
     });
   }
@@ -204,39 +216,43 @@ const CONSONANTS: Akshar[] = [
   ['श', 'शेर', '🦁'], ['ष', 'षट्कोण', '#six'], ['स', 'सेब', '🍎'], ['ह', 'हाथी', '🐘'], ['क्ष', 'क्षमा', ''], ['त्र', 'त्रिभुज', '#three'], ['ज्ञ', 'ज्ञान', '📚'], ['श्र', 'श्रमिक', '👷'], ['ड़', 'घोड़ा', '🐴', MID], ['ढ़', 'बूढ़ा', '👴', MID],
 ];
 const SIGNS = ['', 'ा', 'ि', 'ी', 'ु', 'ू', 'ृ', 'े', 'ै', 'ो', 'ौ', 'ं', 'ः'];
-const TWO = 'घर जल फल नल बस रथ वन छत हल दस कप टब मग धन मन जग'.split(' '), THREE = 'कमल कलम बतख मटर सड़क नमक महल बटन शहद नहर रबर फसल कलश भवन नगर पवन'.split(' ');
-const MATRA: Record<string, string> = { aa: 'नाक कान गाय ताला माला छाता बाजा राजा', i: 'दिन दिल किला पिता किताब गिलास सितार चिड़िया', ee: 'तीन पानी नदी मछली तितली हाथी पपीता चीनी', u: 'पुल गुड़ सुबह गुलाब जामुन साबुन मुकुट बुलबुल', oo: 'फूल जूता सूरज झूला आलू भालू चूहा दूध', ri: 'मृग गृह कृपा वृक्ष अमृत कृषक हृदय मृदा', e: 'केला सेब पेड़ मेला रेल शेर ठेला खेत', ai: 'पैसा बैल थैला मैना कैमरा सैनिक पैर मैदान', o: 'मोर घोड़ा रोटी तोता ढोल टोपी गोभी कोयल', au: 'कौआ पौधा नौका लौकी खिलौना दौड़ मौसम चौदह', an: 'पंख शंख रंग जंगल पतंग घंटी बंदर कंघा' };
+const TWO = 'घर जल फल नल बस रथ वन छत हल दस कप टब मग धन मन जग'.split(' '), THREE = 'कमल कलम बतख मटर सड़क नमक महल बटन शहद नहर रबर सरल कलश भवन नगर पवन'.split(' ');
+const MATRA: Record<string, string> = { aa: 'नाक कान गाय ताला माला छाता बाजा राजा', i: 'दिन दिल किला पिता किताब गिलास सितार चिड़िया', ee: 'तीन पानी नदी मछली तितली हाथी पपीता चीनी', u: 'पुल गुड़ सुबह गुलाब जामुन साबुन मुकुट बुलबुल', oo: 'फूल जूता सूरज झूला आलू भालू चूहा दूध', ri: 'मृग गृह कृपा तृण अमृत कृषक हृदय मृदा', e: 'केला सेब पेड़ मेला रेल शेर ठेला खेत', ai: 'पैसा बैल थैला मैना कैमरा सैनिक पैर मैदान', o: 'मोर घोड़ा रोटी तोता ढोल टोपी गोभी कोयल', au: 'कौआ पौधा नौका लौकी खिलौना दौड़ मौसम चौदह', an: 'पंख शंख रंग जंगल पतंग घंटी बंदर कंघा' };
 const HNUM = '० १ २ ३ ४ ५ ६ ७ ८ ९ १०'.split(' ');
 const hiTitle: Record<string, string> = { vowels: 'स्वर लिखो', consonants: 'व्यंजन लिखो', signs: 'बारहखड़ी लिखो', numbers: 'गिनती लिखो', all: 'वर्णमाला लिखो', two: 'दो अक्षर वाले शब्द', three: 'तीन अक्षर वाले शब्द', matra: 'मात्रा वाले शब्द', name: 'मेरा नाम', own: 'लिखने का अभ्यास' };
 const hiRow = (x: Ctx, A: Area, o: Opts) => nameRow(x, A, o, [['name', 'नाम', 5], ['cls', 'कक्षा', 2], ['date', 'दिनांक', 2.4]]) + 4;
 const HF = (s: number, w = 600) => `${w} ${s}px ${F}`;
-/** Hindi text centred in a box, as large as fits. */
-function hiIn(x: Ctx, t: string, a: number, y: number, w: number, h: number, look: Look, ink = INK, k = 0.6, wt = 600) { let fs = h * k; x.font = HF(fs, wt); const m = x.measureText(t).width; if (m > w * 0.84) fs *= (w * 0.84) / m; paint(x, t, a + w / 2, y + h * 0.5 + fs * 0.27, fs, look, HF(fs, wt), { ink, align: 'center' }); }
+/** Hindi text centred in a box, as large as fits, matras included. */
+function hiIn(x: Ctx, t: string, a: number, y: number, w: number, h: number, look: Look, ink = INK, k = 0.6, wt = 600) { let fs = h * k; x.font = HF(fs, wt); const m = x.measureText(t).width; if (m > w * 0.84) fs *= (w * 0.84) / m; x.font = HF(100, wt); const g = x.measureText(t), up = g.actualBoundingBoxAscent / 100, down = g.actualBoundingBoxDescent / 100, half = h / 2 - 3; fs = Math.min(fs, half / Math.max(0.1, up - 0.27), half / Math.max(0.1, down + 0.27)); paint(x, t, a + w / 2, y + h * 0.5 + fs * 0.27, fs, look, HF(fs, wt), { ink, align: 'center' }); }
 function hiCell(x: Ctx, guide: string, a: number, y: number, w: number, h: number) {
   if (guide === 'line') { hl(x, a + 3, y + h * 0.28, a + w - 3, RED, 0.7); hl(x, a + 3, y + h * 0.662, a + w - 3, BLUE, 0.9); return; }
-  box(x, a, y, w, h, '#c6c3ba', 0.7, '#fff'); if (guide === 'box') { hl(x, a, y + h / 2, a + w, '#dcd8cd', 0.6, [2.5, 2.5]); vl(x, a + w / 2, y, y + h, '#dcd8cd', 0.6, [2.5, 2.5]); }
+  box(x, a, y, w, h, GUIDE, 0.7, '#fff'); if (guide === 'box') { hl(x, a, y + h / 2, a + w, GUIDE, 0.5, [1.5, 3.5]); vl(x, a + w / 2, y, y + h, GUIDE, 0.5, [1.5, 3.5]); }
 }
 /** A wide cell for a word: a dashed line to write on, no middle line through the word. */
 const hiWide = (x: Ctx, guide: string, a: number, y: number, w: number, h: number) => { hiCell(x, guide === 'line' ? 'line' : 'plain', a, y, w, h); if (guide === 'box') hl(x, a + 6, y + h * 0.662, a + w - 6, BLUE, 0.7, [2.5, 2.5]); };
 async function hindi(o: Opts) {
   await fontsIn();
-  const type = o.type || 'rows', look = lookOf(o, 'light'), guide = o.guide || 'box', tint: Tint = (A, i) => (o.rainbow === 'yes' ? [RB[i % 8], RB[i % 8] + '18'] : [A.c[0], A.c[2]]);
+  const type = o.type || 'rows', look = lookOf(o, 'dots'), guide = o.guide || 'box', tint: Tint = (A, i) => (o.rainbow === 'yes' ? [RB[i % 8], RB[i % 8] + '18'] : [A.c[0], A.c[2]]);
   if (type === 'chart') return hiChart(o, tint);
   if (type === 'picture' || type === 'big') {
-    const every = [...VOWELS, ...CONSONANTS], own = (o.letters || '').normalize('NFC').split(/[\s,]+/).map((l) => every.find((e) => e[0].normalize('NFC') === l)).filter((e): e is Akshar => !!e);
+    const every = [...VOWELS, ...CONSONANTS], typed = (o.letters || '').normalize('NFC'), keys = every.map((e) => e[0].normalize('NFC')), own = (typed.match(new RegExp([...keys].sort((a, b) => b.length - a.length).join('|'), 'g')) ?? []).map((k) => every[keys.indexOf(k)]);
+    if (o.part === 'pick' && typed && !own.length) throw new Hint('हिंदी अक्षर लिखें, जैसे क ख ग (type Hindi letters).');
     const list = o.part === 'consonants' ? CONSONANTS : o.part === 'all' ? every : o.part === 'pick' && own.length ? [...new Set(own)] : VOWELS;
     return type === 'big' ? hiBig(o, list, look, guide, tint) : hiPics(o, list, look, guide, tint);
   }
   const set = o.set || 'vowels', draw = await stage(o, o.heading || hiTitle[set] || hiTitle.own);
   if (set === 'name') return pdf(forEachName(o, (q): Draw[] => [(x) => {
-    const A = draw(x), n = q.name || 'आशा', y0 = nameRow(x, A, { ...q, name: '' }, [['cls', 'कक्षा', 3], ['roll', 'रोल नं.', 3], ['date', 'दिनांक', 3]]) + 4, W = A.R - A.L, [c0, c1] = tint(A, 0), s0 = LOOKS[o.design]?.s ?? ['⭐', '🌈'];
-    box(x, A.L, y0, W, 130, c0, 1.1, c1, 14); hiIn(x, n, A.L + 60, y0 + 2, W - 120, 112, 'outline', c0, 0.74, 800); sticker(x, s0[0], A.L + 34, y0 + 36, 34, -8); sticker(x, s0[1], A.R - 34, y0 + 36, 34, 8); say(x, 'अपने नाम में रंग भरो', A.L + 14, y0 + 120, 10, c0, 700); tap('name', A.L, y0, W, 130);
+    const A = draw(x), n = (q.name || 'आशा').slice(0, 120), y0 = nameRow(x, A, { ...q, name: '' }, [['cls', 'कक्षा', 3], ['roll', 'रोल नं.', 3], ['date', 'दिनांक', 3]]) + 4, W = A.R - A.L, [c0, c1] = tint(A, 0), s0 = LOOKS[o.design]?.s ?? ['⭐', '🌈'];
+    box(x, A.L, y0, W, 130, c0, 1.1, c1, 14); x.font = HF(16); const size = (t: string) => x.measureText(t).width, parts = size(n) > W * 0.84 ? wrap(size, n, W * 0.84) : [n], tall = 112 / parts.length; parts.forEach((t, i) => hiIn(x, t, A.L + 60, y0 + 2 + i * tall, W - 120, tall, 'outline', c0, 0.74, 800)); sticker(x, s0[0], A.L + 34, y0 + 36, 34, -8); sticker(x, s0[1], A.R - 34, y0 + 36, 34, 8); say(x, 'अपने नाम में रंग भरो', A.L + 14, y0 + 120, 10, c0, 700); tap('name', A.L, y0, W, 130);
     const rows = { big: 5, small: 9 }[o.size] ?? 7, top = y0 + 138, rh = (A.B - top) / rows, h = rh - 8; x.font = HF(h * 0.6); const cols = Math.max(1, Math.min(5, Math.floor(W / Math.max(h * 1.3, x.measureText(n).width * 1.15 + 6)))), cw = W / cols;
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const a = A.L + c * cw, y = top + r * rh; hiWide(x, guide, a, y, cw, h); if (r < Math.ceil(rows / 2) || (r < rows - 2 && c === 0)) hiIn(x, n, a, y, cw, h, look); }
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const a = A.L + c * cw, y = top + r * rh; hiWide(x, guide, a, y, cw, h); if (r < Math.ceil(rows / 2) || (r < rows - 2 && c === 0)) hiIn(x, parts[r % parts.length], a, y, cw, h, look); }
   }]), o);
-  const cons = (o.base || 'क').match(/[\u0958-\u095f]|[क-ह]़?/g) ?? ['क'], own = (o.words || '').split(/[\s,]+/).filter(Boolean).slice(0, 120);
-  const list = set === 'own' ? (own.length ? own : ['अ']) : set === 'consonants' ? CONSONANTS.map((c) => c[0]) : set === 'all' ? [...VOWELS, ...CONSONANTS].map((c) => c[0]) : set === 'numbers' ? HNUM : set === 'signs' ? cons.slice(0, 12).flatMap((c) => SIGNS.map((s) => c + s)) : set === 'two' ? TWO : set === 'three' ? THREE : set === 'matra' ? (o.sign === 'all' ? Object.values(MATRA).flatMap((w) => w.split(' ').slice(0, 2)) : (MATRA[o.sign] ?? MATRA.aa).split(' ')) : VOWELS.map((c) => c[0]);
-  const words = ['two', 'three', 'matra'].includes(set) || (set === 'own' && list.some((w) => w.length > 3)), traced = o.trace === 'all' ? 99 : num(o.trace, 3, 1, 12), each = num(o.lines, 1, 1, 3), perRow = { small: 11, big: 6 }[o.size] ?? 8, per = Math.max(1, Math.floor(perRow / each)); let seen = 0;
+  const cons = (o.base || 'क').match(/क्ष|त्र|ज्ञ|श्र|[\u0958-\u095f]|[क-ह]़?/g), pen = document.createElement('canvas').getContext('2d')!; pen.font = HF(14);
+  if (set === 'signs' && !cons) throw new Hint('एक व्यंजन लिखें, जैसे क (type a Hindi consonant).');
+  // A very long word goes on to the next row, so it stays large enough to trace.
+  const own = (o.words || '').split(/[\s,]+/).filter(Boolean).flatMap((w) => wrap((t) => pen.measureText(t).width, w, 95)).slice(0, 120);
+  const list = set === 'own' ? (own.length ? own : ['अ']) : set === 'consonants' ? CONSONANTS.map((c) => c[0]) : set === 'all' ? [...VOWELS, ...CONSONANTS].map((c) => c[0]) : set === 'numbers' ? HNUM : set === 'signs' ? cons!.slice(0, 12).flatMap((c) => SIGNS.map((s) => c + s)) : set === 'two' ? TWO : set === 'three' ? THREE : set === 'matra' ? (o.sign === 'all' ? Object.values(MATRA).flatMap((w) => w.split(' ').slice(0, 2)) : (MATRA[o.sign] ?? MATRA.aa).split(' ')) : VOWELS.map((c) => c[0]);
+  const words = ['two', 'three', 'matra'].includes(set) || (set === 'own' && list.some((w) => units(w).length > 1)), traced = o.trace === 'all' ? 99 : num(o.trace, 3, 1, 12), each = num(o.lines, 1, 1, 3), perRow = { small: 11, big: 6 }[o.size] ?? 8, per = Math.max(1, Math.floor(perRow / each)); let seen = 0;
   if (set === 'own') for (let i = 0, n = list.length; list.length < per; i++) list.push(list[i % n]); // a short list is repeated, so the page is full
   return pdf(share(list, per).map((part): Draw => { const from = seen; seen += part.length; return (x) => {
     const A = draw(x), y0 = hiRow(x, A, o), room = A.B - y0, rh = Math.min(room / part.length, (room / per) * 1.5), g = 8, H = rh - g, h = H / each, W = A.R - A.L, fw = words ? Math.min(W * 0.27, Math.max(84, H * 1.35)) : Math.min(H, 96), cols = Math.max(2, Math.round((W - fw - g) / (h * (words ? 1.5 : 1.02)))), cw = (W - fw - g) / cols, fh = Math.min(H, fw * 1.1);
@@ -272,7 +288,7 @@ async function hiBig(o: Opts, list: Akshar[], look: Look, guide: string, tint: T
   for (const [i, e] of list.entries()) {
     const [l, word, , note] = e, draw = await stage(o, o.heading || (word && !note ? `${l} से ${word}` : `${l} लिखो`));
     pages.push((x) => {
-      const A = draw(x), y0 = hiRow(x, A, o), W = A.R - A.L, [c0, c1] = tint(A, i), ph = 222, lw = W * 0.56, rx = A.L + lw + 10, rw = W - lw - 10; box(x, A.L, y0, lw, ph, c0, 1.3, '#fff', 16); hl(x, A.L + 14, y0 + ph / 2, A.L + lw - 14, '#dcd8cd', 0.7, [4, 4]); vl(x, A.L + lw / 2, y0 + 26, y0 + ph - 14, '#dcd8cd', 0.7, [4, 4]); hiIn(x, l, A.L, y0 + 6, lw, ph, look === 'dots' ? 'dots' : 'outline', INK, 0.86, 800); say(x, 'उँगली फेरो, फिर रंग भरो', A.L + 14, y0 + 18, 10, SOFT, 700);
+      const A = draw(x), y0 = hiRow(x, A, o), W = A.R - A.L, [c0, c1] = tint(A, i), ph = 222, lw = W * 0.56, rx = A.L + lw + 10, rw = W - lw - 10; box(x, A.L, y0, lw, ph, c0, 1.3, '#fff', 16); hl(x, A.L + 14, y0 + ph / 2, A.L + lw - 14, GUIDE, 0.6, [2, 5]); vl(x, A.L + lw / 2, y0 + 26, y0 + ph - 14, GUIDE, 0.6, [2, 5]); hiIn(x, l, A.L, y0 + 6, lw, ph, look === 'dots' ? 'dots' : 'outline', INK, 0.86, 800); say(x, 'उँगली फेरो, फिर रंग भरो', A.L + 14, y0 + 18, 10, SOFT, 700);
       box(x, rx, y0, rw, ph, c0, 1.3, c1, 16); hiWord(x, e, rx, y0 + 4, rw, ph - 8, A.c, c0);
       const gh = 112, top = y0 + ph + 12, rh = (A.B - gh - 6 - top) / 4, h = rh - 6, cols = Math.round(W / h), cw = W / cols; let y = top;
       for (let r = 0; r < (word ? 2 : 4); r++, y += rh) for (let c = 0; c < cols; c++) { const first = r === 0 && c === 0; hiCell(x, guide, A.L + c * cw, y, cw, h); if (r === 0 || (r < 3 && c < Math.floor(cols / 2))) hiIn(x, l, A.L + c * cw, y, cw, h, first ? 'ink' : look, c0); }
@@ -291,7 +307,7 @@ async function hiChart(o: Opts, tint: Tint) {
       if (r === 0 || r === 2) { x.fillStyle = A.c[3]; x.beginPath(); x.roundRect(A.L, y + 2, 5, 13, 2); x.fill(); say(x, r ? 'व्यंजन' : 'स्वर', A.L + 11, y + 14, 13, A.c[0], 800); y += lab; }
       const w = (A.R - A.L - (row.length - 1) * g) / row.length, h = rh - g, [c0, c1] = tint(A, r), wh = 17, top = h - wh;
       row.forEach(([l, word, pic], i) => {
-        const a = A.L + i * (w + g), cy = y + top / 2 + 3; box(x, a, y, w, h, o.rainbow === 'yes' ? c0 : A.c[1], 0.9, (r + i) % 2 ? '#fff' : c1, 9);
+        const a = A.L + i * (w + g), cy = y + top / 2 + 3; box(x, a, y, w, h, c0, 0.9, (r + i) % 2 ? '#fff' : c1, 9);
         if (!word) { hiIn(x, l, a + 2, y, w - 4, h, 'ink', c0, 0.6, 800); return; }
         if (!pic) { hiIn(x, l, a + 2, y + 1, w - 4, top + 3, 'ink', c0, 0.7, 800); txt(x, '', word, { x: a + 3, y: y + h - wh - 1, w: w - 6, h: wh, size: 12, weight: 700, align: 'center', va: 'mid', most: 1 }); return; }
         hiIn(x, l, a + 2, y + 1, w * 0.52, top + 3, 'ink', c0, 0.7, 800);
@@ -434,43 +450,43 @@ async function flash(o: Opts) {
   const [cols, rows] = fld ? [1, { '4': 2, '6': 3, '10': 5, '12': 6 }[o.each] ?? 4] : ({ '4': [2, 2], '6': [2, 3], '10': [2, 5], '12': [3, 4] } as Record<string, number[]>)[o.each] ?? [2, 4], per = cols * rows, base = { '4': 30, '6': 25, '10': 19, '12': 17 }[o.each] ?? 21, pages: Draw[] = [];
   /** One face, drawn 6 points inside the cut line, so a small shift between the two sides does not show. */
   const face = (x: Ctx, k: Card, n: number, a0: number, y0: number, w0: number, h0: number, back: boolean) => {
-    const a = a0 + 6, y = y0 + 6, w = w0 - 12, h = h0 - 12, [deep, mid, tint, pop] = c, t = (back !== swap ? k.a : k.q) || (back ? '' : k.a || k.q), no = o.numbers === 'no' ? '' : String(n + 1), bold = type === 'bold' && !back, head = 21, R = 11, cx = a + w / 2, tag = back ? (swap ? 'Question' : 'Answer') : label, tagName = back ? '' : 'label';
+    const a = a0 + 6, y = y0 + 6, w = w0 - 12, h = h0 - 12, [deep, mid, tint, pop] = c, t = (back !== swap ? k.a : k.q) || (back ? '' : k.a || k.q), no = o.numbers === 'no' ? '' : String(n + 1), head = 21, R = 11, cx = a + w / 2, tag = back ? (swap ? 'Question' : 'Answer') : label, tagName = back ? '' : 'label';
     let T = y + head + 6, B = y + h - 8, ink = back ? INK : deep; x.save();
     if (type === 'bold') {
       if (back) { box(x, a + 1.5, y + 1.5, w - 3, h - 3, deep, 3, '#fff', R); say(x, tag, a + 14, y + 19, 9.5, deep, 800); if (no) say(x, no, a + w - 14, y + 19, 9.5, deep, 800, 'right'); }
-      else { const g = x.createLinearGradient(a, y, a + w, y + h); g.addColorStop(0, deep); g.addColorStop(0.55, deep); g.addColorStop(1, mid); x.beginPath(); x.roundRect(a, y, w, h, R); x.fillStyle = g; x.fill(); x.clip(); x.fillStyle = '#ffffff16'; for (const q of [0.62, 0.38]) { x.beginPath(); x.arc(a + w, y + h, h * q, 0, 7); x.fill(); } x.fillStyle = pop; x.beginPath(); x.roundRect(a + 14, y + 23, 26, 3, 1.5); x.fill(); txt(x, tagName, tag, { x: a + 14, y: y + 7, w: w - 60, h: 14, size: 9.5, weight: 800, color: '#fff', most: 1 }); if (no) say(x, no, a + w - 14, y + 19, 10, '#fff', 800, 'right'); ink = '#fff'; }
-      T = y + 28;
+      else { box(x, a, y, w, h, '#fff', 0, tint, R); x.save(); x.beginPath(); x.roundRect(a, y, w, h, R); x.clip(); x.globalAlpha = 0.16; x.fillStyle = mid; for (const q of [0.66, 0.42]) { x.beginPath(); x.arc(a + w, y + h, h * q, 0, 7); x.fill(); } x.globalAlpha = 1; const g = x.createLinearGradient(a, y, a + w, y); g.addColorStop(0, deep); g.addColorStop(0.7, deep); g.addColorStop(1, mid); x.fillStyle = g; x.fillRect(a, y, w, 29); x.fillStyle = pop; x.fillRect(a, y + 29, w, 3); x.restore(); box(x, a + 1, y + 1, w - 2, h - 2, deep, 2, '', R - 1); txt(x, tagName, tag, { x: a + 14, y: y + 7, w: w - 60, h: 16, size: 11.5, weight: 800, color: '#fff', va: 'mid', most: 1 }); if (no) say(x, no, a + w - 14, y + 19, 11.5, '#fff', 800, 'right'); }
+      T = y + (back ? 28 : 37);
     } else if (type === 'ticket') {
       const q = 13; x.beginPath(); x.moveTo(a + q, y); x.lineTo(a + w - q, y); x.arc(a + w, y, q, Math.PI, Math.PI / 2, true); x.lineTo(a + w, y + h - q); x.arc(a + w, y + h, q, -Math.PI / 2, Math.PI, true); x.lineTo(a + q, y + h); x.arc(a, y + h, q, 0, -Math.PI / 2, true); x.lineTo(a, y + q); x.arc(a, y, q, Math.PI / 2, 0, true); x.closePath(); x.fillStyle = back ? '#fff' : tint; x.fill(); x.strokeStyle = deep; x.lineWidth = 1.5; x.stroke();
       box(x, a + 14, y + 7, w - 28, h - 14, pop, 1); const s = no ? `${tag}  ·  ${no}` : tag; x.font = `800 9.5px ${F}`; const pw = Math.min(w - 50, x.measureText(s).width + 22); x.fillStyle = deep; x.beginPath(); x.roundRect(cx - pw / 2, y - 1, pw, 18, 9); x.fill(); txt(x, tagName, s, { x: cx - pw / 2 + 8, y: y + 1, w: pw - 16, h: 14, size: 9.5, weight: 800, color: '#fff', align: 'center', va: 'mid', most: 1 }); T = y + 23; B = y + h - 12;
     } else if (type === 'ruled') {
-      box(x, a, y, w, h, frame || look ? deep : '#b9c3d8', frame ? 2 : 1, look ? tint : '#fff', 6); x.beginPath(); x.roundRect(a + 1, y + 1, w - 2, h - 2, 5); x.clip(); txt(x, tagName, tag, { x: a + 30, y: y + 8, w: w - 64, h: 14, size: 9.5, weight: 800, color: deep, most: 1 }); if (no) say(x, no, a + w - 12, y + 19.5, 10, deep, 800, 'right'); hl(x, a, y + 27, a + w, '#e0757f', 1.3); vl(x, a + 22, y, y + h, '#f0b6bb', 0.8); T = y + 27;
+      box(x, a, y, w, h, frame || look ? deep : '#66728c', frame ? 2 : 1, look ? tint : '#fff', 6); x.beginPath(); x.roundRect(a + 1, y + 1, w - 2, h - 2, 5); x.clip(); txt(x, tagName, tag, { x: a + 30, y: y + 8, w: w - 64, h: 14, size: 9.5, weight: 800, color: deep, most: 1 }); if (no) say(x, no, a + w - 12, y + 19.5, 10, deep, 800, 'right'); hl(x, a, y + 27, a + w, RED, 1.3); vl(x, a + 22, y, y + h, '#f0b6bb', 0.8); T = y + 27;
     } else {
       box(x, a, y, w, h, deep, frame ? 1.8 : 1.3, look && !back ? '#fff' : back ? tint : '#fff', R); if (frame) box(x, a + 4, y + 4, w - 8, h - 8, mid, 0.6, '', R - 3);
       const band = back ? 0 : look ? 1 : 0; if (band) { x.save(); x.beginPath(); x.roundRect(a, y, w, h, R); x.clip(); const g = x.createLinearGradient(a, y, a + w, y); g.addColorStop(0, deep); g.addColorStop(1, mid); x.fillStyle = g; x.fillRect(a, y, w, head); x.restore(); } else if (!back && !frame) { x.fillStyle = tint; x.beginPath(); x.roundRect(a + 0.7, y + 0.7, w - 1.4, head, [R - 1, R - 1, 0, 0]); x.fill(); hl(x, a, y + head, a + w, deep, 0.8); }
       const col = band ? '#fff' : deep; txt(x, tagName, tag, { x: a + 13, y: y + (frame ? 7 : 4), w: w - 54, h: 14, size: 9.5, weight: 800, color: col, va: 'mid', most: 1 }); if (no) say(x, no, a + w - 13, y + (frame ? 17.5 : 14.5), 9.5, col, 800, 'right');
     }
-    const hint = !back && !swap && o.hints !== 'no' && k.hint ? (/^[\p{L} ]+:/u.test(k.hint) ? k.hint : 'Hint: ' + k.hint) : '', ticks = !back && o.ticks === 'yes', who = back ? o.school : '', mark = back && logo, pad = type === 'ruled' ? 30 : type === 'ticket' ? 22 : 15, room = look ? 30 : 0, tickW = ticks ? 70 : 0, fy = B - 3, wide = w - 2 * pad - room, need = (x.font = `600 9.5px ${F}`, hint ? x.measureText(hint).width : 0), rows2 = need > wide * 1.15 ? 2 : 1, two = need > wide * 1.15 || (ticks && need > wide - tickW) ? 12 * rows2 + (ticks ? 2 : -12) : 0; if (hint || ticks || who) B -= 17 + two; else if (look) B -= 16; if (mark) B = Math.min(B, y + h - 36);
+    const hint = !back && !swap && o.hints !== 'no' && k.hint ? (/^[\p{L} ]+:/u.test(k.hint) ? k.hint : 'Hint: ' + k.hint) : '', ticks = !back && o.ticks === 'yes', who = back ? o.school : '', mark = back && logo, pad = type === 'ruled' ? 30 : type === 'ticket' ? 22 : 15, room = look ? 30 : 0, tickW = ticks ? 70 : 0, fy = B - 3, wide = w - 2 * pad - room, need = (x.font = `600 9.5px ${F}`, hint ? x.measureText(hint).width : 0), rows2 = need > wide * 1.15 ? 2 : 1, hintT = rows2 > 1 ? clip(x, hint, wide, 2) : hint, two = need > wide * 1.15 || (ticks && need > wide - tickW) ? 12 * rows2 + (ticks ? 2 : -12) : 0; if (hint || ticks || who) B -= 17 + two; else if (look) B -= 16; if (mark) B = Math.min(B, y + h - 36);
     if (look) sticker(x, look.s[n % 5], a + w - (type === 'ticket' ? 30 : 22), y + h - (type === 'ticket' ? 25 : 20), 25, 8);
     if (mark) drawLogo(x, logo, a + pad + 13, y + h - 34, 26, 26); if (who) txt(x, '', who, { x: a + pad + (mark ? 32 : 0), y: fy - 12, w: w - 2 * pad - (mark ? 32 : 0) - room, h: 14, size: 9, weight: 700, color: SOFT, most: 1, va: 'mid' });
-    if (hint) txt(x, field, hint, { x: a + pad, y: fy - 12 - two, w: wide - (two ? 0 : tickW), h: 13 + 12 * (rows2 - 1), size: 9.5, weight: 600, color: bold ? '#fff' : SOFT, most: rows2, va: 'mid' });
-    if (ticks) for (let i = 0; i < 5; i++) { x.strokeStyle = bold ? '#fff' : mid; x.lineWidth = 1; x.beginPath(); x.arc(a + w - pad - room - 5 - (4 - i) * 13, fy - 5, 4.6, 0, 7); x.stroke(); }
-    const pic = back === swap ? k.pic : '', pz = pic ? Math.min(h * 0.27, 62) : 0, size = (back ? 0.88 : 1) * base, wt = back ? 700 : 800, tap0 = back ? '' : field;
+    if (hint) txt(x, field, hintT, { x: a + pad, y: fy - 12 - two, w: wide - (two ? 0 : tickW), h: 13 + 12 * (rows2 - 1), size: 9.5, weight: 600, color: SOFT, most: rows2, va: 'mid' });
+    if (ticks) for (let i = 0; i < 5; i++) { x.strokeStyle = deep; x.lineWidth = 1; x.beginPath(); x.arc(a + w - pad - room - 5 - (4 - i) * 13, fy - 5, 4.6, 0, 7); x.stroke(); }
+    const pic = back === swap ? k.pic : '', pz = pic ? Math.min(h * 0.27, 62) : 0, size = (back ? 0.88 : 1) * base, wt = back ? 700 : 800, tap0 = back ? '' : field, cut = (w1: number, h1: number, fs: number, gap: number) => { x.font = `${wt} ${fs}px ${F}`; return clip(x, t, w1, Math.max(1, Math.floor(h1 / gap))); };
     if (type === 'ruled') {
       // Words sit on the printed lines.
-      const L = a + pad, W2 = w - pad - 12 - (pic ? pz + 8 : 0); let gap = base * 1.28, list: string[] = [], fs = size; for (; gap > 11; gap -= 1) { fs = Math.min(size, gap * 0.76); x.font = `${wt} ${fs}px ${F}`; list = fold(x, t, W2); if (list.length * gap <= B - T - 3 && !(gap > 15 && t.split(/\s+/).some((q) => x.measureText(q).width > W2))) break; }
-      const many = Math.floor((y + h - T - 4) / gap), fit = Math.max(1, Math.floor((B - T) / gap)), from = Math.max(0, Math.floor((fit - list.length) / 2)); for (let i = 1; i <= many; i++) hl(x, a, T + i * gap, a + w, '#c9d6ee', 0.8); if (tap0) tap(tap0, L, T, W2, B - T);
+      const L = a + pad, W2 = w - pad - 12 - (pic ? pz + 8 : 0), t1 = cut(W2, B - T - 3, 9.2, 12); let gap = base * 1.28, list: string[] = [], fs = size; for (; gap > 11; gap -= 1) { fs = Math.min(size, gap * 0.76); x.font = `${wt} ${fs}px ${F}`; list = fold(x, t1, W2); if (list.length * gap <= B - T - 3 && !(gap > 15 && t1.split(/\s+/).some((q) => x.measureText(q).width > W2))) break; }
+      const many = Math.floor((y + h - T - 4) / gap), fit = Math.max(1, Math.floor((B - T) / gap)), from = Math.max(0, Math.floor((fit - list.length) / 2)); for (let i = 1; i <= many; i++) hl(x, a, T + i * gap, a + w, '#a9bbdc', 0.8); if (tap0) tap(tap0, L, T, W2, B - T);
       x.fillStyle = back ? INK : deep; x.font = `${wt} ${fs}px ${F}`; list.slice(0, fit).forEach((l, i) => x.fillText(l, L, T + (from + i + 1) * gap - gap * 0.2)); if (pic) sticker(x, pic, a + w - 14 - pz / 2, T + 6 + pz / 2, pz);
-    } else if (pic) { const tx = T + Math.max(0, (B - T - pz - size * 2.6) / 2); sticker(x, pic, cx, tx + pz / 2, pz); txt(x, tap0, t, { x: a + pad, y: tx + pz + 2, w: w - 2 * pad, h: B - tx - pz - 2, size, weight: wt, color: ink, align: 'center', most: 6 }); }
-    else txt(x, tap0, t, { x: a + pad, y: T, w: w - 2 * pad, h: B - T, size: back && t.length < 12 ? size * 1.25 : size, weight: wt, color: ink, align: 'center', va: 'mid', most: 9 });
+    } else if (pic) { const tx = T + Math.max(0, (B - T - pz - size * 2.6) / 2); sticker(x, pic, cx, tx + pz / 2, pz); const h2 = B - tx - pz - 2; txt(x, tap0, cut(w - 2 * pad, h2, 8, 9.8), { x: a + pad, y: tx + pz + 2, w: w - 2 * pad, h: h2, size, weight: wt, color: ink, align: 'center', most: 30 }); }
+    else txt(x, tap0, cut(w - 2 * pad, B - T, 8, 9.8), { x: a + pad, y: T, w: w - 2 * pad, h: B - T, size: back && t.length < 12 ? size * 1.25 : size, weight: wt, color: ink, align: 'center', va: 'mid', most: 30 });
     x.restore();
   };
   for (let s = 0; s < all.length; s += per) {
     const part = all.slice(s, s + per), used = Math.ceil(part.length / cols), sheet = (back: boolean): Draw => (x, W, H) => {
-      const L = 24, T = 22, cw = (W - 2 * L) / cols, ch = (H - T - 30) / rows, cut = '#a49d90';
+      const L = 24, T = 22, cw = (W - 2 * L) / cols, ch = (H - T - 30) / rows, cut = GUIDE;
       // On the answer side the columns are mirrored, so each answer lies behind its own question after a long-edge flip.
       part.forEach((k, i) => { const r = Math.floor(i / cols), q = i % cols; if (fld) { face(x, k, s + i, L, T + i * ch, cw / 2, ch, false); face(x, k, s + i, L + cw / 2, T + i * ch, cw / 2, ch, true); } else face(x, k, s + i, L + (back ? cols - 1 - q : q) * cw, T + r * ch, cw, ch, back); });
-      if (!back) { for (let r = 0; r <= used; r++) hl(x, L - 6, T + r * ch, W - L + 6, cut, 0.7, [4, 3]); for (let q = 0; q <= cols; q++) vl(x, L + q * cw, T - 6, T + used * ch + 6, cut, 0.7, [4, 3]); } if (fld) vl(x, W / 2, T, T + used * ch, '#a49d90', 0.9, [1.2, 2.5]);
+      if (!back) { for (let r = 0; r <= used; r++) hl(x, L - 6, T + r * ch, W - L + 6, cut, 0.7, [4, 3]); for (let q = 0; q <= cols; q++) vl(x, L + q * cw, T - 6, T + used * ch + 6, cut, 0.7, [4, 3]); } if (fld) vl(x, W / 2, T, T + used * ch, GUIDE, 0.9, [1.2, 2.5]);
     };
     pages.push(sheet(false)); if (!fld) pages.push(sheet(true));
   }
