@@ -4,7 +4,7 @@ const MONTHS: [string, string][] = ['January', 'February', 'March', 'April', 'Ma
 
 export const planner = {
   'cornell-notes-template-pdf': {
-    title: 'Cornell Notes Template PDF A4: Lined, Dotted or Plain', short: 'Cornell notes',
+    title: 'Cornell Notes Template PDF, Printable A4: Lined or Dotted', short: 'Cornell notes',
     meta: 'Print a Cornell notes template on A4: key words on the left, notes on the right, summary below. Lined, dotted or plain, up to 100 pages.',
     keywords: 'cornell notes template pdf a4, cornell notes template, cornell notes pdf printable, cornell notes template lined',
     h1: 'Cornell notes template PDF (A4)', button: 'Download notes PDF',

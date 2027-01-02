@@ -176,6 +176,7 @@ const question = kind === 'question', tapable = !['paper'].includes(kind);
   .pm__seg button { flex: 1 1 auto; min-height: 40px; padding: 4px 10px; border: 0; border-radius: 10px; background: none; font-size: .875rem; font-weight: 600; color: var(--fg-muted); line-height: 1.2; }
   .pm__seg [aria-pressed=true] { background: var(--bg-field); color: var(--fg); box-shadow: var(--shadow-sm); }
   .pm__pro { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #ffdd7a; color: #1f1a33; font: 800 .625rem/1.5 var(--font-ui); letter-spacing: .04em; vertical-align: 1px; }
+  .pm__sw button { position: relative; } .pm__star { position: absolute; top: -5px; right: -5px; width: 16px; height: 16px; border-radius: 50%; background: #ffdd7a; color: #1f1a33; font: 800 10px/16px var(--font-ui); text-align: center; }
   .pm__tiles button { position: relative; } .pm__tiles .pm__pro { position: absolute; top: 6px; right: 6px; margin: 0; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
   .pm__lock { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; font-family: var(--font-ui); font-size: .8125rem; line-height: 1.35; }
   .pm__lock[hidden] { display: none; } .pm__lock p { margin: 0; text-align: left; } .pm__lock .pm__pro { margin: 0 6px 0 0; }
