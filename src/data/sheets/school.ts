@@ -4,7 +4,7 @@ const MONTHS: [string, string][] = [['1', 'January'], ['2', 'February'], ['3', '
 
 export const school = {
   'notebook-name-slip-maker': {
-    title: 'Notebook Name Slip Maker: Print School Labels PDF', short: 'Notebook name slips',
+    title: 'Printable Name Slips for School Notebooks: Name Slip Maker', short: 'Notebook name slips',
     meta: 'Make name slips for school notebooks and books. Type the name, class, roll number and subjects once, choose a design, and print 8, 10 or 12 on A4.',
     keywords: 'notebook name slip maker, name slip for notebook, name slip for school, book label maker, notebook name sticker print',
     h1: 'Notebook name slip maker', button: 'Download name slips PDF',
@@ -86,7 +86,7 @@ export const school = {
     links: [['/tools/attendance-register-pdf/', 'Attendance register for your class'], ['/tools/question-paper-maker/', 'Make a question paper'], ['/tools/assignment-front-page-maker/', 'Front page for your B.Ed file']],
   },
   'attendance-register-pdf': {
-    title: 'Attendance Register Format PDF: Monthly, with Names', short: 'Attendance register',
+    title: 'Attendance Register Format PDF (Printable), with Names', short: 'Attendance register',
     meta: 'Print a monthly attendance register for school, coaching or tuition. Dates and Sundays are filled in. Paste your student names, up to 200. A4 PDF.',
     keywords: 'attendance register format pdf, attendance sheet format pdf, monthly attendance sheet pdf, student attendance register, coaching attendance sheet',
     h1: 'Attendance register for any month', button: 'Download register PDF',

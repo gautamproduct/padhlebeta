@@ -2,7 +2,7 @@ import { COST, SITE, FIRST, HUES, SAVED, themeField, schoolField, logoField, nam
 
 export const writing = {
   'handwriting-practice-sheet-maker': {
-    title: 'Handwriting Practice Sheets PDF: Type Your Own Words', short: 'Handwriting sheets',
+    title: 'Handwriting Practice Sheets PDF (Printable): Your Own Words', short: 'Handwriting sheets',
     meta: 'Make handwriting practice sheets with your own words, name or paragraph. Trace grey letters on four-line paper, then write alone. A4 PDF.',
     keywords: 'handwriting practice sheets pdf, handwriting practice sheets for adults, name tracing worksheet, english writing practice sheet pdf',
     h1: 'Handwriting practice sheet maker', button: 'Download practice sheet PDF',
@@ -41,7 +41,7 @@ export const writing = {
     links: [['/tools/hindi-varnamala-writing-practice/', 'Hindi varnamala writing sheets'], ['/tools/graph-and-lined-paper-pdf/', 'Empty four-line paper'], ['/tools/cbse-blank-answer-sheet-pdf/', 'Blank answer sheet for boards']],
   },
   'hindi-varnamala-writing-practice': {
-    title: 'Hindi Varnamala Writing Practice PDF (अ से ज्ञ)', short: 'Hindi letter writing',
+    title: 'Hindi Varnamala Writing Practice PDF, Printable (अ से ज्ञ)', short: 'Hindi letter writing',
     meta: 'Print Hindi varnamala writing sheets: swar, vyanjan, matra and numbers १ से १०. Trace the grey letters in boxes, then write. A4 PDF.',
     keywords: 'hindi varnamala writing practice pdf, hindi handwriting practice worksheets pdf, swar vyanjan writing worksheet, hindi letters tracing worksheet',
     h1: 'Hindi varnamala writing practice sheets', button: 'Download Hindi sheet PDF',
@@ -80,7 +80,7 @@ export const writing = {
     links: [['/tools/multiplication-table-pdf/', 'पहाड़े 2 से 20'], ['/tools/handwriting-practice-sheet-maker/', 'English handwriting sheets'], ['/tools/maths-worksheet-maker/', 'Maths worksheets for Class 1 to 5']],
   },
   'flashcard-maker-printable': {
-    title: 'Flashcard Maker to Print: Question and Answer Cards PDF', short: 'Flashcard maker',
+    title: 'Flashcard Maker: Printable Question and Answer Cards PDF', short: 'Flashcard maker',
     meta: 'Type or paste your questions and answers to get printable flashcards on A4. Print on both sides or fold in the middle. Works in any language.',
     keywords: 'flash card maker printable, flashcards printable template, flashcards printable maker, flashcard pdf maker, question answer cards',
     h1: 'Make flashcards you can print', button: 'Download flashcards PDF',

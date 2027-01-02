@@ -2,7 +2,7 @@ import { COST, SITE, FIRST, HUES, PAGES, SAVED, THEMES, THEME_PRO, themeField, s
 
 export const science = {
   'periodic-table-pdf': {
-    title: 'Periodic Table PDF: Black and White, Colour, Blank', short: 'Periodic table',
+    title: 'Periodic Table PDF (Printable A4): Colour, B&W, Blank', short: 'Periodic table',
     meta: 'Print the periodic table on one A4 page, with symbols, names and atomic mass. Choose colour blocks, black and white, or a blank table to fill in.',
     keywords: 'periodic table pdf, periodic table black and white pdf, periodic table pdf for print, blank periodic table pdf, periodic table with names',
     h1: 'Periodic table PDF to print', button: 'Download periodic table PDF',
@@ -41,7 +41,7 @@ export const science = {
     links: [['/tools/flashcard-maker-printable/', 'Make flashcards of the symbols'], ['/tools/neet-jee-syllabus-tracker-pdf/', 'NEET and JEE chapter tracker'], ['/tools/graph-and-lined-paper-pdf/', 'Graph and lined paper']],
   },
   'multiplication-table-pdf': {
-    title: 'Table 2 to 20 PDF in English and Hindi (Pahada)', short: 'Multiplication tables',
+    title: 'Table 2 to 20 PDF (Printable) in English and Hindi, Pahada', short: 'Multiplication tables',
     meta: 'Print multiplication tables 2 to 20, or any range up to 100, in English or Hindi numbers. Get a blank practice sheet too. Clear A4 PDF.',
     keywords: 'table 2 to 20 pdf, multiplication table pdf, table 2 to 20 pdf in hindi, pahada 2 se 20 pdf, tables 1 to 30 pdf',
     h1: 'Multiplication tables 2 to 20 PDF', button: 'Download tables PDF',
@@ -72,10 +72,10 @@ export const science = {
     links: [['/tools/maths-worksheet-maker/', 'Make maths worksheets with answers'], ['/tools/hindi-varnamala-writing-practice/', 'Hindi letter writing sheets'], ['/tools/handwriting-practice-sheet-maker/', 'Handwriting practice sheets']],
   },
   'maths-worksheet-maker': {
-    title: 'Maths Worksheet Maker: Class 1 to 5 PDF with Answers', short: 'Maths worksheets',
-    meta: 'Make addition, subtraction, multiplication and division worksheets for Class 1 to 5. Choose digits and carry, get new sums each time, with answers.',
+    title: 'Maths Worksheets PDF with Answers, Class 1 to 8 (Printable)', short: 'Maths worksheets',
+    meta: 'Make addition, subtraction, multiplication and division worksheets for Class 1 to 8. Choose digits and carry, get new sums each time, with answers.',
     keywords: 'maths worksheet for class 1 with answers, addition worksheet for class 2 with carry, subtraction worksheet with borrowing, multiplication worksheet class 3, division worksheet class 4',
-    h1: 'Maths worksheet maker for Class 1 to 5', button: 'Download worksheet PDF',
+    h1: 'Maths worksheet maker for Class 1 to 8', button: 'Download worksheet PDF',
     lede: 'Choose the class and the type of sum, from simple addition to fractions, percentages and story sums. You get a neat printable sheet, new questions whenever you want, and answers.',
     facts: ['15 types of printable sheet', 'Answers included', FIRST],
     paper: { kind: 'sums', file: 'maths-worksheet.pdf', fields: [
