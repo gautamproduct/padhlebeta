@@ -76,7 +76,7 @@ export default defineConfig({
       changefreq: 'weekly',
       priority: 0.7,
       lastmod: new Date(),
-      filter: (page) => !page.includes('/404') && !page.includes('/download-ncert'),
+      filter: (page) => !page.includes('/404') && !page.includes('/privacy/v1') && !page.includes('/download-ncert'),
       serialize(item) {
         const path = new URL(item.url).pathname.replace(BASE_PREFIX, '') || '/';
         if (path === '/') item.priority = 1.0;
