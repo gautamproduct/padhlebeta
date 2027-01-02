@@ -3,7 +3,7 @@ import { COST, SITE, FIRST, HUES, SAVED, themeField, schoolField, logoField, nam
 export const writing = {
   'handwriting-practice-sheet-maker': {
     title: 'Handwriting Practice Sheets PDF (Printable): Your Own Words', short: 'Handwriting sheets',
-    meta: 'Make handwriting practice sheets with your own words, name or paragraph. Trace grey letters on four-line paper, then write alone. A4 PDF.',
+    meta: 'Make handwriting practice sheets with your own words, name or paragraph. Trace dotted letters on four-line paper, then write alone. A4 PDF.',
     keywords: 'handwriting practice sheets pdf, handwriting practice sheets for adults, name tracing worksheet, english writing practice sheet pdf',
     h1: 'Handwriting practice sheet maker', button: 'Download practice sheet PDF',
     lede: 'Printable tracing sheets for letters, numbers, words, a child’s name or your own text. In School style, red dots show where each letter starts. You choose the lines and the letter size.',
@@ -42,7 +42,7 @@ export const writing = {
   },
   'hindi-varnamala-writing-practice': {
     title: 'Hindi Varnamala Writing Practice PDF, Printable (अ से ज्ञ)', short: 'Hindi letter writing',
-    meta: 'Print Hindi varnamala writing sheets: swar, vyanjan, matra and numbers १ से १०. Trace the grey letters in boxes, then write. A4 PDF.',
+    meta: 'Print Hindi varnamala writing sheets: swar, vyanjan, matra and numbers १ से १०. Trace the dotted letters in boxes, then write. A4 PDF.',
     keywords: 'hindi varnamala writing practice pdf, hindi handwriting practice worksheets pdf, swar vyanjan writing worksheet, hindi letters tracing worksheet',
     h1: 'Hindi varnamala writing practice sheets', button: 'Download Hindi sheet PDF',
     lede: 'स्वर, व्यंजन, मात्रा, गिनती और आसान शब्द. Printable sheets with letters to trace and empty boxes to write in, plus a wall chart with pictures.',

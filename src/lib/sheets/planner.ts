@@ -20,7 +20,7 @@ async function arrange(bytes: Uint8Array, order: number[], from = 0): Promise<Ui
 /** The room a design leaves, measured without drawing on a real page. */
 function roomOf(draw: (x: Ctx) => Area): Area { const x = document.createElement('canvas').getContext('2d')!, n = taps.list.length, a = draw(x); taps.list.length = n; return a; }
 /** With Black chosen, takes every trace of colour off the page, so it prints with black ink only. */
-const inked = (o: Opts, pages: Draw[]): Draw[] => (isLook(o.design) || o.colour !== 'black' ? pages : pages.map((f): Draw => (x, w, h) => { f(x, w, h); x.save(); x.globalCompositeOperation = 'saturation'; x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.restore(); }));
+const inked = (o: Opts, pages: Draw[]): Draw[] => (isLook(o.design) || o.colour !== 'black' ? pages : pages.map((f): Draw => (x, w, h) => { f(x, w, h); x.save(); x.globalCompositeOperation = 'saturation'; x.fillStyle = '#000'; x.fillRect(0, 0, w + 2, h + 2); x.restore(); }));
 const tick = (x: Ctx, a: number, y: number, s: number, c: string) => box(x, a, y, s, s, c, 1, '#fff', s * 0.24);
 /** Ruled, dotted, square or plain paper inside a box. */
 function paper(x: Ctx, o: Opts, a: number, b: number, w: number, h: number, c: string) {
