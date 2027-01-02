@@ -235,7 +235,7 @@ function showPill(onUnlocked: () => void, premiumOnly = false, fileName = '', wh
   b.className = 'pbpw__pill';
   b.textContent = premiumOnly ? '★ Unlock PadhleBeta Pro' : '🔒 Your PDF is ready · Unlock Pro';
   b.addEventListener('click', () => { b.remove(); showPaywall(onUnlocked, premiumOnly, fileName, why); });
-  if (aboveUpload(b, true)) b.style.cssText = 'position:static;display:block;transform:none;margin:0 auto 16px;max-width:100%';
+  if (aboveUpload(b, true)) b.style.cssText = 'position:static;display:block;transform:none;margin:8px auto 16px;max-width:100%';
   else document.body.appendChild(b);
 }
 

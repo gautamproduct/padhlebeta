@@ -339,7 +339,8 @@ export function mountStudio(root: HTMLElement) {
     const job = showBusy(images.length ? 'Reading your screenshots…' : 'Reading your PDF…', 'loading');
     const pdfjs = await getPdfJs();
     const fresh: Page[] = [];
-    let leftOut = ''; // said once the files that do open are in
+    const bad: { name: string; locked: boolean }[] = []; // said once the files that do open are in
+    let firstOpened = '';
     const isLocked = (err: any) => /password/i.test(String(err?.message ?? ''));
     try {
       for (const f of pdfs) {
@@ -349,11 +350,10 @@ export function mountStudio(root: HTMLElement) {
           doc = await pdfjs.getDocument({ data: isImage(f) ? await imagesToPdf(images) : await f.arrayBuffer() }).promise;
         } catch (err) {
           if (pdfs.length === 1 || isImage(f)) throw err;
-          leftOut ||= isLocked(err)
-            ? `“${f.name}” is password-protected, so it was left out. Open it, save a copy without the password, then try again.`
-            : `“${f.name}” looks damaged or isn’t a real PDF, so it was left out. Try downloading it again from your coaching app.`;
+          bad.push({ name: f.name, locked: isLocked(err) });
           continue;
         }
+        firstOpened ||= f.name;
         for (let n = 1; n <= doc.numPages; n++) {
           const pg = await doc.getPage(n);
           const vp = pg.getViewport({ scale: 1 });
@@ -374,6 +374,16 @@ export function mountStudio(root: HTMLElement) {
       return;
     }
     if (mine !== opened) return; // another file was opened while this one was being read
+    const names = bad.map((b) => `“${b.name}”`).join(', ').replace(/, (?=[^,]*$)/, ' and ');
+    const out = fresh.length ? (bad.length > 1 ? ', so they were left out' : ', so it was left out') : '';
+    const leftOut = !bad.length ? ''
+      : bad.length > 1 ? `${names} could not be opened${out}. They are password-protected or damaged.`
+      : bad[0].locked ? `${names} is password-protected${out}. Open it, save a copy without the password, then try again.`
+      : `${names} looks damaged or isn’t a real PDF${out}. Try downloading it again from your coaching app.`;
+    if (replace && bad.length && /\.pdf$/i.test(firstOpened)) { // not the name of a file that was left out
+      baseName = firstOpened.replace(/\.pdf$/i, '') || 'notes';
+      filenameInput.value = `${baseName}-print-ready`;
+    }
     if (!fresh.length) { // none of the files could be opened
       hideBusy('loading', job);
       if (!pages.length) closeWorkspace();
@@ -397,7 +407,7 @@ export function mountStudio(root: HTMLElement) {
       p.invert = p.dark;
       await checkBlank(p, p.thumb);
       paintThumb(p);
-      if (i === 0) { applyPerPage(); syncControls(); updateSummary(); hideBusy('loading', job); renderPreview(); if (leftOut && busyMode !== 'export') say(leftOut); }
+      if (i === 0) { applyPerPage(); syncControls(); updateSummary(); hideBusy('loading', job); renderPreview(); if (leftOut && mine === opened && busyMode !== 'export') say(leftOut); }
     }
     hideBusy('loading', job);
     // A file with nothing but blank pages: keep them rather than leave nothing to print.
