@@ -273,6 +273,7 @@ const sliders = [
       <div class="cs-busy__card">
         <div class="cs-busy__bar"><div data-cs-busy-bar></div></div>
         <p data-cs-busy-text>Preparing…</p>
+        <button type="button" class="cs-btn cs-btn--primary cs-busy__ok">OK</button>
         <div class="cs-busy__done" data-cs-done hidden>
           <strong>✓ Your PDF is ready</strong>
           <span data-cs-done-msg></span>
@@ -508,6 +509,8 @@ const sliders = [
   .cs-busy__bar { height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; }
   .is-note .cs-busy__bar { display: none; }
   .is-note .cs-busy__card p { margin: 0; color: var(--fg); }
+  .cs-busy__ok { display: none; margin-top: var(--space-4); min-width: 120px; }
+  .is-note .cs-busy__ok { display: inline-block; }
   .cs-busy__bar div { height: 100%; width: 0%; background: var(--accent); transition: width 200ms ease; }
   .cs-busy__card p { margin: var(--space-3) 0 0; color: var(--fg-muted); font-size: 0.875rem; }
   .cs-busy__done { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
@@ -613,6 +616,9 @@ const sliders = [
   .cs-sizes i { width: var(--d); height: var(--d); border-radius: 50%; background: #1f1a33; }
   .cs-edit [data-cs-redo] { flex-direction: column; gap: 5px; line-height: 1; padding: 8px 12px; min-width: 64px; font-size: 0.75rem; font-weight: 600; border-radius: 12px; align-self: stretch; background: #fff; border-color: #ddd6c8; align-items: center; justify-content: center; }
   .cs-edit [data-cs-redo] .cs-ico { margin: 0; width: 16px; height: 16px; }
+  .cs-edit [data-cs-undo], .cs-edit [data-cs-redo], .cs-edit [data-cs-clear] { white-space: nowrap; }
+  .cs-edit [data-cs-undo] .cs-ico, .cs-edit [data-cs-redo] .cs-ico, .cs-edit [data-cs-clear] .cs-ico { flex: none; }
+  @media (max-width: 400px) { .cs-edit [data-cs-undo], .cs-edit [data-cs-redo], .cs-edit [data-cs-clear] { font-size: 0.75rem; padding-left: 6px; padding-right: 6px; } }
   .cs-edit button:disabled { opacity: .45; cursor: default; box-shadow: none; }
   @media (max-width: 860px) {
     .cs-edit [data-cs-redo] { flex-direction: row; flex: 1 1 0; gap: 6px; padding: 9px 10px; }

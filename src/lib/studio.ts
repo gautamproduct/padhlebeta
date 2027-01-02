@@ -278,12 +278,13 @@ export function mountStudio(root: HTMLElement) {
     const vp1 = page.getViewport({ scale: 1 });
     const vp = page.getViewport({ scale: targetWidthPx / vp1.width });
     const c = document.createElement('canvas');
-    c.width = Math.ceil(vp.width);
-    c.height = Math.ceil(vp.height);
+    // Whole pixels, with the page stretched to fill them exactly: a part-covered last column or row stays white and turns into a dark line once inverted.
+    c.width = Math.max(1, Math.round(vp.width));
+    c.height = Math.max(1, Math.round(vp.height));
     const ctx = c.getContext('2d', { willReadFrequently: true })!;
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, c.width, c.height);
-    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    await page.render({ canvasContext: ctx, viewport: vp, transform: [c.width / vp.width, 0, 0, c.height / vp.height, 0, 0] }).promise;
     page.cleanup();
     return ctx.getImageData(0, 0, c.width, c.height);
   }
@@ -298,9 +299,12 @@ export function mountStudio(root: HTMLElement) {
   async function addFiles(files: File[], replace: boolean, show = false) {
     // While the editor is open it covers the page, so a problem with added files has to be said on top of it.
     const say = (text: string) => {
-      dropErr.textContent = text;
-      dropErr.hidden = false;
-      if (replace || !pages.length) return;
+      if (ws.hidden || !pages.length) {
+        dropErr.textContent = text;
+        dropErr.hidden = false;
+        revealDropError();
+        return;
+      }
       const note = showBusy(text, 'loading');
       busy.classList.add('is-note');
       const end = () => hideBusy('loading', note);
@@ -335,10 +339,21 @@ export function mountStudio(root: HTMLElement) {
     const job = showBusy(images.length ? 'Reading your screenshots…' : 'Reading your PDF…', 'loading');
     const pdfjs = await getPdfJs();
     const fresh: Page[] = [];
+    let leftOut = ''; // said once the files that do open are in
+    const isLocked = (err: any) => /password/i.test(String(err?.message ?? ''));
     try {
       for (const f of pdfs) {
         if (isImage(f) && f !== images[0]) continue; // all images load together, in the order chosen
-        const doc = await pdfjs.getDocument({ data: isImage(f) ? await imagesToPdf(images) : await f.arrayBuffer() }).promise;
+        let doc;
+        try {
+          doc = await pdfjs.getDocument({ data: isImage(f) ? await imagesToPdf(images) : await f.arrayBuffer() }).promise;
+        } catch (err) {
+          if (pdfs.length === 1 || isImage(f)) throw err;
+          leftOut ||= isLocked(err)
+            ? `“${f.name}” is password-protected, so it was left out. Open it, save a copy without the password, then try again.`
+            : `“${f.name}” looks damaged or isn’t a real PDF, so it was left out. Try downloading it again from your coaching app.`;
+          continue;
+        }
         for (let n = 1; n <= doc.numPages; n++) {
           const pg = await doc.getPage(n);
           const vp = pg.getViewport({ scale: 1 });
@@ -359,6 +374,12 @@ export function mountStudio(root: HTMLElement) {
       return;
     }
     if (mine !== opened) return; // another file was opened while this one was being read
+    if (!fresh.length) { // none of the files could be opened
+      hideBusy('loading', job);
+      if (!pages.length) closeWorkspace();
+      say(leftOut);
+      return;
+    }
     pages.push(...fresh);
     if (show) current = pages.length - fresh.length;
     buildThumbs();
@@ -376,7 +397,7 @@ export function mountStudio(root: HTMLElement) {
       p.invert = p.dark;
       await checkBlank(p, p.thumb);
       paintThumb(p);
-      if (i === 0) { applyPerPage(); syncControls(); updateSummary(); hideBusy('loading', job); renderPreview(); }
+      if (i === 0) { applyPerPage(); syncControls(); updateSummary(); hideBusy('loading', job); renderPreview(); if (leftOut && busyMode !== 'export') say(leftOut); }
     }
     hideBusy('loading', job);
     // A file with nothing but blank pages: keep them rather than leave nothing to print.
@@ -916,9 +937,21 @@ export function mountStudio(root: HTMLElement) {
     document.documentElement.style.overflow = '';
     drop.scrollIntoView({ block: 'center' });
   }
+  /** The browser puts the old scroll position back after the editor closes, which can leave the message below the screen. */
+  function revealDropError(tries = 0) {
+    if (dropErr.hidden || tries > 12) return;
+    const b = dropErr.getBoundingClientRect();
+    if (ws.hidden && (b.top < 70 || b.bottom > innerHeight - 16)) dropErr.scrollIntoView({ block: 'center' });
+    setTimeout(() => revealDropError(tries + 1), 50);
+  }
   $('[data-cs-close]').addEventListener('click', () => closeWorkspace());
   // Back from the editor lands on a state without pbws. Closing the paywall (which also uses history) lands back ON pbws — keep the editor open then.
-  addEventListener('popstate', () => { if (!ws.hidden && !history.state?.pbws) closeWorkspace(true); });
+  addEventListener('popstate', () => {
+    if (ws.hidden || history.state?.pbws) return;
+    // Back while a message is showing closes the message, not the editor.
+    if (!busy.hidden && busy.classList.contains('is-note')) { hideBusy(); history.forward(); return; }
+    closeWorkspace(true);
+  });
   $('[data-cs-restart]').addEventListener('click', () => { closeWorkspace(); pages = []; thumbsEl.replaceChildren(); input.click(); });
 
   // ---------- busy ----------
@@ -978,7 +1011,9 @@ export function mountStudio(root: HTMLElement) {
       $('[data-cs-done-msg]').textContent = ok
         ? `${name} has been downloaded. Print it at 100% scale (“Actual size”).`
         : lockedBy() === 'add' ? `${name} is ready — unlock to download it, or untick ${addedPages()} to download free.` : `${name} is ready — unlock to download it.`;
-      if (!ok) window.addEventListener('pb:download', () => { $('[data-cs-done-msg]').textContent = `${name} has been downloaded. Print it at 100% scale (“Actual size”).`; syncControls(); }, { once: true });
+      const again = $('[data-cs-again]');
+      again.textContent = ok ? 'Download again' : 'Unlock to download';
+      if (!ok) window.addEventListener('pb:download', () => { again.textContent = 'Download again'; $('[data-cs-done-msg]').textContent = `${name} has been downloaded. Print it at 100% scale (“Actual size”).`; syncControls(); }, { once: true });
       done.hidden = false;
     } catch (err: any) {
       busyText.textContent = /memory|allocation/i.test(String(err?.message)) ? 'Your device ran out of memory. Choose Draft quality in Export, or deselect some pages.' : 'Something went wrong while converting. Try Draft quality, or a different file.';

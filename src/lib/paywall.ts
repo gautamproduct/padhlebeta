@@ -235,7 +235,16 @@ function showPill(onUnlocked: () => void, premiumOnly = false, fileName = '', wh
   b.className = 'pbpw__pill';
   b.textContent = premiumOnly ? '★ Unlock PadhleBeta Pro' : '🔒 Your PDF is ready · Unlock Pro';
   b.addEventListener('click', () => { b.remove(); showPaywall(onUnlocked, premiumOnly, fileName, why); });
-  document.body.appendChild(b);
+  if (aboveUpload(b, true)) b.style.cssText = 'position:static;display:block;transform:none;margin:0 auto 16px;max-width:100%';
+  else document.body.appendChild(b);
+}
+
+/** Floating at the bottom, the button (on phones) and the renewal bar (everywhere) cover "Choose PDF" and "Choose images": sit just above the upload box instead. */
+function aboveUpload(el: HTMLElement, phonesOnly = false) {
+  const box = (!phonesOnly || matchMedia('(max-width: 860px)').matches) && document.querySelector('[data-cs-drop]');
+  if (!box) return false;
+  box.before(el);
+  return true;
 }
 
 /** Show the ₹30 offer; onUnlocked runs once the account has an active pass. */
@@ -619,7 +628,8 @@ function renewNudge() {
     a.addEventListener('click', () => track('pay_click', Number(a.dataset.r)));
   });
   bar.querySelector('button')!.addEventListener('click', () => { write('pb_renew_hide', today()); bar.remove(); });
-  document.body.appendChild(bar);
+  if (aboveUpload(bar)) Object.assign(bar.style, { position: 'static', transform: 'none', width: '100%', maxWidth: '600px', margin: '0 auto 16px', boxShadow: 'inset 0 0 0 1px rgba(255,215,140,.25)' });
+  else document.body.appendChild(bar);
   track('renew_nudge', ended ? 0 : days);
 }
 
