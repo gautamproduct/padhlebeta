@@ -500,3 +500,46 @@
 **Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec). Build checked: passes, 442 pages.
 
 **Suggested (not made):** (1) Recheck offer -> pay_click on 2-4 Jan, once the holiday is over; act only if paid / offer falls too. (2) Fire g_blank only while the sign-in step is still open. (3) Keep the price arm separate from the lifetime group in scripts/funnel.mjs, and make the script time out and print wrangler's login error.
+
+## 2027-01-02 (day 17 of tracking; run at 21:34 IST)
+
+**Funnel (unique browsers/accounts)**
+
+| stage | 7d | step conv | 1d | step conv |
+|---|---|---|---|---|
+| land | 6109 | | 1066 | |
+| dl_try | 3428 | 56.1% | 573 | 53.8% |
+| dl_free | 3178 | 92.7% | 491 | 85.7% |
+| wall | 1487 | 46.8% of dl_free | 248 | 50.5% of dl_free |
+| logo_try (side path) | 680 | 45.7% of wall | 105 | 42.3% of wall |
+| logo_dl (side path) | 177 | 26.0% of logo_try | 22 | 21.0% of logo_try |
+| signin | 456 | 30.7% of wall | 77 | 31.0% of wall |
+| offer | 466 | 102.2% of signin | 73 | 94.8% of signin |
+| pay_click | 147 | 31.5% of offer | 16 | 21.9% of offer |
+| paid | 118 | 80.3% of pay_click | 13 | 81.3% of pay_click |
+| unlock | 136 | | 16 | |
+
+**By IST calendar day:**
+
+| day | land | wall | signin | offer | pay_click | paid |
+|---|---|---|---|---|---|---|
+| 1 Jan (full) | 828 | 187 | 54 | 53 | 11 | 10 |
+| 2 Jan (to 21:34) | 990 | 232 | 73 | 68 | 15 | 13 |
+
+**Price test:** ended 18 Dec by the owner, ARMS = [30]. No decision this run. Script arms (7d): 30 = 466 offers / 0 paid, because all paid events sit under lifetime group A (79) / B (39). Not usable per price. Real ₹ per offer user: 7d ₹4,458 / 466 = **₹9.57** (₹8.28 without the two ₹299 sales); last 24h ₹470 / 73 = **₹6.44** (no ₹299 sale).
+
+**Real revenue (Razorpay, captured, last 7d from 26 Dec 21:34):** 118 payments = 97 × ₹30 + 19 × ₹50 + 2 × ₹299 = **₹4,458 gross**, no refunds on them. Last 24h: 13 payments = 9 × ₹30 + 4 × ₹50 = **₹470**. By calendar day: 27th ₹630, 28th ₹570, 29th ₹650, 30th ₹929, 31st ₹849, 1 Jan ₹360 (10 payments, full day), 2 Jan ₹470 (13 payments, to 21:34). No student paid twice in the window. Failed attempts: 30 in 7d from 17 payers (15 payment_timed_out), 8 of whom also paid; 4 in 24h from 3 payers, 2 of whom also paid. The owner's other site shares this Razorpay account; its payments are left out by their notes.site label.
+
+**Lifetime ₹299 test:** no new sale since 31 Dec 21:48; still 5 in total. Decision is the owner's; no change made here.
+
+**Biggest drop (>=100 entering, main pay path):** wall -> signin, 1487 -> 456 (30.7%; 1d 31.0%), just ahead of offer -> pay_click, 466 -> 147 (31.5%; 1d 21.9%). 2 Jan alone: 73 / 232 = 31.5%, within the usual range. g_blank 246 vs g_shown 1561 in 7d (15.8%), 32 vs 259 in 1d (12.4%); g_fail 6 in 7d, 0 in 1d.
+
+**Traffic:** 2 Jan is up on 1 Jan at the same hour: land 990 vs 750 (+32%), wall 232 vs 170 (+36%).
+
+**Adding files became Pro (owner's change, live 2 Jan 09:48):** 09:48-21:34 on 2 Jan against the same hours on 1 Jan: wall / dl_try 210 / 485 = 43.3% vs 148 / 348 = 42.5%; paid 11 vs 9 on 39% more dl_try. No visible effect either way yet. The tracking does not record which feature opened the paywall, so it cannot be measured directly, and the main page also changed overnight (screenshots, Choose images button).
+
+**Watch, offer -> pay_click (fourth day low):** 2 Jan 15 / 68 = 22.1%. 30 Dec-2 Jan, adding the days: 68 / 272 = 25.0%, against 81 / 224 = 36.2% on 27-29 Dec. That gap is larger than chance alone would usually give, and it has outlasted New Year's Day. Paid / offer: 61 / 272 = 22.4% against 57 / 224 = 25.4%; that difference is well within chance. Cause not known.
+
+**Change:** none. Paywall/card and landing copy are paused by the owner (18 Dec). Build checked: passes, 443 pages.
+
+**Suggested (not made):** (1) Recheck offer -> pay_click on 3-4 Jan; act only if paid / offer falls clearly too. (2) Record which feature opened the paywall (logo remover, adding files, other) with the wall event, so the new Pro rule can be judged. (3) Fire g_blank only while the sign-in step is still open. (4) Keep the price arm separate from the lifetime group in scripts/funnel.mjs.
