@@ -19,7 +19,7 @@ const question = kind === 'question', tapable = !['paper'].includes(kind);
     <div class="pm__paper"><img data-still src={url(`/images/sheets/${slug}.webp`)} width={wide ? 842 : 595} height={wide ? 595 : 842} alt={`${name}: sample page, A4`} fetchpriority="high" /><canvas data-canvas role="img" aria-label="Preview of the page"></canvas><div data-hits></div></div>
     <div class="pm__nav"><button type="button" data-prev aria-label="Previous page" hidden>‹</button><p data-note aria-live="polite">Making preview…</p><button type="button" data-next aria-label="Next page" hidden>›</button></div>
   </div>
-  <div class="pm__go-box"><button class="btn btn--primary btn--lg pm__go" type="submit" disabled>{button}</button><p class="pm__fine">A4 · Nothing is uploaded · First PDF free, then Pro</p><ShareRow path={`/tools/${slug}/`} ask="Will this help a friend or your class?" text={`${name}. Make your own and print it on A4:`} /></div>
+  <div class="pm__go-box"><div class="pm__lock" data-lock hidden><p><b class="pm__pro">PRO</b><span data-lock-what></span></p><button type="button" data-lock-off>Use free choices</button></div><button class="btn btn--primary btn--lg pm__go" type="submit" disabled>{button}</button><p class="pm__fine">A4 · Nothing is uploaded · First PDF free, then Pro</p><ShareRow path={`/tools/${slug}/`} ask="Will this help a friend or your class?" text={`${name}. Make your own and print it on A4:`} /></div>
   <div class="pm__side">
     {look.length > 0 && !question ? (<section class="pm__fields">{look.map((f) => <PaperField f={f} />)}</section>) : null}
     <section class="pm__fields">{basic.map((f) => <PaperField f={f} />)}</section>
@@ -46,6 +46,7 @@ const question = kind === 'question', tapable = !['paper'].includes(kind);
   import { PALETTES } from '~/lib/page-designs';
   import type { Tap } from '~/lib/sheet-text';
   import { getPdfJs, downloadBlob, pdfBlob } from '~/lib/pdf-runtime';
+  import { hasPass, setProOnly, ENABLED } from '~/lib/paywall';
   import { questionCards } from '~/lib/question-cards';
   type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
   document.querySelectorAll<HTMLFormElement>('.pm').forEach((form) => {
@@ -98,7 +99,15 @@ const question = kind === 'question', tapable = !['paper'].includes(kind);
     let past: string[] = [], last = '', stamp = 0;
     const cards = kind === 'question' ? questionCards(form) : null;
     try { const old = JSON.parse(localStorage.getItem(KEY) || 'null'); if (old) { load(old); clear.hidden = false; } } catch { /* ignore a broken copy */ }
-    const change = () => { sync(); run++; made = null; seen = null; go.disabled = true; clearTimeout(timer); timer = window.setTimeout(draw, 180); };
+    /** Pro choices in use now. They always work in the preview; only the download needs Pro. */
+    const paid = () => [...form.querySelectorAll<HTMLElement>('[data-pro]')].filter((el) => { const i = el.querySelector<Field>('select,input,textarea'); return !!i && !i.disabled && !!i.value.trim() && (el.dataset.pro === '*' || el.dataset.pro!.split(',').includes(i.value)); });
+    const lockNow = () => {
+      const on = ENABLED && !hasPass() ? paid() : [], bar = $('[data-lock]'); setProOnly(on.length ? 'sheet' : null); bar.hidden = !on.length; form.classList.toggle('is-locked', !!on.length);
+      if (on.length) $('[data-lock-what]').textContent = on.map((el) => { const i = el.querySelector<Field>('select,input,textarea')!, l = el.querySelector('span')!.firstChild!.textContent!.trim(); return i instanceof HTMLSelectElement ? `${l}: ${i.selectedOptions[0].text.replace(' (Pro)', '')}` : l; }).join(', ');
+    };
+    $('[data-lock-off]').addEventListener('click', () => { for (const el of paid()) { const i = el.querySelector<Field>('select,input,textarea')!; if (i instanceof HTMLSelectElement) { const no = el.dataset.pro!.split(','); i.value = ([...i.options].find((o) => o.defaultSelected && !no.includes(o.value)) ?? [...i.options].find((o) => !no.includes(o.value)))!.value; } else i.value = ''; } form.dispatchEvent(new Event('input', { bubbles: true })); });
+    window.addEventListener('pb:download', () => setTimeout(lockNow, 300)); window.addEventListener('focus', lockNow);
+    const change = () => { sync(); lockNow(); run++; made = null; seen = null; go.disabled = true; clearTimeout(timer); timer = window.setTimeout(draw, 180); };
     form.addEventListener('input', () => { const now = JSON.stringify(state()); if (now !== last && (Date.now() - stamp > 900 || !past.length)) { past.push(last); past = past.slice(-40); } stamp = Date.now(); last = now; undo.disabled = !past.length; change(); save(); });
     undo.addEventListener('click', () => { const o = past.pop(); if (!o) return; load(JSON.parse(o)); last = o; undo.disabled = !past.length; cards?.refresh(); change(); save(); });
     clear.addEventListener('click', () => { past.push(JSON.stringify(state())); form.reset(); last = JSON.stringify(state()); at = 1; undo.disabled = false; cards?.refresh(); change(); try { localStorage.removeItem(KEY); } catch { /* storage is off */ } clear.hidden = true; });
@@ -116,7 +125,7 @@ const question = kind === 'question', tapable = !['paper'].includes(kind);
         const c = b.querySelector('canvas')!; try { const s = await makeSheet(kind, { ...demo, colour: b.dataset.c ?? 'blue', [n]: b.value, _scale: '0.6' }); (await paint(s.bytes, 1, c, 110)).show(); } catch { /* the name is still there */ }
       }
     };
-    sync(); last = JSON.stringify(state()); cards?.refresh(); void draw().then(thumbs);
+    sync(); lockNow(); last = JSON.stringify(state()); cards?.refresh(); void draw().then(thumbs);
     let w = canvas.clientWidth; new ResizeObserver(() => { if (Math.abs(canvas.clientWidth - w) > 20) { w = canvas.clientWidth; if (seen) void draw(); } }).observe(canvas);
   });
 </script>
@@ -166,6 +175,12 @@ const question = kind === 'question', tapable = !['paper'].includes(kind);
   .pm__seg { display: flex; flex-wrap: wrap; padding: 4px; gap: 2px; border-radius: 13px; background: var(--bg-soft); }
   .pm__seg button { flex: 1 1 auto; min-height: 40px; padding: 4px 10px; border: 0; border-radius: 10px; background: none; font-size: .875rem; font-weight: 600; color: var(--fg-muted); line-height: 1.2; }
   .pm__seg [aria-pressed=true] { background: var(--bg-field); color: var(--fg); box-shadow: var(--shadow-sm); }
+  .pm__pro { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #ffdd7a; color: #1f1a33; font: 800 .625rem/1.5 var(--font-ui); letter-spacing: .04em; vertical-align: 1px; }
+  .pm__tiles button { position: relative; } .pm__tiles .pm__pro { position: absolute; top: 6px; right: 6px; margin: 0; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+  .pm__lock { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; font-family: var(--font-ui); font-size: .8125rem; line-height: 1.35; }
+  .pm__lock[hidden] { display: none; } .pm__lock p { margin: 0; text-align: left; } .pm__lock .pm__pro { margin: 0 6px 0 0; }
+  .pm__lock button { flex: none; min-height: 40px; padding: 0 2px; border: 0; background: none; font: inherit; font-weight: 700; color: var(--accent); text-decoration: underline; cursor: pointer; }
+  .is-locked .pm__paper::after { content: 'PRO PREVIEW'; position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font: 800 clamp(26px, 9vw, 54px)/1 var(--font-ui); color: rgba(31, 26, 51, .1); transform: rotate(-28deg); }
   .pm__sw { display: flex; flex-wrap: wrap; gap: 3px; }
   .pm__sw:has(button:nth-child(8)) { gap: 0; flex-wrap: nowrap; }
   .pm__sw:has(button:nth-child(8)) button { width: auto; height: auto; flex: 0 1 40px; min-width: 0; aspect-ratio: 1; }
