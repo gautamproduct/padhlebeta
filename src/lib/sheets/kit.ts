@@ -30,7 +30,7 @@ export const say = (x: Ctx, t: string, a: number, y: number, size: number, c = I
 /** "Name: Asha", or a line to write on. */
 export const fill = (x: Ctx, n: string, label: string, v: string | undefined, a: number, y: number, w: number, size = 11) => {
   say(x, label, a, y, size, SOFT, 600); const lw = x.measureText(label).width + 6; tap(n, a, y - size - 3, w, size + 9);
-  hl(x, a + lw, y + 3, a + w, '#8d877b', 0.6); txt(x, '', v ?? '', { x: a + lw + 3, y: y - size - 2, w: w - lw - 5, h: size + 5, size: size + 1, weight: 700, most: 1, va: 'bottom' });
+  hl(x, a + lw, y + 3, a + w, '#6b665d', 0.8); txt(x, '', v ?? '', { x: a + lw + 3, y: y - size - 2, w: w - lw - 5, h: size + 5, size: size + 1, weight: 700, most: 1, va: 'bottom' });
 };
 /** The same numbers every time for one set, so a sheet printed again still matches its answers. */
 export const dice = (seed: number) => { let n = seed * 48271 + 11; for (let i = 0; i < 5; i++) n = (n * 48271) % 2147483647; return (a: number, b: number) => { n = (n * 48271) % 2147483647; return a + (n % (b - a + 1)); }; };
