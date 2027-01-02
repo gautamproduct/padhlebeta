@@ -216,6 +216,7 @@ html[data-theme='dark'] .pbpw__feat li:before{background:rgba(18,128,74,.25);col
 .pbpw__btn:hover{transform:translateY(-1px)}
 .pbpw__btn:focus-visible{outline:3px solid var(--accent,#3554f5);outline-offset:2px}
 .pbpw__btn:disabled{opacity:.6;cursor:default}
+.pbpw__btn[data-go]{margin-bottom:4px}@media (max-height:700px){.pbpw__btn[data-go]{padding:10px 12px;font-size:16px}}
 .pbpw__g{display:flex;justify-content:center;min-height:44px;margin:0 auto 4px}
 .pbpw__trust{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:12px;font-weight:600;color:var(--fg-muted,#3a3f52);margin:12px 0 4px}
 .pbpw__fine{font-size:11.5px;color:var(--fg-subtle,#6b7085);margin:6px 0 0;line-height:1.5}
@@ -437,7 +438,7 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
         if (!ft) return;
         if (proEnded()) { ft.hidden = true; const ch = wrap.querySelector('.pbpw__chai'); if (ch) ch.innerHTML = tx('☕ Renewal price for returning students', '☕ पुराने स्टूडेंट्स के लिए रिन्यूअल प्राइस'); return clearInterval(tid); }
         const left = ends - Date.now();
-        if (left <= 0) { ft.hidden = true; const fp = wrap.querySelector('[data-fp]'); if (fp) fp.textContent = String(REGULAR_RUPEES); const ch = wrap.querySelector('.pbpw__chai'); if (ch) ch.innerHTML = tx('☕ Less than a samosa &amp; chai', '☕ एक समोसा-चाय से भी कम'); return clearInterval(tid); }
+        if (left <= 0) { ft.hidden = true; const fp = wrap.querySelector('[data-fp]'); if (fp) fp.textContent = String(REGULAR_RUPEES); const gp = wrap.querySelector('[data-gp]'); if (gp) gp.textContent = String(REGULAR_RUPEES); const ch = wrap.querySelector('.pbpw__chai'); if (ch) ch.innerHTML = tx('☕ Less than a samosa &amp; chai', '☕ एक समोसा-चाय से भी कम'); return clearInterval(tid); }
         const b = ft.querySelector('[data-ftt]'); if (b) b.textContent = mmss(left);
       };
       const tid = setInterval(tick, 1000); tick(); requestAnimationFrame(tick); // second call runs once the card is on the page (no 30:00 / ₹30 flash)
@@ -513,6 +514,23 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
       window.addEventListener('focus', check);
     };
     step.innerHTML = `<div class="pbpw__g" data-g></div>`;
+    // Test: 1 in 10 browsers see one clear pay button first; Google sign-in appears after it is tapped. Price, payment and unlocking are the same.
+    if (premiumOnly && !lock && !proEnded() && !(lastCred && Date.now() - lastCredAt < 50 * 60e3)) {
+      let arm = read<string>('pb_go'); if (arm !== 'A' && arm !== 'B') write('pb_go', (arm = Math.random() < 0.1 ? 'B' : 'A'));
+      track('save_offer', `go${arm}:seen`);
+      if (arm === 'B') {
+        const ask = intro.querySelector<HTMLElement>('.pbpw__pro'), first = document.createElement('button'), g = step.querySelector<HTMLElement>('[data-g]')!;
+        first.type = 'button'; first.className = 'pbpw__btn'; first.dataset.go = '';
+        first.innerHTML = `${tx('Continue to pay', 'पेमेंट के लिए आगे बढ़ें')} ₹<span data-gp>${firstSeen() + 30 * 60e3 > Date.now() ? browserArm() : REGULAR_RUPEES}</span> · UPI / Card`;
+        g.style.cssText = 'height:0;min-height:0;overflow:hidden;visibility:hidden;margin:0 auto'; if (ask) ask.innerHTML = tx('Already Pro? <b>The same button unlocks it, no new payment</b>', 'पहले से Pro? <b>इसी बटन से अनलॉक होगा, दोबारा पेमेंट नहीं</b>');
+        first.addEventListener('click', () => {
+          track('save_offer', 'goB:tap'); first.remove(); g.style.cssText = '';
+          if (ask) { ask.innerHTML = `<b>${tx('Where should we add your Pro?', 'आपका Pro किस अकाउंट में जोड़ें?')}</b><br>${tx('Choose your Google account. Payment is the next step.', 'अपना Google अकाउंट चुनें। अगले स्टेप में पेमेंट है।')}`; }
+          g.scrollIntoView({ block: 'nearest' });
+        });
+        step.prepend(first);
+      }
+    }
     document.body.appendChild(wrap);
     document.body.style.overflow = 'hidden';
     wrap.querySelector<HTMLElement>('.pbpw__box')!.focus();
