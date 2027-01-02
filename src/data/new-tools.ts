@@ -5,7 +5,8 @@ import { newTools3 } from './new-tools-3';
 import type { Tool, ToolOption } from './tools';
 import type { PaperKind } from '~/lib/paper-maker';
 
-export type Field = { name: string; label: string; more?: boolean; when?: string } & ({ type: 'select'; value: string; choices: [string, string][] } | { type: 'text' | 'area' | 'date' | 'number' | 'image'; placeholder?: string; value?: string; rows?: number; hint?: string; example?: boolean });
+/** `pro`: these choices (or, for text and pictures, any value) need Pro to download. They can always be tried in the preview. */
+export type Field = { name: string; label: string; more?: boolean; when?: string; pro?: true | string[] } & ({ type: 'select'; value: string; choices: [string, string][] } | { type: 'text' | 'area' | 'date' | 'number' | 'image'; placeholder?: string; value?: string; rows?: number; hint?: string; example?: boolean });
 export type NewTool = {
   title: string; meta: string; keywords: string; h1: string; short: string; lede: string; button: string; facts: string[];
   shell?: Tool; paper?: { kind: PaperKind; file: string; fields: Field[] };
