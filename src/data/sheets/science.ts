@@ -68,7 +68,7 @@ export const science = {
       { h: 'Which tables should a child know?', table: [['Class', 'A good target'], ['Class 2', '2 to 5, and 10'], ['Class 3', '2 to 10'], ['Class 4 and 5', '2 to 12, then 15'], ['Class 6 and up', '2 to 20'], ['SSC, bank and railway exams', '2 to 30']], p: ['These are our suggestions, not a rule. Every school moves at its own speed.'] },
       { h: 'Learn a hard table in three steps', list: ['Use a table you know. 14 × 6 is 10 × 6 plus 4 × 6, so 60 + 24 = 84.', 'Say it in order for two days, then out of order.', 'Fill the practice sheet and circle only the ones you got wrong.'] },
     ],
-    faq: [{ q: 'Can I get tables from 1 to 30 or 1 to 50?', a: 'Yes. Type any first and last table up to 100. One file holds up to 48 tables.' }, { q: 'Can I print the पहाड़े in Hindi?', a: 'Yes. Choose १ २ ३ under Numbers, and the heading changes to Hindi as well.' }, SITE, COST],
+    faq: [{ q: 'Can I get tables from 1 to 30 or 1 to 50?', a: 'Yes. Type any first and last table from 1 to 100, and they all come in one file. Wall posters hold up to 50 tables in a file.' }, { q: 'Can I print the पहाड़े in Hindi?', a: 'Yes. Choose १ २ ३ under Numbers, and the heading changes to Hindi as well.' }, SITE, COST],
     links: [['/tools/maths-worksheet-maker/', 'Make maths worksheets with answers'], ['/tools/hindi-varnamala-writing-practice/', 'Hindi letter writing sheets'], ['/tools/handwriting-practice-sheet-maker/', 'Handwriting practice sheets']],
   },
   'maths-worksheet-maker': {
