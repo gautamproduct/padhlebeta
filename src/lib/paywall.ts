@@ -101,6 +101,9 @@ let lastCred = '';
 let lastCredAt = 0;
 let oneTapTried = false;
 export function setProOnly(why: ProReason) { proOnly = why; }
+/** The student's own page without and with the logo remover, small, for the pay screen. Made and kept on the device. */
+let proof: [HTMLCanvasElement, HTMLCanvasElement] | null = null;
+export function setProof(p: typeof proof) { proof = p; }
 /** Launch-price arm for this browser (50/50, sticky), shown before sign-in and confirmed by the server. */
 /** When this browser first saw the launch price; the server starts the account's window from it at sign-in. */
 function firstSeen(): number {
@@ -184,6 +187,12 @@ html[data-theme='dark'] .pbpw__pro{background:rgba(255,255,255,.08);color:rgba(2
 .pbpw__ht{font-size:22px;font-weight:800;line-height:1.2;margin:12px 0 4px;letter-spacing:-.01em}
 .pbpw__hs{font-size:13.5px;opacity:.82}
 .pbpw__hs s{opacity:.7}
+.pbpw__proof{display:flex;gap:10px;margin-top:10px;position:relative;z-index:1}
+.pbpw__proof figure{flex:1;min-width:0;margin:0;text-align:center}
+.pbpw__proof canvas{display:block;width:100%;height:auto;border-radius:8px;background:#fff}
+.pbpw__proof figcaption{margin-top:5px;font-size:12.5px;font-weight:700;line-height:1.4}
+.pbpw__proof figure+figure figcaption{color:#ffdd7a}
+@media (max-height:700px){.pbpw__hero:has(.pbpw__proof){padding:14px 24px 12px}.pbpw__hero:has(.pbpw__proof) .pbpw__badge{display:none}.pbpw__hero:has(.pbpw__proof) .pbpw__ht{margin-top:0;font-size:19px}.pbpw__proof{margin-top:8px}.pbpw__proof canvas{height:52px;object-fit:cover;object-position:center}}
 .pbpw__price{font-size:52px;font-weight:800;line-height:1;margin:22px 0 8px;color:var(--fg,#14161f);letter-spacing:-.03em;display:flex;align-items:baseline;justify-content:center;gap:2px}
 .pbpw__price s{color:var(--fg-subtle,#8a8fa3)}
 .pbpw__per{font-size:.3em;font-weight:600;color:var(--fg-subtle,#6b7085);margin-left:4px;letter-spacing:0}
@@ -408,6 +417,13 @@ export function showPaywall(onUnlocked: () => void, premiumOnly = false, fileNam
     intro.className = 'pbpw__intro'; // small phones: tighter spacing so the Google button shows without scrolling
     intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">Your PDF is ready</div><div class="pbpw__hs">Your first PDF is free</div></div><p class="pbpw__p" style="margin:18px 0 14px">Sign in with Google to download it.</p>`;
     if (premiumOnly) intro.innerHTML = `<div class="pbpw__hero" aria-hidden="true"><span class="pbpw__badge">★ PadhleBeta PRO</span><div class="pbpw__ht">${lock === 'logo' ? tx('Logo remover is a Pro feature', 'लोगो हटाना Pro फ़ीचर है') : lock === 'add' ? addTitle : proEnded() ? tx('Your Pro has ended', 'आपका Pro खत्म हो गया') : tx('You\'ve used your free PDF', 'आपकी फ्री PDF इस्तेमाल हो गई')}</div><div class="pbpw__hs">${lock === 'logo' ? tx('Remove coaching logos &amp; watermarks from every page.', 'हर पेज से कोचिंग लोगो और वॉटरमार्क हटाएँ।') : lock === 'add' ? tx('Join more files into this one.', 'और फ़ाइलें इसी में जोड़ें।') : proEnded() ? tx('Renew to keep unlimited PDFs and every tool.', 'अनलिमिटेड PDF और सारे टूल्स के लिए रिन्यू करें।') : tx('Toppers don&#39;t stop at one PDF.', 'टॉपर्स एक PDF पर नहीं रुकते।')}</div></div><div class="pbpw__price" style="margin-top:18px"><s style="font-size:.4em;opacity:.55;margin-right:6px;font-weight:700">₹${MARKUP_RUPEES}</s><span class="pbpw__rs">₹</span><span data-fp>${browserArm()}</span><span class="pbpw__per">${s.per}</span></div><p class="pbpw__chai">${tx('☕ Less than a samosa &amp; chai · launch price', '☕ एक समोसा-चाय से भी कम · लॉन्च प्राइस')}</p><p class="pbpw__ftimer" data-ft><span class="pbpw__dot"></span>${tx('Launch price ends in', 'लॉन्च प्राइस खत्म होने में')} <b data-ftt>30:00</b></p><ul class="pbpw__feat"><li>${tx('Unlimited PDF downloads for 30 days', '30 दिन तक अनलिमिटेड PDF डाउनलोड')}</li><li>${lock === 'add' ? tx('Add files, remove logos &amp; watermarks', 'फ़ाइलें जोड़ें, लोगो और वॉटरमार्क हटाएँ') : tx('Logo &amp; watermark remover', 'लोगो और वॉटरमार्क हटाने का टूल')}</li><li>${tx('Print-ready white A4, saves up to 60% ink', 'प्रिंट के लिए तैयार सफ़ेद A4, 60% तक इंक बचत')}</li><li>${tx('Every exam-form tool, on all your devices', 'हर एग्ज़ाम-फ़ॉर्म टूल, आपके सभी डिवाइस पर')}</li></ul><p class="pbpw__pro">${tx('Sign in to pay · Already Pro? <b>Sign in to unlock</b>', 'पेमेंट के लिए साइन इन करें · पहले से Pro? <b>साइन इन करके अनलॉक करें</b>')}</p>`;
+    if (premiumOnly && lock === 'logo' && proof) {
+      const row = document.createElement('div');
+      row.className = 'pbpw__proof';
+      [tx('Your page now', 'अभी आपका पेज'), tx('With Pro', 'Pro के साथ')].forEach((label, i) => { const f = document.createElement('figure'), c = document.createElement('figcaption'); c.textContent = label; f.append(proof![i], c); row.append(f); });
+      intro.querySelector('.pbpw__hero')!.append(row);
+      intro.querySelector<HTMLElement>('.pbpw__hs')!.hidden = true;
+    }
     wrap.querySelector('.pbpw__box')!.prepend(intro);
     // First-card countdown (before sign-in). Same window continues after sign-in (server honours firstSeen()).
     if (premiumOnly) {
