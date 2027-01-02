@@ -56,7 +56,7 @@ export const newTools2: Record<string, NewTool> = {
     links: [['/tools/assignment-front-page-maker/', 'Make the front page'], ['/tools/merge/', 'Join all pages into one PDF'], ['/tools/graph-and-lined-paper-pdf/', 'Lined and graph paper for your file']],
   },
   'jee-main-omr-sheet-pdf': {
-    title: 'JEE Main Answer Sheet PDF, Printable, with Integer Type', short: 'JEE Main answer sheet',
+    title: 'JEE Main OMR Answer Sheet PDF: 75 Questions, Integer Type', short: 'JEE Main answer sheet',
     meta: 'Print a JEE Main practice sheet for 75 questions: 20 MCQ and 5 number answers in each subject, with a score table. 90-question sheet too. A4 PDF.',
     keywords: 'jee main omr sheet for 75 questions pdf, jee main omr sheet with integer type, jee main answer sheet pdf, jee main omr sheet 90 questions',
     h1: 'JEE Main practice answer sheet, with integer type boxes', button: 'Download JEE sheet PDF',
@@ -111,7 +111,7 @@ export const newTools2: Record<string, NewTool> = {
     links: [['/tools/pdf-booklet-maker/', 'Print it as a folded booklet'], ['/tools/study-timetable-maker/', 'Make a study timetable'], ['/tools/graph-and-lined-paper-pdf/', 'Plain lined paper']],
   },
   'neet-jee-syllabus-tracker-pdf': {
-    title: 'NEET and JEE Syllabus Tracker PDF: Printable Day Planner', short: 'NEET and JEE tracker',
+    title: 'NEET and JEE Syllabus Tracker and Day Planner PDF', short: 'NEET and JEE tracker',
     meta: 'Print a NEET or JEE Main chapter tracker, a 30 to 90 day plan with your own dates, a mock test analysis sheet and a mistake notebook. A4 PDF.',
     keywords: 'neet syllabus tracker pdf, jee syllabus tracker pdf, neet chapter checklist pdf, jee main syllabus tracker pdf 2027, neet 90 days planner pdf, jee 60 days planner, mock test analysis sheet pdf',
     h1: 'NEET and JEE Main syllabus tracker and day planner', button: 'Download PDF',

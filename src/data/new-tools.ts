@@ -129,7 +129,7 @@ export const newTools = {
     links: [['/tools/pages-per-sheet/', 'Put 2, 4, 6 or 9 pages on one sheet'], ['/tools/dark-to-light/', 'Make black slides white before printing'], ['/tools/scanned-pdf-cleaner/', 'Clean a scanned PDF first'], ['/tools/add-page-numbers/', 'Add page numbers first']],
   },
   'graph-and-lined-paper-pdf': {
-    title: 'Printable Graph Paper and Lined Paper PDF (A4)', short: 'Graph and lined paper',
+    title: 'A4 Graph Paper PDF (Printable) and Lined Paper', short: 'Graph and lined paper',
     meta: 'Print A4 graph paper, lined paper with margin, isometric, semi-log, dot grid or four-line paper. Pick the colour and number of pages.',
     keywords: 'graph paper a4 pdf, lined paper a4 pdf, ruled paper with margin pdf, dot grid paper a4 pdf, four line paper pdf',
     h1: 'A4 graph paper and lined paper PDF', button: 'Download paper PDF',
