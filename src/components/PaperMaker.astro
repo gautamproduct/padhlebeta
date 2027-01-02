@@ -93,7 +93,8 @@ const question = kind === 'question', tapable = !['paper'].includes(kind);
     dlg.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) { e.preventDefault(); dlg.close(); } });
 
     // What the student types stays on this device only, so a refresh or a closed tab does not lose it.
-    const KEY = 'pb_sheet_' + kind, state = () => Object.fromEntries(els().map((e) => [e.name, e.value]));
+    // These makers were rebuilt with new fields, so choices saved by their first version are not reused.
+    const KEY = (/^(periodic|tables|sums|handwriting|hindi|flash|slips|lesson|attendance|cornell|calendar|accounts)$/.test(kind) ? 'pb_sheet2_' : 'pb_sheet_') + kind, state = () => Object.fromEntries(els().map((e) => [e.name, e.value]));
     const load = (old: Record<string, string>) => els().forEach((e) => { const v = old[e.name]; if (typeof v !== 'string') return; const was = e.value; e.value = v; if (e.value !== v) e.value = was; });
     const save = () => { const s = state(); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { try { localStorage.setItem(KEY, JSON.stringify({ ...s, pics: '' })); } catch { /* storage is full or off */ } } clear.hidden = false; };
     let past: string[] = [], last = '', stamp = 0;
@@ -105,7 +106,8 @@ const question = kind === 'question', tapable = !['paper'].includes(kind);
       const on = ENABLED && !hasPass() ? paid() : [], bar = $('[data-lock]'); setProOnly(on.length ? 'sheet' : null); bar.hidden = !on.length; form.classList.toggle('is-locked', !!on.length);
       if (on.length) $('[data-lock-what]').textContent = on.map((el) => { const i = el.querySelector<Field>('select,input,textarea')!, l = el.querySelector('span')!.firstChild!.textContent!.trim(); return i instanceof HTMLSelectElement ? `${l}: ${i.selectedOptions[0].text.replace(' (Pro)', '')}` : l; }).join(', ');
     };
-    $('[data-lock-off]').addEventListener('click', () => { for (const el of paid()) { const i = el.querySelector<Field>('select,input,textarea')!; if (i instanceof HTMLSelectElement) { const no = el.dataset.pro!.split(','); i.value = ([...i.options].find((o) => o.defaultSelected && !no.includes(o.value)) ?? [...i.options].find((o) => !no.includes(o.value)))!.value; } else i.value = ''; } form.dispatchEvent(new Event('input', { bubbles: true })); });
+    // Clearing one Pro choice can bring back another that was hidden, so look again until none is left.
+    $('[data-lock-off]').addEventListener('click', () => { for (let k = 0; k < 4 && paid().length; k++, sync()) for (const el of paid()) { const i = el.querySelector<Field>('select,input,textarea')!; if (i instanceof HTMLSelectElement) { const no = el.dataset.pro!.split(','); i.value = ([...i.options].find((o) => o.defaultSelected && !no.includes(o.value)) ?? [...i.options].find((o) => !no.includes(o.value)))!.value; } else i.value = ''; } form.dispatchEvent(new Event('input', { bubbles: true })); });
     window.addEventListener('pb:download', () => setTimeout(lockNow, 300)); window.addEventListener('focus', lockNow);
     const change = () => { sync(); lockNow(); run++; made = null; seen = null; go.disabled = true; clearTimeout(timer); timer = window.setTimeout(draw, 180); };
     form.addEventListener('input', () => { const now = JSON.stringify(state()); if (now !== last && (Date.now() - stamp > 900 || !past.length)) { past.push(last); past = past.slice(-40); } stamp = Date.now(); last = now; undo.disabled = !past.length; change(); save(); });
