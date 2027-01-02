@@ -1,4 +1,4 @@
-import { ENABLED, hasPass, lockedBy, setProOnly, track } from './paywall';
+import { ENABLED, hasPass, lockedBy, setProof, setProOnly, track } from './paywall';
 /**
  * Converter studio: the interactive dark-notes → printable PDF editor.
  * Markup lives in ConverterStudio.astro; this wires it up.
@@ -293,6 +293,32 @@ export function mountStudio(root: HTMLElement) {
     canvas.width = img.width;
     canvas.height = img.height;
     canvas.getContext('2d')!.putImageData(img, 0, 0);
+  }
+
+  /** Logo remover on, no Pro yet: the strip with the logo from their own page, without and with the remover. Nothing if no strip has anything in it. */
+  async function makeProof(list: Page[]): Promise<[HTMLCanvasElement, HTMLCanvasElement] | null> {
+    const W = 900;
+    for (const p of [...new Set([pages[current], ...list.slice(0, 3)])].filter((q) => q?.include)) {
+      const raw = await renderToImage(p, W), e = enhanceFor(p), H = raw.height, a = cloneImg(raw), b = cloneImg(raw);
+      applyEnhance(a, { ...e, eraseTop: 0, eraseBottom: 0 }); applyEnhance(b, e);
+      const now = applyEdits(a, raw, p.edits), pro = applyEdits(b, raw, p.edits);
+      // Where the remover really clears something, in the top and in the bottom half.
+      const gone = (y0: number, y1: number) => {
+        const r = { n: 0, l: W, t: H, r: 0, b: 0 };
+        for (let y = Math.round(y0); y < Math.round(y1); y++) for (let x = 0; x < W; x++) {
+          const k = (y * W + x) * 4;
+          if (Math.abs(now.data[k] - pro.data[k]) + Math.abs(now.data[k + 1] - pro.data[k + 1]) + Math.abs(now.data[k + 2] - pro.data[k + 2]) > 90) { r.n++; r.l = Math.min(r.l, x); r.r = Math.max(r.r, x); r.t = Math.min(r.t, y); r.b = Math.max(r.b, y); }
+        }
+        return r;
+      };
+      const top = gone(0, H / 2), low = gone(H / 2, H), g = top.n >= low.n ? top : low;
+      if (g.n < W * 0.25) continue;
+      // Zoom in on it, with some of the page around it, and never past the page edge.
+      const w = Math.round(Math.min(W, Math.max(W * 0.62, (g.r - g.l) * 1.35))), h = Math.min(H, Math.round(w * 0.44));
+      const x = Math.round(Math.max(0, Math.min(W - w, (g.l + g.r - w) / 2))), y = Math.round(Math.max(0, Math.min(H - h, (g.t + g.b - h) / 2)));
+      return [now, pro].map((img) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d')!.putImageData(img, -x, -y); return c; }) as [HTMLCanvasElement, HTMLCanvasElement];
+    }
+    return null;
   }
 
   // ---------- loading ----------
@@ -1015,6 +1041,7 @@ export function mountStudio(root: HTMLElement) {
       const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' });
       lastDownload = { blob, name, list };
       busyText.textContent = 'Finishing your PDF…';
+      setProof(s.eraseOn && ENABLED && !hasPass() ? await makeProof(list).catch(() => null) : null);
       const ok = await deliver(lastDownload);
       if (ok) confetti();
       busyText.textContent = '';
